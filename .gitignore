@@ -1,0 +1,6 @@
+node_modules/
+dist/
+extracted_crx/
+*.crx
+.DS_Store
+Thumbs.db

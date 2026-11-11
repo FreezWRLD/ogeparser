@@ -1,0 +1,33 @@
+{
+  "name": "oge-parser",
+  "version": "5.7.0",
+  "description": "Une extension pour calculer vos moyennes sur le bilan des notes de OGE (IUT Dijon)",
+  "main": "Model/ContentScript.bundle.js",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "webpack",
+    "build:chrome": "webpack --env target=chrome",
+    "build:firefox": "webpack --env target=firefox",
+    "pack": "python scripts/pack.py",
+    "pack:chrome": "python scripts/pack.py chrome",
+    "pack:firefox": "python scripts/pack.py firefox",
+    "dist": "npm run build && npm run pack"
+  },
+  "keywords": [
+    "oge",
+    "iut-dijon",
+    "chrome-extension",
+    "firefox-addon",
+    "webextension",
+    "parser"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "copy-webpack-plugin": "^12.0.2",
+    "ts-loader": "^9.5.2",
+    "typescript": "^5.7.3",
+    "webpack": "^5.98.0",
+    "webpack-cli": "^6.0.1"
+  }
+}
