@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "OGE Parser (Max)",
+  "version": "6.0.0",
+  "description": "OGE Parser - Version complète avec double moteur de calcul et tableau de bord interactif",
+  "icons": {
+    "16": "OGE-Parser-Logo.png",
+    "48": "OGE-Parser-Logo.png",
+    "128": "OGE-Parser-Logo.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://iutdijon.u-bourgogne.fr/oge/stylesheets/etu/bilanEtu.xhtml"
+      ],
+      "js": [
+        "Model/ContentScript.bundle.js"
+      ],
+      "css": [
+        "View/gradesStyle.css"
+      ]
+    }
+  ]
+}

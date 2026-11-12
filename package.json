@@ -1,17 +1,27 @@
 {
   "name": "oge-parser",
-  "version": "5.7.0",
-  "description": "Une extension pour calculer vos moyennes sur le bilan des notes de OGE (IUT Dijon)",
+  "version": "6.0.0",
+  "description": "Suite d'extensions pour calculer et analyser les moyennes sur le bilan des notes de OGE (IUT Dijon)",
   "main": "Model/ContentScript.bundle.js",
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build": "webpack",
+    "build:origin": "webpack --env version=origin",
+    "build:fixed": "webpack --env version=fixed",
+    "build:mixed": "webpack --env version=mixed",
+    "build:max": "webpack --env version=max",
     "build:chrome": "webpack --env target=chrome",
     "build:firefox": "webpack --env target=firefox",
     "pack": "python scripts/pack.py",
-    "pack:chrome": "python scripts/pack.py chrome",
-    "pack:firefox": "python scripts/pack.py firefox",
-    "dist": "npm run build && npm run pack"
+    "pack:origin": "python scripts/pack.py origin",
+    "pack:fixed": "python scripts/pack.py fixed",
+    "pack:mixed": "python scripts/pack.py mixed",
+    "pack:max": "python scripts/pack.py max",
+    "dist": "npm run build && npm run pack",
+    "dist:origin": "npm run build:origin && npm run pack:origin",
+    "dist:fixed": "npm run build:fixed && npm run pack:fixed",
+    "dist:mixed": "npm run build:mixed && npm run pack:mixed",
+    "dist:max": "npm run build:max && npm run pack:max"
   },
   "keywords": [
     "oge",
@@ -19,7 +29,8 @@
     "chrome-extension",
     "firefox-addon",
     "webextension",
-    "parser"
+    "parser",
+    "simulator"
   ],
   "author": "",
   "license": "MIT",

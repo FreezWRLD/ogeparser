@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "OGE Parser (Fixed)",
+  "version": "5.7.1",
+  "description": "OGE Parser - Version avec calcul corrigé selon les Pôles BUT et moyenne générale",
+  "icons": {
+    "16": "OGE-Parser-Logo.png",
+    "48": "OGE-Parser-Logo.png",
+    "128": "OGE-Parser-Logo.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://iutdijon.u-bourgogne.fr/oge/stylesheets/etu/bilanEtu.xhtml"
+      ],
+      "js": [
+        "Model/ContentScript.bundle.js"
+      ],
+      "css": [
+        "View/gradesStyle.css"
+      ]
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "oge-parser-fixed@iutdijon.u-bourgogne.fr",
+      "strict_min_version": "109.0"
+    }
+  }
+}

@@ -1,16 +1,20 @@
 const path = require('path');
 const CopyPlugin = require('copy-webpack-plugin');
 
-function makeConfig(target) {
+const VERSIONS = ['origin', 'fixed', 'mixed', 'max'];
+const TARGETS = ['chrome', 'firefox'];
+
+function makeConfig(version, target) {
   const isFirefox = target === 'firefox';
-  const outDir = path.resolve(__dirname, 'dist', target);
+  const outDir = path.resolve(__dirname, 'dist', version, target);
   const manifestFile = isFirefox ? 'manifest.firefox.json' : 'manifest.chrome.json';
+  const entryFile = path.resolve(__dirname, 'src', 'versions', version, 'index.ts');
 
   return {
-    name: target,
+    name: `${version}-${target}`,
     mode: 'production',
     entry: {
-      'Model/ContentScript.bundle': './src/ContentScript.ts',
+      'Model/ContentScript.bundle': entryFile,
     },
     output: {
       path: outDir,
@@ -33,11 +37,11 @@ function makeConfig(target) {
       new CopyPlugin({
         patterns: [
           {
-            from: path.resolve(__dirname, 'manifests', manifestFile),
+            from: path.resolve(__dirname, 'manifests', version, manifestFile),
             to: path.resolve(outDir, 'manifest.json'),
           },
           {
-            from: path.resolve(__dirname, 'src/View/gradesStyle.css'),
+            from: path.resolve(__dirname, 'src/core/view/styles/gradesStyle.css'),
             to: path.resolve(outDir, 'View/gradesStyle.css'),
           },
           {
@@ -52,8 +56,14 @@ function makeConfig(target) {
 }
 
 module.exports = (env) => {
-  if (env && env.target) {
-    return makeConfig(env.target);
+  const selectedVersions = env && env.version ? [env.version] : VERSIONS;
+  const selectedTargets = env && env.target ? [env.target] : TARGETS;
+
+  const configs = [];
+  for (const v of selectedVersions) {
+    for (const t of selectedTargets) {
+      configs.push(makeConfig(v, t));
+    }
   }
-  return [makeConfig('chrome'), makeConfig('firefox')];
+  return configs;
 };

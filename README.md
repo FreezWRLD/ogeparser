@@ -1,120 +1,121 @@
-# OGE Parser
+# OGE Parser Suite (Branche ENHANCED)
 
 Extension Web (Chrome & Firefox) permettant de calculer et d'afficher les moyennes et estimations sur le bilan des notes de la plateforme **OGE** de l'IUT de Dijon (Université de Bourgogne), avant la délibération du jury.
 
----
+Cette branche **ENHANCED** propose une architecture modulaire et factorisée (respectant le principe **DRY - Don't Repeat Yourself**) regroupant 4 versions de l'extension :
 
-## 🌟 Fonctionnalités
-
-- **Calcul en temps réel des moyennes :**
-  - Moyenne globale par Unité d'Enseignement (UE).
-  - Moyenne du Pôle Ressources et détail par Ressource.
-  - Moyenne du Pôle SAÉ et détail par SAÉ.
-  - Prise en compte rigoureuse des coefficients des sections, des ressources et des UEs.
-  - Normalisation des notes sur base 20.
-- **Indication visuelle par code couleur :**
-  - 🟢 **Vert** : Note $\ge$ 10/20
-  - 🟠 **Orange** : Note entre 8/20 et 10/20
-  - 🔴 **Rouge** : Note $<$ 8/20
-  - ⚫ **Noir** : Note N/A ou non calculable
-- **Message d'avertissement actualisé :**
-  - Détecte automatiquement la date de fin du semestre / jury et insère un avertissement rappelant que les moyennes affichées sont des estimations non officielles.
-- **Compatibilité multi-navigateurs :**
-  - **Google Chrome** (Manifest V3)
-  - **Mozilla Firefox** (Manifest V3 avec `browser_specific_settings.gecko`)
+1. **Version Origin (`v5.7.0`)** : Comportement et calcul historique brut direct (reconstitution fidèle de l'extension originale).
+2. **Version Fixed (`v5.7.1`)** : Intègre le calcul officiel par Pôles BUT (Pôle Ressources + Pôle SAÉ pondérés selon leurs coefficients, ex: 60/40), la gestion des séparateurs décimaux (virgule/point) et l'affichage de la Moyenne Générale du Semestre.
+3. **Version Mixed (`v5.8.0`)** : Embarque les deux moteurs de calcul directement dans l'extension avec un sélecteur en temps réel (Origine vs Corrigé BUT) et persistance du choix.
+4. **Version Max (`v6.0.0`)** : Tout le contenu de Mixed avec une interface graphique moderne supplémentaire (Dashboard latéral rétractable en glassmorphism, statut de validation du semestre, jauges par UE et simulateur interactif d'impact de notes futures).
 
 ---
 
-## 📁 Architecture du projet
+## 🌟 Les 4 Versions Disponibles
+
+| Version | Description | Moteur de Calcul | Interface |
+| :--- | :--- | :--- | :--- |
+| **Origin** (`5.7.0`) | Version historique | Calcul direct brut par ressource | Cellules de tableau intégrées |
+| **Fixed** (`5.7.1`) | Version corrigée | Pondération par Pôles BUT (60/40) + Moyenne Générale | Cellules + Bandeau récapitulatif semestre |
+| **Mixed** (`5.8.0`) | Version commutable | Double moteur (Origine / Corrigé) commutable en 1 clic | Sélecteur de mode intégré + rafraîchissement temps réel |
+| **Max** (`6.0.0`) | Version enrichie | Double moteur commutable + simulateur de notes | Tout Mixed + Dashboard latéral glassmorphism interactif |
+
+---
+
+## 📁 Architecture Modulaire & DRY
 
 ```text
 ogeparser/
 ├── assets/
 │   └── OGE-Parser-Logo.png
 ├── manifests/
-│   ├── manifest.chrome.json      # Manifest V3 pour Chrome
-│   └── manifest.firefox.json     # Manifest V3 pour Firefox
+│   ├── origin/ (manifest.chrome.json, manifest.firefox.json)
+│   ├── fixed/  (manifest.chrome.json, manifest.firefox.json)
+│   ├── mixed/  (manifest.chrome.json, manifest.firefox.json)
+│   └── max/    (manifest.chrome.json, manifest.firefox.json)
 ├── scripts/
-│   └── pack.py                   # Script de packaging zip multiplateforme
+│   └── pack.py                   # Script de packaging zip universel multi-versions
 ├── src/
-│   ├── ContentScript.ts          # Point d'entrée du content script
-│   ├── Content.ts                # Orchestration du parsing et de l'affichage
-│   ├── DependencyInjector.ts     # Injection des dépendances d'affichage
-│   ├── Model/
-│   │   ├── LogicLayer/
-│   │   │   ├── Factories/        # Construction de l'arborescence du semestre
-│   │   │   └── Parsing/          # Analyseurs DOM & chaînes (GradeParser, ViewParser, StringParser)
-│   │   └── Types/
-│   │       └── Grades/           # Entités métier (Semestre, UE, Ressource, Section, Note)
-│   └── View/
-│       ├── DOMElementBuilder.ts  # Génération des cellules HTML avec styles
-│       ├── GradeDisplay.ts       # Interface d'affichage
-│       ├── gradesStyle.css       # Styles CSS injectés
-│       └── GradeDisplay/MainPage/ # Composants d'injection dans la page principale
+│   ├── core/                     # CŒUR PARTAGÉ (DRY - Unique source de vérité)
+│   │   ├── model/
+│   │   │   ├── elements/         # Entités métier (Semestre, UE, Ressource, Section, Note, Element)
+│   │   │   ├── factories/        # SemesterFactory
+│   │   │   ├── parsing/          # GradeParser, ViewParser, StringParser, Parser
+│   │   │   ├── strategies/       # Pattern Strategy pour le calcul des notes
+│   │   │   │   ├── IGradeCalculationStrategy.ts
+│   │   │   │   ├── OriginCalculationStrategy.ts
+│   │   │   │   └── FixedCalculationStrategy.ts
+│   │   │   └── types/            # GradeCoefficientPair, UEDetails
+│   │   ├── orchestrator/         # Content.ts (orchestration et bascule dynamique)
+│   │   └── view/                 # DOMElementBuilder, GradeDisplay, MainPageGradeView, gradesStyle.css
+│   └── versions/                 # Points d'entrée spécifiques et IHM enrichies
+│       ├── origin/index.ts       # Point d'entrée version Origin
+│       ├── fixed/                # Point d'entrée + FixedGradeDisplay (bandeau moyenne générale)
+│       ├── mixed/                # Point d'entrée + MixedGradeDisplay (sélecteur temps réel)
+│       └── max/                  # Point d'entrée + MaxDashboard (dashboard latéral interactif)
 ├── package.json
 ├── tsconfig.json
-└── webpack.config.js
+└── webpack.config.js             # Compilation multi-cibles factorisée
 ```
 
 ---
 
-## 🚀 Installation & Développement
+## 🚀 Compilation & Packaging
 
-### 1. Prérequis
-
-- [Node.js](https://nodejs.org/) (v18+)
-- Python 3 (pour le packaging `.zip`)
-
-### 2. Installation des dépendances
-
+### Compiler toutes les versions pour Chrome & Firefox
 ```bash
-npm install
+npm run build
 ```
 
-### 3. Compilation
-
-- **Compiler pour tous les navigateurs (Chrome & Firefox) :**
-  ```bash
-  npm run build
-  ```
-- **Compiler uniquement pour Chrome :**
-  ```bash
-  npm run build:chrome
-  ```
-- **Compiler uniquement pour Firefox :**
-  ```bash
-  npm run build:firefox
-  ```
-
-### 4. Génération des archives `.zip` pour publication
-
+### Compiler une version spécifique
 ```bash
+npm run build:origin    # Version Origin (Chrome + Firefox)
+npm run build:fixed     # Version Fixed (Chrome + Firefox)
+npm run build:mixed     # Version Mixed (Chrome + Firefox)
+npm run build:max       # Version Max (Chrome + Firefox)
+```
+
+### Générer les archives de distribution `.zip`
+```bash
+# Générer tous les packages zip
+npm run pack
+
+# Ou compiler + packager en une seule commande
 npm run dist
+npm run dist:origin
+npm run dist:fixed
+npm run dist:mixed
+npm run dist:max
 ```
-Les fichiers générés se trouveront dans le dossier `dist/` :
-- `dist/chrome/` et `dist/oge-parser-chrome-v5.7.0.zip`
-- `dist/firefox/` et `dist/oge-parser-firefox-v5.7.0.zip`
+
+Les fichiers générés se trouvent dans `dist/` :
+- `dist/origin/chrome` & `dist/origin/firefox` (`oge-parser-origin-*-v5.7.0.zip`)
+- `dist/fixed/chrome` & `dist/fixed/firefox` (`oge-parser-fixed-*-v5.7.1.zip`)
+- `dist/mixed/chrome` & `dist/mixed/firefox` (`oge-parser-mixed-*-v5.8.0.zip`)
+- `dist/max/chrome` & `dist/max/firefox` (`oge-parser-max-*-v6.0.0.zip`)
 
 ---
 
-## 🌐 Charger l'extension dans son navigateur
+## 🌐 Installer et tester une version dans le navigateur
 
-### Google Chrome / Brave / Edge / Chromium
-
-1. Rendez-vous sur `chrome://extensions/`
+### Google Chrome / Brave / Edge
+1. Rendez-vous sur `chrome://extensions/`.
 2. Activez le **Mode développeur** (en haut à droite).
 3. Cliquez sur **Charger l'extension non empaquetée**.
-4. Sélectionnez le dossier `dist/chrome`.
+4. Sélectionnez le dossier de votre choix :
+   - `dist/origin/chrome`
+   - `dist/fixed/chrome`
+   - `dist/mixed/chrome`
+   - `dist/max/chrome`
 
 ### Mozilla Firefox
-
-1. Rendez-vous sur `about:debugging#/runtime/this-firefox`
-2. Cliquez sur **Charger un module temporaire...**
-3. Sélectionnez le fichier `dist/firefox/manifest.json` ou l'archive `dist/oge-parser-firefox-v5.7.0.zip`.
+1. Rendez-vous sur `about:debugging#/runtime/this-firefox`.
+2. Cliquez sur **Charger un module temporaire...**.
+3. Sélectionnez le fichier `manifest.json` ou l'archive `.zip` correspondante dans `dist/<version>/firefox/`.
 
 ---
 
-## 🧪 Test
+## 🌿 Gestion des Branches Git
 
-L'extension s'active automatiquement sur l'URL :
-`https://iutdijon.u-bourgogne.fr/oge/stylesheets/etu/bilanEtu.xhtml`
+- **`ORIGIN`** : Contient strictement le code source originel tel quel.
+- **`ENHANCED`** : Contient l'architecture modulaire et les 4 versions (Origin, Fixed, Mixed, Max).

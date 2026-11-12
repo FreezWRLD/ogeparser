@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "OGE Parser (Origin)",
+  "version": "5.7.0",
+  "description": "OGE Parser - Version originale avec calcul brut des moyennes",
+  "icons": {
+    "16": "OGE-Parser-Logo.png",
+    "48": "OGE-Parser-Logo.png",
+    "128": "OGE-Parser-Logo.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://iutdijon.u-bourgogne.fr/oge/stylesheets/etu/bilanEtu.xhtml"
+      ],
+      "js": [
+        "Model/ContentScript.bundle.js"
+      ],
+      "css": [
+        "View/gradesStyle.css"
+      ]
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "oge-parser-origin@iutdijon.u-bourgogne.fr",
+      "strict_min_version": "109.0"
+    }
+  }
+}
