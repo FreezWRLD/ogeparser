@@ -24,8 +24,10 @@
     font-weight: bold;
     padding-inline: 10px;
     text-align: center;
-    font-size:10pt;
+    font-size: 10pt;
     border: solid 1px black;
+    white-space: nowrap;
+    min-width: 48px;
 
     --angle: 45deg;
     --background: #00000000;

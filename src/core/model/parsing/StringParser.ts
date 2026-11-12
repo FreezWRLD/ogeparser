@@ -9,35 +9,35 @@ export class StringParser {
 
     /**
      * Nettoie et extrait le coefficient sous forme de nombre
-     * @param coefficientText Texte à nettoyer (ex: "(10.50)", "(60.0)")
+     * @param coefficientText Texte à nettoyer (ex: "(10.50)", "(60.0)", "Pôle Ressource (60.0)")
      * @returns Coefficient sous forme de number
      */
     public static ClearCoefficient(coefficientText: string): number {
         if (!coefficientText) return 0;
 
-        // Nettoyage des parenthèses, espaces et conversion des virgules
-        const cleaned = coefficientText
-            .replace(/[()]/g, "")
-            .replace(/,/g, ".")
-            .trim();
+        // Cherche en priorité un nombre entre parenthèses, ex: "(15.0)", "(60.0)"
+        const parenMatch = coefficientText.match(/\(([^)]+)\)/);
+        const target = parenMatch ? parenMatch[1] : coefficientText;
 
-        const match = cleaned.match(/[0-9]+(?:\.[0-9]+)?/);
-        return match ? parseFloat(match[0]) : 0;
+        const cleaned = target.replace(/,/g, ".").trim();
+        const numMatch = cleaned.match(/[0-9]+(?:\.[0-9]+)?/);
+        return numMatch ? parseFloat(numMatch[0]) : 0;
     }
 
     /**
      * Récupère les notes d'une section avec leur coefficient
-     * @param sectionText Texte de la section à analyser (ex: "TP [ 17.00/20.0 (1.0) ] (1.0)")
+     * @param sectionText Texte de la section à analyser (ex: "TP [ 17.00/20.0 (1.0) 18.50/20.0 (1.0) ] (1.0)")
      * @returns Tableau d'objets contenant les notes normalisées sur 20 et leur coefficient
      */
     public static GetNotesFromSectionInnerText(sectionText: string): GradeCoefficientPair[] {
         if (!sectionText) return [];
 
-        // Recherche du bloc entre crochets [ ... ] de manière robuste
-        const match = sectionText.match(/\[(.*?)\]/);
-        if (!match) return [];
+        // Recherche des crochets même à travers plusieurs lignes de DOM
+        const start = sectionText.indexOf('[');
+        const end = sectionText.lastIndexOf(']');
+        if (start === -1 || end === -1 || end <= start) return [];
 
-        const insideBrackets = match[1];
+        const insideBrackets = sectionText.slice(start + 1, end).trim();
         return this.GetGradeCoefficientPairs(insideBrackets);
     }
 
@@ -48,33 +48,27 @@ export class StringParser {
         const pairs: GradeCoefficientPair[] = [];
         if (!insideText) return pairs;
 
-        // Expression régulière capturant chaque note (ex: "17.00/20.0" ou "14,5/20") et son coef optionnel "(1.0)"
-        // Format typique: <note>/<base> suivi optionnellement de (<coef>)
+        // Expression régulière robuste supportant multilignes, virgules/points, et coefficients optionnels
         const regex = /([0-9]+(?:[.,][0-9]+)?)\s*\/\s*([0-9]+(?:[.,][0-9]+)?)(?:\s*\(([^)]+)\))?/g;
 
-        let m: RegExpExecArray | null;
-        while ((m = regex.exec(insideText)) !== null) {
-            const gradeStr = m[1].replace(",", ".");
-            const baseStr = m[2].replace(",", ".");
-            const coefStr = m[3] ? m[3].replace(",", ".").trim() : "1";
+        let match: RegExpExecArray | null;
+        while ((match = regex.exec(insideText)) !== null) {
+            const rawScore = parseFloat(match[1].replace(',', '.'));
+            const baseScore = parseFloat(match[2].replace(',', '.'));
+            const coef = match[3] ? parseFloat(match[3].replace(/[()]/g, '').replace(',', '.').trim()) : 1;
 
-            const rawGrade = parseFloat(gradeStr);
-            const baseScore = parseFloat(baseStr);
-            const coef = parseFloat(coefStr);
-
-            if (!isNaN(rawGrade) && !isNaN(baseScore) && baseScore > 0) {
-                const normalized = (rawGrade / baseScore) * this.STANDARDIZED_SCORE_BASE;
+            if (!isNaN(rawScore) && !isNaN(baseScore) && baseScore > 0) {
                 pairs.push({
-                    grade: normalized,
-                    coefficient: isNaN(coef) || coef <= 0 ? 1 : coef
+                    grade: (rawScore / baseScore) * this.STANDARDIZED_SCORE_BASE,
+                    coefficient: (!isNaN(coef) && coef > 0) ? coef : 1
                 });
             }
         }
 
-        // Si la regex n'a rien trouvé (fallback sur l'algorithme historique si structure inhabituelle)
+        // Fallback historique si la regex ne trouve rien (ex: structure inhabituelle)
         if (pairs.length === 0 && insideText.includes(this.GRADE_SPLIT_CHAR)) {
-            const fallbackText = insideText.replace(/\s/g, "");
-            const notes = fallbackText.split(")");
+            const cleanText = insideText.replace(/\s/g, "");
+            const notes = cleanText.split(")");
             notes.pop();
 
             notes.forEach(n => {

@@ -80,15 +80,22 @@ export class MainPageGradeView {
     }
 
     private AddCell(element: HTMLTableRowElement, result: number, type: string): void {
+        // Évite de réinsérer si une cellule OGE existe déjà dans cette ligne
+        const existingCell = element.querySelector('td[data-oge-cell="true"]');
+        if (existingCell) {
+            DOMElementBuilder.UpdateResultCell(existingCell as HTMLTableCellElement, result);
+            return;
+        }
+
         const cell = DOMElementBuilder.CreateResultCell(result, type);
         element.insertCell(this.CELL_INSERTION_INDEX).outerHTML = cell.outerHTML;
     }
 
     private UpdateSingleResult(tableIndex: number, result: number, func: (ue: number) => HTMLElement): void {
         const row = <HTMLTableRowElement>func(tableIndex);
-        if (row && row.cells.length > this.CELL_INSERTION_INDEX) {
-            const cell = row.cells[this.CELL_INSERTION_INDEX];
-            if (cell && cell.getAttribute("data-oge-cell") === "true") {
+        if (row) {
+            const cell = row.querySelector('td[data-oge-cell="true"]') as HTMLTableCellElement | null;
+            if (cell) {
                 DOMElementBuilder.UpdateResultCell(cell, result);
             }
         }
@@ -98,9 +105,9 @@ export class MainPageGradeView {
         const rows = <HTMLTableRowElement[]>func(tableIndex);
         for (let i = 0; i < results.length; i++) {
             const row = rows[i];
-            if (row && row.cells.length > this.CELL_INSERTION_INDEX) {
-                const cell = row.cells[this.CELL_INSERTION_INDEX];
-                if (cell && cell.getAttribute("data-oge-cell") === "true") {
+            if (row) {
+                const cell = row.querySelector('td[data-oge-cell="true"]') as HTMLTableCellElement | null;
+                if (cell) {
                     DOMElementBuilder.UpdateResultCell(cell, results[i]);
                 }
             }
