@@ -24,8 +24,8 @@ export class DOMElementBuilder {
      * Met à jour une cellule existante en place
      */
     public static UpdateResultCell(cell: HTMLTableCellElement, result: number): void {
-        const innerHTML = (!isNaN(result) && result >= 0) ? result.toFixed(2) : "&nbsp;N/A&nbsp;";
-        cell.innerHTML = innerHTML;
+        const text = (!isNaN(result) && result >= 0) ? result.toFixed(2) : "\u00A0N/A\u00A0";
+        cell.textContent = text;
 
         // Mise à jour de la couleur
         cell.classList.remove("Green", "Orange", "Red", "Black");
@@ -43,17 +43,17 @@ export class DOMElementBuilder {
 
     private static CreateTableCell(value: number | string, classesToAdd: string[]): HTMLTableCellElement {
         const child = document.createElement("td");
-        let innerHTML: string = "&nbsp;N/A&nbsp;";
+        let text: string = "\u00A0N/A\u00A0";
 
         if (typeof value === "number") {
             if (!isNaN(value) && value >= 0) {
-                innerHTML = value.toFixed(2);
+                text = value.toFixed(2);
             }
         } else {
-            innerHTML = value;
+            text = value;
         }
 
-        child.innerHTML = innerHTML;
+        child.textContent = text;
         this.AddClasses(child, classesToAdd);
         return child;
     }

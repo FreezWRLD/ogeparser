@@ -88,7 +88,7 @@ export class MainPageGradeView {
         }
 
         const cell = DOMElementBuilder.CreateResultCell(result, type);
-        element.insertCell(this.CELL_INSERTION_INDEX).outerHTML = cell.outerHTML;
+        element.insertCell(this.CELL_INSERTION_INDEX).replaceWith(cell);
     }
 
     private UpdateSingleResult(tableIndex: number, result: number, func: (ue: number) => HTMLElement): void {

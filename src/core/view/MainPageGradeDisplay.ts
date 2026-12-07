@@ -14,23 +14,27 @@ export class MainPageGradeDisplay implements GradeDisplay {
     public DisplayWarning(): void {
         const warningDiv: HTMLElement | null = document.getElementById(this.GRADE_WARNING_BASE_ID);
 
-        let finalText: string | undefined = undefined;
+        let semesterEndDate: string | undefined = undefined;
         if (warningDiv && warningDiv.textContent != null) {
-            let base: string = warningDiv.textContent;
-            base = base.replace(/\n/g, "");
-            base = base.trim();
-
-            const semesterEndDate: string | undefined = base.match(this.GRADE_WARNING_DATE_FORMAT)?.[0];
-
-            finalText = "Important : Les <b>vraies</b> moyennes et classements ne seront visibles qu'à partir du "
-                + (semesterEndDate ?? "")
-                + ".</br>&emsp;&emsp;"
-                + "<b>Tout ce qui est produit par l'extension est une estimation et n'a aucune réelle valeur officielle.</b>";
+            const base = warningDiv.textContent.replace(/\n/g, "").trim();
+            semesterEndDate = base.match(this.GRADE_WARNING_DATE_FORMAT)?.[0];
         }
 
-        if (finalText && warningDiv) {
+        if (warningDiv) {
             try {
-                ViewParser.GetChild(warningDiv, this.GRADE_WARNING_PATH).innerHTML = finalText;
+                const target = ViewParser.GetChild(warningDiv, this.GRADE_WARNING_PATH);
+                const boldVraies = document.createElement("b");
+                boldVraies.textContent = "vraies";
+                const boldDisclaimer = document.createElement("b");
+                boldDisclaimer.textContent = "Tout ce qui est produit par l'extension est une estimation et n'a aucune réelle valeur officielle.";
+                target.replaceChildren(
+                    document.createTextNode("Important : Les "),
+                    boldVraies,
+                    document.createTextNode(` moyennes et classements ne seront visibles qu'à partir du ${semesterEndDate ?? ""}.`),
+                    document.createElement("br"),
+                    document.createTextNode("\u2003\u2003"),
+                    boldDisclaimer
+                );
             } catch {
                 // Ignore si la hiérarchie du bloc remarque diffère légèrement
             }

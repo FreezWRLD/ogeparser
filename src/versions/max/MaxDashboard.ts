@@ -138,8 +138,13 @@ export class MaxDashboard {
         this.updateHeaderSelectorDOM(selector);
     }
 
+    private setHtmlContent(target: HTMLElement, html: string): void {
+        const parsed = new DOMParser().parseFromString(html, "text/html");
+        target.replaceChildren(...Array.from(parsed.body.childNodes));
+    }
+
     private updateHeaderSelectorDOM(selector: HTMLElement): void {
-        selector.innerHTML = `
+        this.setHtmlContent(selector, `
             <div class="oge-header-view-selector">
                 <button id="oge-view-btn-max" class="oge-header-view-btn ${this.currentViewMode === "max" ? "is-active" : ""}" type="button">
                     <span>Max</span>
@@ -159,7 +164,7 @@ export class MaxDashboard {
                     <span>Sombre</span>
                 </button>
             </div>
-        `;
+        `);
 
         const btnMax = selector.querySelector("#oge-view-btn-max") as HTMLElement;
         const btnRaw = selector.querySelector("#oge-view-btn-raw") as HTMLElement;
@@ -458,7 +463,7 @@ export class MaxDashboard {
         const juryDateMatch = juryPanel?.textContent?.replace(/\s+/g, " ").match(/\d{1,2}\s+\S+\s+20\d\d/);
         const juryDate = juryDateMatch ? juryDateMatch[0] : (juryPanel ? "5 Mars 2027" : null);
 
-        root.innerHTML = `
+        this.setHtmlContent(root, `
             <div class="oge-dashboard">
                 <!-- Corps du Dashboard -->
                 <div class="oge-dashboard-body">
@@ -568,7 +573,7 @@ export class MaxDashboard {
                 </div>
             </div>
             <div class="oge-credit-footer">OGE Parser - By Joachim ft helix7090</div>
-        `;
+        `);
 
         this.renderFloatingLayer();
         this.formatOriginCoeffs();
@@ -584,10 +589,10 @@ export class MaxDashboard {
             document.body.appendChild(layer);
         }
 
-        layer.innerHTML = `
+        this.setHtmlContent(layer, `
             <button id="oge-fab-add-note" class="oge-fab-add" type="button" title="Ajouter une note de simulation">+</button>
             ${this.isAddModalOpen ? this.renderAddNoteModal() : ""}
-        `;
+        `);
     }
 
     private formatOriginCoeffs(): void {
