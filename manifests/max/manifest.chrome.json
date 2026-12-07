@@ -4,9 +4,9 @@
   "version": "6.0.0",
   "description": "OGE Parser - Version complète avec double moteur de calcul et tableau de bord interactif",
   "icons": {
-    "16": "OGE-Parser-Logo.png",
-    "48": "OGE-Parser-Logo.png",
-    "128": "OGE-Parser-Logo.png"
+    "16": "icons/icon-16.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
   },
   "content_scripts": [
     {

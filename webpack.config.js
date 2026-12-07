@@ -20,8 +20,8 @@ function makeConfig(version, target) {
       to: path.resolve(outDir, 'View/gradesStyle.css'),
     },
     {
-      from: path.resolve(__dirname, 'assets/OGE-Parser-Logo.png'),
-      to: path.resolve(outDir, 'OGE-Parser-Logo.png'),
+      from: path.resolve(__dirname, 'assets/icons'),
+      to: path.resolve(outDir, 'icons'),
     },
   ];
 
