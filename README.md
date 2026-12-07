@@ -12,7 +12,7 @@ Cette branche propose une architecture modulaire **DRY** regroupant **3 extensio
 
 ## Téléchargement & Liens
 
-- **Firefox Add-ons (Max — PC & Android)** : https://addons.mozilla.org/firefox/addon/oge_parser/
+- **Firefox Add-ons (Max — PC & Android)** : https://addons.mozilla.org/firefox/addon/oge-parser-max/
 - **Releases GitHub (archives `.zip` Chrome & Firefox — Basic, Origin, Max)** : https://github.com/FreezWRLD/ogeparser/releases/latest
 - **Dépôt GitHub & Support (Issues)** : https://github.com/FreezWRLD/ogeparser/issues
 
