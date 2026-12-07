@@ -7,7 +7,7 @@ Cette branche **ENHANCED** propose une architecture modulaire et factorisée (re
 1. **Version Origin (`v5.7.0`)** : Comportement et calcul historique brut direct (reconstitution fidèle de l'extension originale).
 2. **Version Fixed (`v5.7.1`)** : Intègre le calcul officiel par Pôles BUT (Pôle Ressources + Pôle SAÉ pondérés selon leurs coefficients, ex: 60/40), la gestion des séparateurs décimaux (virgule/point) et l'affichage de la Moyenne Générale du Semestre.
 3. **Version Mixed (`v5.8.0`)** : Embarque les deux moteurs de calcul directement dans l'extension avec un sélecteur en temps réel (Origine vs Corrigé BUT) et persistance du choix.
-4. **Version Max (`v6.0.0`)** : Tout le contenu de Mixed avec une interface graphique moderne supplémentaire (Dashboard latéral rétractable en glassmorphism, statut de validation du semestre, jauges par UE et simulateur interactif d'impact de notes futures).
+4. **Version Max (`v6.0.0`)** : Tout le contenu de Mixed avec une interface graphique moderne supplémentaire (calque Dashboard pleine page avec sélecteur Tableau Max / Tableau Brut, statut de validation du semestre, jauges par UE, activation/désactivation granulaire des notes et simulateur interactif d'ajout de notes futures).
 
 ---
 
@@ -18,7 +18,7 @@ Cette branche **ENHANCED** propose une architecture modulaire et factorisée (re
 | **Origin** (`5.7.0`) | Version historique | Calcul direct brut par ressource | Cellules de tableau intégrées |
 | **Fixed** (`5.7.1`) | Version corrigée | Pondération par Pôles BUT (60/40) + Moyenne Générale | Cellules + Bandeau récapitulatif semestre |
 | **Mixed** (`5.8.0`) | Version commutable | Double moteur (Origine / Corrigé) commutable en 1 clic | Sélecteur de mode intégré + rafraîchissement temps réel |
-| **Max** (`6.0.0`) | Version enrichie | Double moteur commutable + simulateur de notes | Tout Mixed + Dashboard latéral glassmorphism interactif |
+| **Max** (`6.0.0`) | Version enrichie | Double moteur commutable + simulateur de notes | Tout Mixed + Dashboard pleine page interactif (Tableau Max / Brut) |
 
 ---
 
@@ -52,7 +52,8 @@ ogeparser/
 │       ├── origin/index.ts       # Point d'entrée version Origin
 │       ├── fixed/                # Point d'entrée + FixedGradeDisplay (bandeau moyenne générale)
 │       ├── mixed/                # Point d'entrée + MixedGradeDisplay (sélecteur temps réel)
-│       └── max/                  # Point d'entrée + MaxDashboard (dashboard latéral interactif)
+│       └── max/                  # Point d'entrée + MaxDashboard + styles/maxStyle.css
+├── test/                         # Page HTML mockée pour les tests locaux (mock-oge.html)
 ├── package.json
 ├── tsconfig.json
 └── webpack.config.js             # Compilation multi-cibles factorisée
@@ -117,5 +118,6 @@ Les fichiers générés se trouvent dans `dist/` :
 
 ## 🌿 Gestion des Branches Git
 
-- **`ORIGIN`** : Contient strictement le code source originel tel quel.
-- **`ENHANCED`** : Contient l'architecture modulaire et les 4 versions (Origin, Fixed, Mixed, Max).
+- **`master`** : Branche principale alignée sur la version d'origine (`ORIGIN`).
+- **`ORIGIN`** : Contient strictement le code source originel tel quel (`v5.7.0`).
+- **`ENHANCED`** : Contient l'architecture modulaire et les 4 versions (`Origin`, `Fixed`, `Mixed`, `Max`).

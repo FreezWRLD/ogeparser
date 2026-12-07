@@ -1,44 +1,24 @@
-import {MixedGradeDisplay} from "../mixed/MixedGradeDisplay";
+import {MainPageGradeDisplay} from "../../core/view/MainPageGradeDisplay";
 import {Semestre} from "../../core/model/elements/Semestre";
-import {IGradeCalculationStrategy} from "../../core/model/strategies/IGradeCalculationStrategy";
 import {MaxDashboard} from "./MaxDashboard";
 
 /**
  * Affichage des résultats pour la version Max :
- * Combine l'affichage standard + le sélecteur Mixed + le Dashboard moderne
+ * Intègre le Dashboard Apple directement dans la page OGE
+ * (Sans popup séparée, sans bannière superflue)
  */
-export class MaxGradeDisplay extends MixedGradeDisplay {
+export class MaxGradeDisplay extends MainPageGradeDisplay {
     private dashboard: MaxDashboard | null = null;
-    private readonly onStrategyChangedCallback: (strategy: IGradeCalculationStrategy) => void;
-    private initialStrategyId: string;
 
-    public constructor(
-        onStrategyChange: (strategy: IGradeCalculationStrategy) => void,
-        initialStrategyId: string = "fixed"
-    ) {
-        super((strategy) => {
-            if (this.dashboard) {
-                this.dashboard.SetStrategy(strategy.id);
-            }
-            onStrategyChange(strategy);
-        }, initialStrategyId);
-
-        this.onStrategyChangedCallback = onStrategyChange;
-        this.initialStrategyId = initialStrategyId;
+    public constructor() {
+        super();
     }
 
     public override DisplayGrades(semester: Semestre): void {
         super.DisplayGrades(semester);
 
         if (!this.dashboard) {
-            this.dashboard = new MaxDashboard(
-                semester,
-                (strat) => {
-                    this.SetActiveStrategy(strat.id);
-                    this.onStrategyChangedCallback(strat);
-                },
-                this.initialStrategyId
-            );
+            this.dashboard = new MaxDashboard(semester);
         } else {
             this.dashboard.Update(semester);
         }

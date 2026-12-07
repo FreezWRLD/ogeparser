@@ -1,19 +1,13 @@
 import {Content} from "../../core/orchestrator/Content";
-import {OriginCalculationStrategy} from "../../core/model/strategies/OriginCalculationStrategy";
 import {FixedCalculationStrategy} from "../../core/model/strategies/FixedCalculationStrategy";
 import {MaxGradeDisplay} from "./MaxGradeDisplay";
 
-/** Point d'entrée de la version Max */
+/** Point d'entrée de la version Max (v6.0.0) */
 (() => {
-    const savedMode = (typeof localStorage !== "undefined" && localStorage.getItem("oge_calculation_mode")) || "fixed";
-    const initialStrategy = savedMode === "origin" ? new OriginCalculationStrategy() : new FixedCalculationStrategy();
+    // La version Max utilise exclusivement la stratégie officielle BUT
+    const strategy = new FixedCalculationStrategy();
+    const display = new MaxGradeDisplay();
 
-    let content: Content;
-
-    const display = new MaxGradeDisplay((strategy) => {
-        content.SwitchStrategy(strategy);
-    }, savedMode);
-
-    content = new Content(initialStrategy, display);
+    const content = new Content(strategy, display);
     content.Setup();
 })();

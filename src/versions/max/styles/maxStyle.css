@@ -1,0 +1,707 @@
+/* ==========================================================================
+   OGE PARSER MAX - STYLES DE L'INTERFACE DIRECTE (APPLE DESIGN SYSTEM)
+   Calque pleine page au-dessus de tout (zéro artéfact)
+   Respect strict de DRY & Modern Web Guidance
+   ========================================================================== */
+
+:root {
+  --oge-font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", "Segoe UI", Roboto, sans-serif;
+
+  /* Palette Obsidienne Apple */
+  --oge-glass-bg: rgba(15, 16, 21, 0.96);
+  --oge-glass-card: rgba(255, 255, 255, 0.05);
+  --oge-glass-card-hover: rgba(255, 255, 255, 0.08);
+  --oge-glass-card-active: rgba(255, 255, 255, 0.1);
+  --oge-glass-border: rgba(255, 255, 255, 0.12);
+  --oge-glass-border-light: rgba(255, 255, 255, 0.18);
+
+  /* Typographie */
+  --oge-text-primary: #f8fafc;
+  --oge-text-secondary: #94a3b8;
+  --oge-text-tertiary: #64748b;
+  --oge-text-muted: #475569;
+
+  /* Accents sémantiques */
+  --oge-accent-blue: #38bdf8;
+  --oge-accent-blue-bg: rgba(56, 189, 248, 0.14);
+  --oge-color-valid: #10b981;
+  --oge-color-valid-bg: rgba(16, 185, 129, 0.16);
+  --oge-color-warning: #f59e0b;
+  --oge-color-warning-bg: rgba(245, 158, 11, 0.16);
+  --oge-color-danger: #f43f5e;
+  --oge-color-danger-bg: rgba(244, 63, 94, 0.16);
+
+  /* Ressort & Transitions */
+  --oge-spring-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --oge-duration-fast: 0.2s;
+}
+
+/* Masquage de l'ancienne bannière redondante */
+#oge-mixed-controls,
+#oge-fixed-semester-summary {
+  display: none !important;
+}
+
+/* ==========================================================================
+   Sélecteur de Vue dans le Header (Tableau Max vs Tableau Brut)
+   ========================================================================== */
+.oge-header-view-selector {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 9999px;
+  padding: 3px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  user-select: none;
+  -webkit-user-select: none;
+  z-index: 100000;
+  gap: 2px;
+}
+
+.oge-header-view-btn {
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.85);
+  font-family: var(--oge-font-family);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s var(--oge-spring-ease);
+  letter-spacing: -0.01em;
+}
+
+.oge-header-view-btn:hover {
+  color: #ffffff;
+}
+
+.oge-header-view-btn:active {
+  transform: scale(0.96);
+}
+
+.oge-header-view-btn.is-active {
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+/* ==========================================================================
+   Calque Pleine Page Tableau Max (Positionné au-dessus de tout)
+   ========================================================================== */
+#oge-max-root {
+  position: fixed;
+  top: 52px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: calc(100vh - 52px);
+  background-color: #0b0c10;
+  color: var(--oge-text-primary);
+  z-index: 9999;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 24px 16px 80px 16px;
+  box-sizing: border-box;
+  font-family: var(--oge-font-family);
+  display: block;
+}
+
+body.oge-show-raw-tables #oge-max-root {
+  display: none !important;
+}
+
+.oge-dashboard {
+  max-width: 900px;
+  margin: 0 auto;
+  background-color: var(--oge-glass-bg);
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  border: 1px solid var(--oge-glass-border);
+  border-radius: 20px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* En-tête */
+.oge-dashboard-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 24px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.oge-brand-title {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--oge-text-primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.oge-brand-badge {
+  font-size: 10px;
+  font-weight: 700;
+  background: rgba(56, 189, 248, 0.18);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  padding: 2px 7px;
+  border-radius: 6px;
+  letter-spacing: 0.03em;
+}
+
+/* Corps du Dashboard */
+.oge-dashboard-body {
+  padding: 20px 24px 32px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* ==========================================================================
+   Hero Card : Moyenne Générale
+   ========================================================================== */
+.oge-hero-card {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+  border: 1px solid var(--oge-glass-border-light);
+  border-radius: 18px;
+  padding: 20px 24px 22px 24px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25);
+}
+
+.oge-hero-glow {
+  position: absolute;
+  top: -40px;
+  right: -40px;
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  filter: blur(40px);
+  opacity: 0.2;
+  pointer-events: none;
+}
+
+.oge-hero-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.oge-hero-caption {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--oge-text-secondary);
+}
+
+.oge-hero-numbers {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 6px 0 12px;
+}
+
+.oge-hero-avg {
+  font-size: 42px;
+  font-weight: 900;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  color: #ffffff;
+}
+
+.oge-hero-scale {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--oge-text-tertiary);
+}
+
+.oge-hero-sim-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(56, 189, 248, 0.18);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: #38bdf8;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 8px;
+  margin-left: 10px;
+}
+
+.oge-hero-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid;
+}
+
+.oge-reset-sim-btn {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: var(--oge-text-primary);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 7px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.15s ease;
+}
+
+.oge-reset-sim-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.oge-reset-sim-btn:active {
+  transform: scale(0.96);
+}
+
+.oge-hero-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 12px;
+  color: var(--oge-text-secondary);
+}
+
+/* ==========================================================================
+   Section UEs & Accordéons
+   ========================================================================== */
+.oge-ue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.oge-ue-card {
+  background: var(--oge-glass-card);
+  border: 1px solid var(--oge-glass-border);
+  border-radius: 16px;
+  overflow: hidden;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.oge-ue-card:hover {
+  background: var(--oge-glass-card-hover);
+  border-color: var(--oge-glass-border-light);
+}
+
+.oge-ue-card.is-expanded {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(56, 189, 248, 0.35);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.oge-ue-header {
+  padding: 14px 18px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.oge-ue-title-group {
+  flex: 1;
+  min-width: 0;
+}
+
+.oge-ue-name {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--oge-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.oge-ue-subtext {
+  font-size: 12px;
+  color: var(--oge-text-secondary);
+  margin-top: 4px;
+  display: flex;
+  gap: 14px;
+}
+
+.oge-ue-score-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.oge-ue-badge {
+  font-size: 13px;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 8px;
+  letter-spacing: -0.02em;
+  border: 1px solid;
+}
+
+.oge-ue-chevron {
+  font-size: 11px;
+  color: var(--oge-text-tertiary);
+  transition: transform 0.25s var(--oge-spring-ease);
+}
+
+.oge-ue-card.is-expanded .oge-ue-chevron {
+  transform: rotate(180deg);
+  color: #38bdf8;
+}
+
+/* Jauge de progression */
+.oge-ue-progress-track {
+  height: 4px;
+  background: rgba(255, 255, 255, 0.1);
+  margin: 0 18px 12px;
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.oge-ue-progress-fill {
+  height: 100%;
+  border-radius: 9999px;
+  transition: width 0.3s var(--oge-spring-ease), background-color 0.3s ease;
+}
+
+/* ==========================================================================
+   Panneau Déplié : Liste Verticale de Notes en Mode Texte
+   ========================================================================== */
+.oge-ue-unfolded {
+  padding: 16px 18px 24px 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(0, 0, 0, 0.24);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.oge-pole-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.oge-pole-header {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--oge-text-secondary);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* Liste Verticale des Notes */
+.oge-notes-vertical-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.oge-note-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  gap: 12px;
+}
+
+.oge-note-row:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.oge-note-row:active {
+  transform: scale(0.99);
+}
+
+.oge-note-row.is-disabled {
+  background: rgba(255, 255, 255, 0.015) !important;
+  border-color: rgba(255, 255, 255, 0.04) !important;
+  opacity: 0.35 !important;
+  filter: grayscale(1) !important;
+}
+
+.oge-note-row.is-disabled .oge-note-grade-val {
+  text-decoration: line-through;
+}
+
+.oge-note-row.is-custom {
+  background: rgba(56, 189, 248, 0.08);
+  border-color: rgba(56, 189, 248, 0.3);
+}
+
+.oge-note-row-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.oge-note-bullet {
+  color: var(--oge-accent-blue);
+  font-size: 14px;
+  line-height: 1;
+}
+
+.oge-note-text-group {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.oge-note-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--oge-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.oge-note-source {
+  font-size: 11px;
+  color: var(--oge-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.oge-note-row-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.oge-note-coeff-badge {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--oge-text-tertiary);
+  background: rgba(255, 255, 255, 0.06);
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+
+.oge-note-grade-val {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.oge-note-grade-val small {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--oge-text-tertiary);
+}
+
+.oge-note-remove-btn {
+  background: none;
+  border: none;
+  color: #f43f5e;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 0 4px;
+  line-height: 1;
+  transition: opacity 0.15s ease;
+}
+
+.oge-note-remove-btn:hover {
+  opacity: 0.8;
+}
+
+/* Ligne Bouton Ajout '+' */
+.oge-note-add-row {
+  width: 100%;
+  padding: 9px 14px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px dashed rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  color: var(--oge-text-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.oge-note-add-row:hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: #38bdf8;
+  color: #38bdf8;
+}
+
+/* Formulaire d'ajout rapide de note */
+.oge-add-note-inline {
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 12px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.oge-add-input-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.oge-add-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--oge-text-secondary);
+}
+
+.oge-add-input {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 6px;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 4px 8px;
+  width: 58px;
+  outline: none;
+}
+
+.oge-add-input:focus {
+  border-color: #38bdf8;
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.oge-add-btn-confirm {
+  background: #38bdf8;
+  color: #0b1120;
+  border: none;
+  border-radius: 6px;
+  padding: 5px 12px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.oge-add-btn-confirm:hover {
+  opacity: 0.9;
+}
+
+.oge-add-btn-cancel {
+  background: transparent;
+  color: var(--oge-text-secondary);
+  border: none;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.oge-add-btn-cancel:hover {
+  color: #ffffff;
+}
+
+/* ==========================================================================
+   Pied du Dashboard
+   ========================================================================== */
+.oge-dashboard-footer {
+  padding: 14px 24px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(0, 0, 0, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.oge-footer-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--oge-text-primary);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.oge-footer-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.oge-raw-toggle-btn {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--oge-text-secondary);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.oge-raw-toggle-btn:hover {
+  color: var(--oge-text-primary);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+/* ==========================================================================
+   Accessibilité
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  .oge-ue-chevron,
+  .oge-ue-progress-fill,
+  .oge-note-row {
+    transition-duration: 0.05s !important;
+  }
+}

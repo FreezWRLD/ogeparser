@@ -17,7 +17,8 @@
         "Model/ContentScript.bundle.js"
       ],
       "css": [
-        "View/gradesStyle.css"
+        "View/gradesStyle.css",
+        "View/maxStyle.css"
       ]
     }
   ]

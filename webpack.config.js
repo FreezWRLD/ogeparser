@@ -10,6 +10,28 @@ function makeConfig(version, target) {
   const manifestFile = isFirefox ? 'manifest.firefox.json' : 'manifest.chrome.json';
   const entryFile = path.resolve(__dirname, 'src', 'versions', version, 'index.ts');
 
+  const copyPatterns = [
+    {
+      from: path.resolve(__dirname, 'manifests', version, manifestFile),
+      to: path.resolve(outDir, 'manifest.json'),
+    },
+    {
+      from: path.resolve(__dirname, 'src/core/view/styles/gradesStyle.css'),
+      to: path.resolve(outDir, 'View/gradesStyle.css'),
+    },
+    {
+      from: path.resolve(__dirname, 'assets/OGE-Parser-Logo.png'),
+      to: path.resolve(outDir, 'OGE-Parser-Logo.png'),
+    },
+  ];
+
+  if (version === 'max') {
+    copyPatterns.push({
+      from: path.resolve(__dirname, 'src/versions/max/styles/maxStyle.css'),
+      to: path.resolve(outDir, 'View/maxStyle.css'),
+    });
+  }
+
   return {
     name: `${version}-${target}`,
     mode: 'production',
@@ -35,20 +57,7 @@ function makeConfig(version, target) {
     },
     plugins: [
       new CopyPlugin({
-        patterns: [
-          {
-            from: path.resolve(__dirname, 'manifests', version, manifestFile),
-            to: path.resolve(outDir, 'manifest.json'),
-          },
-          {
-            from: path.resolve(__dirname, 'src/core/view/styles/gradesStyle.css'),
-            to: path.resolve(outDir, 'View/gradesStyle.css'),
-          },
-          {
-            from: path.resolve(__dirname, 'assets/OGE-Parser-Logo.png'),
-            to: path.resolve(outDir, 'OGE-Parser-Logo.png'),
-          },
-        ],
+        patterns: copyPatterns,
       }),
     ],
     devtool: 'source-map',
