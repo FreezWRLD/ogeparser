@@ -1,4 +1,4 @@
-# OGE Parser — Max (`v7.0.0`)
+# OGE Parser — Max (`v7.0.1`)
 
 Version complète d'OGE Parser avec tableau de bord interactif, bascule multi-vues, thèmes Clair/Sombre et simulateur de notes multi-UE.
 
