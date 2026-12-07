@@ -15,5 +15,6 @@ npm run dist:basic    # Génère aussi les archives .zip dans dist/
 ```
 
 ## Installation
+- **Releases GitHub** : télécharger `oge-parser-basic-chrome-v5.7.0.zip` ou `oge-parser-basic-firefox-v5.7.0.zip` sur https://github.com/FreezWRLD/ogeparser/releases/latest.
 - **Chrome / Edge / Brave** : charger le dossier `dist/basic/chrome` depuis `chrome://extensions/` (Mode développeur).
 - **Firefox** : charger `dist/basic/firefox/manifest.json` depuis `about:debugging#/runtime/this-firefox`.

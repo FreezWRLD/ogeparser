@@ -1,6 +1,10 @@
-# OGE Parser — Max (`v6.0.0`)
+# OGE Parser — Max (`v7.0.0`)
 
 Version complète d'OGE Parser avec tableau de bord interactif, bascule multi-vues, thèmes Clair/Sombre et simulateur de notes multi-UE.
+
+## Liens & Téléchargement
+- **Firefox Add-ons (AMO)** : https://addons.mozilla.org/firefox/addon/oge_parser/
+- **Releases GitHub (`.zip` Chrome & Firefox)** : https://github.com/FreezWRLD/ogeparser/releases/latest
 
 ## Fonctionnalités
 - **Sélecteur dans la barre supérieure** :
@@ -22,5 +26,6 @@ npm run dist:max      # Génère aussi les archives .zip dans dist/
 ```
 
 ## Installation
-- **Chrome / Edge / Brave** : charger le dossier `dist/max/chrome` depuis `chrome://extensions/` (Mode développeur).
-- **Firefox** : charger `dist/max/firefox/manifest.json` depuis `about:debugging#/runtime/this-firefox`.
+- **Firefox (officiel)** : installer depuis [Mozilla Add-ons](https://addons.mozilla.org/firefox/addon/oge_parser/) ou depuis une [Release GitHub](https://github.com/FreezWRLD/ogeparser/releases/latest).
+- **Chrome / Edge / Brave** : charger le dossier `dist/max/chrome` (ou le `.zip` décompressé depuis les Releases GitHub) dans `chrome://extensions/` (Mode développeur).
+- **Firefox (local / dev)** : charger `dist/max/firefox/manifest.json` depuis `about:debugging#/runtime/this-firefox`.

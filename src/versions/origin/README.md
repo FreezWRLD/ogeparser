@@ -16,5 +16,6 @@ npm run dist:origin   # Génère aussi les archives .zip dans dist/
 ```
 
 ## Installation
+- **Releases GitHub** : télécharger `oge-parser-origin-chrome-v5.8.0.zip` ou `oge-parser-origin-firefox-v5.8.0.zip` sur https://github.com/FreezWRLD/ogeparser/releases/latest.
 - **Chrome / Edge / Brave** : charger le dossier `dist/origin/chrome` depuis `chrome://extensions/` (Mode développeur).
 - **Firefox** : charger `dist/origin/firefox/manifest.json` depuis `about:debugging#/runtime/this-firefox`.
