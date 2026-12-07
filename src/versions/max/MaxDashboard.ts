@@ -9,15 +9,22 @@ import {GradeParser} from "../../core/model/parsing/GradeParser";
 export interface NoteItem {
     id: string;
     ueIndex: number;
+    resIndex: number;
+    secIndex: number;
     pole: "ressources" | "sae";
     resourceName: string;
     sectionName: string;
     grade: number;
+    noteCoeff: number;
+    sectionCoeff: number;
+    resourceCoeff: number;
     coefficient: number;
     isCustom?: boolean;
+    sharedGroupId?: string;
 }
 
-export type ViewMode = "max" | "raw";
+export type ViewMode = "max" | "raw" | "basic";
+export type ThemeMode = "dark" | "light";
 
 /**
  * Dashboard Max v6.0 - Calque pleine page au-dessus de tout
@@ -29,12 +36,14 @@ export class MaxDashboard {
     private semester: Semestre;
     private readonly strategy: FixedCalculationStrategy;
 
-    // Mode d'affichage actif : 'max' (Tableau Max) ou 'raw' (Tableau Brut)
+    // Mode d'affichage actif : 'max', 'raw' (Origin) ou 'basic'
     private currentViewMode: ViewMode = "max";
+    private currentThemeMode: ThemeMode = "dark";
 
     // État d'affichage
     private expandedUEIndex: number | null = null;
-    private activeAddNotePole: { ueIndex: number; pole: "ressources" | "sae" } | null = null;
+    private isAddModalOpen: boolean = false;
+    private addFormResource: string = "";
 
     // Simulation granulaire par note
     private disabledNoteIds: Set<string> = new Set<string>();
@@ -48,8 +57,12 @@ export class MaxDashboard {
         // Récupère la préférence enregistrée (par défaut 'max')
         if (typeof localStorage !== "undefined") {
             const saved = localStorage.getItem("oge_selected_view");
-            if (saved === "raw" || saved === "max") {
+            if (saved === "raw" || saved === "max" || saved === "basic") {
                 this.currentViewMode = saved;
+            }
+            const savedTheme = localStorage.getItem("oge_selected_theme");
+            if (savedTheme === "dark" || savedTheme === "light") {
+                this.currentThemeMode = savedTheme;
             }
         }
 
@@ -57,6 +70,13 @@ export class MaxDashboard {
     }
 
     public Update(semester: Semestre): void {
+        if (this.semester !== semester) {
+            this.expandedUEIndex = null;
+            this.isAddModalOpen = false;
+            this.addFormResource = "";
+            this.disabledNoteIds.clear();
+            this.customNotes = [];
+        }
         this.semester = semester;
         this.render();
         this.applyViewMode(this.currentViewMode);
@@ -81,7 +101,8 @@ export class MaxDashboard {
         // Rendu du contenu Max
         this.render();
 
-        // Application du mode actif
+        // Application du mode et du thème actifs
+        this.applyThemeMode(this.currentThemeMode);
         this.applyViewMode(this.currentViewMode);
     }
 
@@ -98,59 +119,74 @@ export class MaxDashboard {
     }
 
     /**
-     * Injecte le sélecteur dans le header de la page
+     * Injecte le sélecteur de vue et le sélecteur de thème dans la barre bleue du haut
      */
     private injectHeaderSelector(): void {
         let selector = document.getElementById(this.HEADER_SELECTOR_ID);
         if (!selector) {
             selector = document.createElement("div");
             selector.id = this.HEADER_SELECTOR_ID;
-            selector.className = "oge-header-view-selector";
+            selector.className = "oge-header-controls";
+            document.body.appendChild(selector);
+        }
 
-            const headerEl = this.findHeaderContainer();
-            if (headerEl) {
-                // S'assure que le header reste au-dessus du calque
-                headerEl.style.zIndex = "100000";
-                if (window.getComputedStyle(headerEl).position === "static") {
-                    headerEl.style.position = "relative";
-                }
-
-                // Place le sélecteur avant le bouton power/déconnexion s'il existe
-                const powerBtn = headerEl.querySelector('[id*="deconnexion"], [id*="logout"], [class*="power"], [class*="logout"], button:last-child');
-                if (powerBtn && powerBtn.parentNode === headerEl) {
-                    headerEl.insertBefore(selector, powerBtn);
-                } else {
-                    headerEl.appendChild(selector);
-                }
-            } else {
-                selector.style.position = "fixed";
-                selector.style.top = "10px";
-                selector.style.right = "70px";
-                document.body.appendChild(selector);
-            }
+        const headerEl = this.findHeaderContainer();
+        if (headerEl) {
+            headerEl.style.zIndex = "100000";
         }
 
         this.updateHeaderSelectorDOM(selector);
     }
 
     private updateHeaderSelectorDOM(selector: HTMLElement): void {
-        const isMax = this.currentViewMode === "max";
         selector.innerHTML = `
-            <button id="oge-view-btn-max" class="oge-header-view-btn ${isMax ? "is-active" : ""}" type="button">
-                <span>⚡</span>
-                <span>Tableau Max</span>
-            </button>
-            <button id="oge-view-btn-raw" class="oge-header-view-btn ${!isMax ? "is-active" : ""}" type="button">
-                <span>📄</span>
-                <span>Tableau Brut</span>
-            </button>
+            <div class="oge-header-view-selector">
+                <button id="oge-view-btn-max" class="oge-header-view-btn ${this.currentViewMode === "max" ? "is-active" : ""}" type="button">
+                    <span>Max</span>
+                </button>
+                <button id="oge-view-btn-raw" class="oge-header-view-btn ${this.currentViewMode === "raw" ? "is-active" : ""}" type="button">
+                    <span>Origin</span>
+                </button>
+                <button id="oge-view-btn-basic" class="oge-header-view-btn ${this.currentViewMode === "basic" ? "is-active" : ""}" type="button">
+                    <span>Basic</span>
+                </button>
+            </div>
+            <div class="oge-header-view-selector">
+                <button id="oge-theme-btn-light" class="oge-header-view-btn ${this.currentThemeMode === "light" ? "is-active" : ""}" type="button">
+                    <span>Clair</span>
+                </button>
+                <button id="oge-theme-btn-dark" class="oge-header-view-btn ${this.currentThemeMode === "dark" ? "is-active" : ""}" type="button">
+                    <span>Sombre</span>
+                </button>
+            </div>
         `;
 
         const btnMax = selector.querySelector("#oge-view-btn-max") as HTMLElement;
         const btnRaw = selector.querySelector("#oge-view-btn-raw") as HTMLElement;
+        const btnBasic = selector.querySelector("#oge-view-btn-basic") as HTMLElement;
+        const btnLight = selector.querySelector("#oge-theme-btn-light") as HTMLElement;
+        const btnDark = selector.querySelector("#oge-theme-btn-dark") as HTMLElement;
 
         if (btnMax) btnMax.onclick = () => this.applyViewMode("max");
         if (btnRaw) btnRaw.onclick = () => this.applyViewMode("raw");
+        if (btnBasic) btnBasic.onclick = () => this.applyViewMode("basic");
+        if (btnLight) btnLight.onclick = () => this.applyThemeMode("light");
+        if (btnDark) btnDark.onclick = () => this.applyThemeMode("dark");
+    }
+
+    public applyThemeMode(mode: ThemeMode): void {
+        this.currentThemeMode = mode;
+        if (typeof localStorage !== "undefined") {
+            localStorage.setItem("oge_selected_theme", mode);
+        }
+
+        document.body.classList.toggle("oge-theme-dark", mode === "dark");
+        document.body.classList.toggle("oge-theme-light", mode === "light");
+
+        const selector = document.getElementById(this.HEADER_SELECTOR_ID);
+        if (selector) {
+            this.updateHeaderSelectorDOM(selector);
+        }
     }
 
     private findHeaderContainer(): HTMLElement | null {
@@ -191,13 +227,9 @@ export class MaxDashboard {
         }
 
         // 2. Classes d'état sur document.body
-        if (isMax) {
-            document.body.classList.remove("oge-show-raw-tables");
-            document.body.style.overflow = "hidden"; // Scroll fluide interne à Max
-        } else {
-            document.body.classList.add("oge-show-raw-tables");
-            document.body.style.overflow = "";
-        }
+        document.body.classList.toggle("oge-show-raw-tables", mode === "raw");
+        document.body.classList.toggle("oge-show-basic-tables", mode === "basic");
+        document.body.style.overflow = isMax ? "hidden" : "";
 
         // 3. Synchronisation de l'état des boutons du sélecteur
         const selector = document.getElementById(this.HEADER_SELECTOR_ID);
@@ -221,13 +253,16 @@ export class MaxDashboard {
             let resName = isSAE ? `SAÉ ${resIdx - saeCutoff + 1}` : `R${resIdx + 1}`;
             try {
                 const trEl = (GradeParser.Instance as any).GetResources?.(ueIndex)?.[resIdx];
-                const labelEl = trEl?.querySelector("td:first-child") || trEl?.cells?.[0];
+                const labelEl = trEl?.querySelector("td:first-child > div:first-child")
+                    || trEl?.querySelector("td:first-child")
+                    || trEl?.cells?.[0];
                 if (labelEl && labelEl.textContent) {
                     const text = labelEl.textContent.trim().replace(/\s+/g, " ");
                     if (text) resName = text;
                 }
             } catch (_) {}
 
+            const resCoeff = res.Coefficient > 0 ? res.Coefficient : 1.0;
             const sections = res.SubElements as Section[];
             sections.forEach((sec, secIdx) => {
                 let secName = `Éval ${secIdx + 1}`;
@@ -242,17 +277,32 @@ export class MaxDashboard {
                     }
                 } catch (_) {}
 
+                const secCoeff = sec.Coefficient > 0 ? sec.Coefficient : 1.0;
                 const noteElements = sec.SubElements as Note[];
+                const validNotesTotalCoeff = noteElements.reduce((acc, n) => {
+                    const nc = n.Coefficient > 0 ? n.Coefficient : 1.0;
+                    return !isNaN(n.Average) ? acc + nc : acc;
+                }, 0);
+
                 noteElements.forEach((note, noteIdx) => {
                     const id = `ue_${ueIndex}_r_${resIdx}_s_${secIdx}_n_${noteIdx}`;
+                    const noteCoeff = note.Coefficient > 0 ? note.Coefficient : 1.0;
+                    const effectiveCoeff = validNotesTotalCoeff > 0
+                        ? secCoeff * (noteCoeff / validNotesTotalCoeff)
+                        : secCoeff;
                     notes.push({
                         id,
                         ueIndex,
+                        resIndex: resIdx,
+                        secIndex: secIdx,
                         pole,
                         resourceName: resName,
                         sectionName: secName,
                         grade: note.Average,
-                        coefficient: note.Coefficient > 0 ? note.Coefficient : 1.0,
+                        noteCoeff,
+                        sectionCoeff: secCoeff,
+                        resourceCoeff: resCoeff,
+                        coefficient: effectiveCoeff,
                         isCustom: false
                     });
                 });
@@ -265,7 +315,8 @@ export class MaxDashboard {
     }
 
     /**
-     * Calcule la moyenne simulée d'une UE
+     * Calcule la moyenne simulée d'une UE en respectant la hiérarchie OGE
+     * (Notes -> Sections -> Ressources -> Pôles -> UE)
      */
     private computeUESimulatedAverage(ueIndex: number, ue: UE): number {
         const allNotes = this.extractNotesForUE(ueIndex, ue);
@@ -275,19 +326,55 @@ export class MaxDashboard {
             return ue.Average;
         }
 
-        const enabledCC = allNotes.filter(n => n.pole === "ressources" && !this.disabledNoteIds.has(n.id));
-        const enabledSAE = allNotes.filter(n => n.pole === "sae" && !this.disabledNoteIds.has(n.id));
+        const saeCutoff = ue.SAEIndex;
+        const ccResourceItems: { average: number; coefficient: number }[] = [];
+        const saeResourceItems: { average: number; coefficient: number }[] = [];
 
-        const avgCC = this.computeWeightedAverage(enabledCC);
-        const avgSAE = this.computeWeightedAverage(enabledSAE);
+        ue.Ressources.forEach((res, resIdx) => {
+            const isSAE = resIdx >= saeCutoff;
+            const sections = res.SubElements as Section[];
+            const sectionItems: { average: number; coefficient: number }[] = [];
 
-        const resourceItems = ue.Ressources.map(r => ({
-            average: r.Average,
-            coefficient: r.Coefficient
-        }));
+            sections.forEach((sec, secIdx) => {
+                const secNotes = allNotes.filter(
+                    n => !n.isCustom && n.resIndex === resIdx && n.secIndex === secIdx && !this.disabledNoteIds.has(n.id)
+                );
+                const secAvg = this.strategy.calculateSectionAverage(
+                    secNotes.map(n => ({ grade: n.grade, coefficient: n.noteCoeff }))
+                );
+                if (!isNaN(secAvg)) {
+                    sectionItems.push({ average: secAvg, coefficient: sec.Coefficient });
+                }
+            });
+
+            const resAvg = this.strategy.calculateResourceAverage([
+                ...sectionItems,
+                ...allNotes
+                    .filter(n => n.isCustom && n.resIndex === resIdx && !this.disabledNoteIds.has(n.id))
+                    .map(cn => ({ average: cn.grade, coefficient: cn.coefficient }))
+            ]);
+            if (!isNaN(resAvg)) {
+                const item = { average: resAvg, coefficient: res.Coefficient };
+                if (isSAE) saeResourceItems.push(item);
+                else ccResourceItems.push(item);
+            }
+        });
+
+        // Notes projetées ajoutées au niveau du pôle (sans ressource cible)
+        const poleCustomNotes = allNotes.filter(n => n.isCustom && n.resIndex === -1 && !this.disabledNoteIds.has(n.id));
+        poleCustomNotes.forEach(cn => {
+            if (!isNaN(cn.grade) && cn.coefficient > 0) {
+                const item = { average: cn.grade, coefficient: cn.coefficient };
+                if (cn.pole === "sae") saeResourceItems.push(item);
+                else ccResourceItems.push(item);
+            }
+        });
+
+        const avgCC = this.computeWeightedItemsAverage(ccResourceItems);
+        const avgSAE = this.computeWeightedItemsAverage(saeResourceItems);
 
         return this.strategy.calculateUEAverage({
-            resources: resourceItems,
+            resources: [...ccResourceItems, ...saeResourceItems],
             ccAverage: avgCC,
             saeAverage: avgSAE,
             poleCCCoeff: ue.Details.PoleCCCoeff,
@@ -295,14 +382,14 @@ export class MaxDashboard {
         });
     }
 
-    private computeWeightedAverage(notes: NoteItem[]): number {
-        if (notes.length === 0) return NaN;
+    private computeWeightedItemsAverage(items: { average: number; coefficient: number }[]): number {
+        if (items.length === 0) return NaN;
         let sum = 0;
         let totalCoeff = 0;
-        notes.forEach(n => {
-            if (!isNaN(n.grade)) {
-                sum += n.grade * n.coefficient;
-                totalCoeff += n.coefficient;
+        items.forEach(item => {
+            if (!isNaN(item.average) && item.coefficient > 0) {
+                sum += item.average * item.coefficient;
+                totalCoeff += item.coefficient;
             }
         });
         return totalCoeff > 0 ? sum / totalCoeff : NaN;
@@ -352,8 +439,8 @@ export class MaxDashboard {
         const isPassable = !isNaN(avg) && avg >= 10 && stats.ueAverages.every(u => isNaN(u) || u >= 8);
 
         const statusLabel = allValidated
-            ? "Semestre Validé 🎉"
-            : (isPassable ? "Compensable (Moy ≥ 10, UE ≥ 8)" : "Non Validé (UE < 8 ou Moy < 10)");
+            ? "Valide"
+            : (isPassable ? "Passe" : "Invalide");
 
         const statusStyle = allValidated
             ? "background: var(--oge-color-valid-bg); color: var(--oge-color-valid); border-color: rgba(16, 185, 129, 0.35);"
@@ -361,56 +448,67 @@ export class MaxDashboard {
                 ? "background: var(--oge-color-warning-bg); color: var(--oge-color-warning); border-color: rgba(245, 158, 11, 0.35);"
                 : "background: var(--oge-color-danger-bg); color: var(--oge-color-danger); border-color: rgba(244, 63, 94, 0.35);");
 
+        const semesterTabs = Array.from(document.querySelectorAll("#mainBilanForm .ui-tabmenuitem")).map((li, index) => ({
+            index,
+            label: li.querySelector("a")?.textContent?.trim() ?? `Semestre ${index + 1}`,
+            isActive: li.classList.contains("ui-state-active"),
+        }));
+
+        const juryPanel = document.getElementById("mainBilanForm:bilanAvantJuryMobilePanel1");
+        const juryDateMatch = juryPanel?.textContent?.replace(/\s+/g, " ").match(/\d{1,2}\s+\S+\s+20\d\d/);
+        const juryDate = juryDateMatch ? juryDateMatch[0] : (juryPanel ? "5 Mars 2027" : null);
+
         root.innerHTML = `
             <div class="oge-dashboard">
-                <!-- En-tête -->
-                <div class="oge-dashboard-header">
-                    <div class="oge-brand-title">
-                        <span style="font-size: 18px; filter: drop-shadow(0 0 8px rgba(56,189,248,0.6));">⚡</span>
-                        <span>OGE Max</span>
-                        <span class="oge-brand-badge">v6.0</span>
-                    </div>
-
-                    ${stats.isSimulated ? `
-                        <button id="oge-reset-all-sim" class="oge-reset-sim-btn" type="button">
-                            ↺ Réinitialiser la simulation
-                        </button>
-                    ` : ""}
-                </div>
-
                 <!-- Corps du Dashboard -->
                 <div class="oge-dashboard-body">
+                    ${semesterTabs.length > 0 ? `
+                        <div class="oge-semester-tabs">
+                            ${semesterTabs.map(t => `
+                                <button type="button" class="oge-semester-tab ${t.isActive ? "is-active" : ""}" data-action="switch-semester" data-tab-index="${t.index}">
+                                    ${t.label}
+                                </button>
+                            `).join("")}
+                        </div>
+                    ` : ""}
+
                     <!-- Hero Card : Moyenne Générale -->
                     <div class="oge-hero-card">
                         <div class="oge-hero-glow" style="background: ${allValidated ? 'var(--oge-color-valid)' : (isPassable ? 'var(--oge-color-warning)' : 'var(--oge-color-danger)')};"></div>
-                        
-                        <div class="oge-hero-header">
-                            <span class="oge-hero-caption">Moyenne Générale Estimée</span>
-                            <span style="font-size: 12px; font-weight: 700; color: var(--oge-text-secondary);">
-                                ${validCount} / ${totalUE} UEs validées
-                            </span>
-                        </div>
 
-                        <div class="oge-hero-numbers">
-                            <span class="oge-hero-avg ${avgColor}">${avgDisplay}</span>
-                            <span class="oge-hero-scale">/ 20</span>
-                            ${stats.isSimulated ? `
-                                <span class="oge-hero-sim-badge">
-                                    ${stats.diffSemester >= 0 ? `+${stats.diffSemester.toFixed(2)}` : stats.diffSemester.toFixed(2)}
-                                </span>
-                            ` : ""}
-                        </div>
+                        <div class="oge-hero-top-row">
+                            <div class="oge-hero-numbers">
+                                <span class="oge-hero-avg ${avgColor}">${avgDisplay}</span>
+                                <span class="oge-hero-scale">/ 20</span>
+                                ${stats.isSimulated ? `
+                                    <span class="oge-hero-sim-badge">
+                                        ${stats.diffSemester >= 0 ? `+${stats.diffSemester.toFixed(2)}` : stats.diffSemester.toFixed(2)}
+                                    </span>
+                                ` : ""}
+                            </div>
 
-                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-                            <div class="oge-hero-status" style="${statusStyle}">
-                                <span style="font-size: 12px;">●</span>
-                                <span>${statusLabel}</span>
+                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                ${stats.isSimulated ? `
+                                    <button id="oge-reset-all-sim" class="oge-reset-sim-btn" type="button">
+                                        Réinitialiser la simulation
+                                    </button>
+                                ` : ""}
+                                <div class="oge-hero-status" style="${statusStyle}">
+                                    <span>${statusLabel}</span>
+                                </div>
                             </div>
                         </div>
 
                         <div class="oge-hero-meta">
-                            <span>ECTS potentiels : <b>${this.semester.ECTSValidated} / 30</b></span>
-                            <span>Calcul : <b>Ressources (60%) + SAÉ (40%)</b></span>
+                            <span>ECTS : <b>${this.semester.ECTSValidated} / 30</b></span>
+                            <div class="oge-ue-rect-list" aria-label="Statut des UEs">
+                                ${this.semester.UEList.map((ue, idx) => {
+                                    const uAvg = stats.ueAverages[idx];
+                                    const uColor = !isNaN(uAvg) ? DOMElementBuilder.GetColor(uAvg) : "Black";
+                                    const label = `${ue.Name || `UE ${idx + 1}`} : ${!isNaN(uAvg) ? uAvg.toFixed(2) : "N/A"}`;
+                                    return `<button type="button" class="oge-ue-rect ${uColor}" data-action="jump-to-ue" data-ue-index="${idx}" title="${label.replace(/"/g, "&quot;")}" aria-label="${label.replace(/"/g, "&quot;")}"></button>`;
+                                }).join("")}
+                            </div>
                         </div>
                     </div>
 
@@ -462,26 +560,67 @@ export class MaxDashboard {
                 <!-- Pied de page -->
                 <div class="oge-dashboard-footer">
                     <button id="oge-copy-synthesis" class="oge-footer-btn" type="button">
-                        📋 Copier la synthèse
+                        Copier la synthèse
                     </button>
-
-                    <button id="oge-toggle-raw" class="oge-raw-toggle-btn" type="button">
-                        📄 Basculer vers Tableau Brut
-                    </button>
+                    ${juryDate ? `
+                        <span class="oge-footer-note">Les vraies moyennes et classements ne seront visibles qu'à partir du <b>${juryDate}</b></span>
+                    ` : ""}
                 </div>
             </div>
+            <div class="oge-credit-footer">OGE Parser - By Joachim ft helix7090</div>
         `;
 
+        this.renderFloatingLayer();
+        this.formatOriginCoeffs();
+        this.ensureOriginFooter();
         this.bindEvents();
+    }
+
+    private renderFloatingLayer(): void {
+        let layer = document.getElementById("oge-floating-layer");
+        if (!layer) {
+            layer = document.createElement("div");
+            layer.id = "oge-floating-layer";
+            document.body.appendChild(layer);
+        }
+
+        layer.innerHTML = `
+            <button id="oge-fab-add-note" class="oge-fab-add" type="button" title="Ajouter une note de simulation">+</button>
+            ${this.isAddModalOpen ? this.renderAddNoteModal() : ""}
+        `;
+    }
+
+    private formatOriginCoeffs(): void {
+        const subs = document.querySelectorAll(
+            "#mainBilanForm table tbody tr:not(.cell_BUT_RESSOURCE, .cell_BUT_SAE) > td:first-child > div:not(:first-child) sub"
+        );
+        subs.forEach(sub => {
+            const raw = sub.textContent ?? "";
+            const num = parseFloat(raw.replace(/[()]/g, "").replace(",", ".").trim());
+            if (!isNaN(num) && num > 0) {
+                sub.setAttribute("data-oge-coeff", `x${this.formatCoeff(num)}`);
+                (sub as HTMLElement).style.setProperty("--coeff-heat", this.computeCoeffHeat(num));
+            }
+        });
+    }
+
+    private ensureOriginFooter(): void {
+        const formEl = document.getElementById("mainBilanForm");
+        if (!formEl) return;
+        let footer = document.getElementById("oge-origin-footer");
+        if (!footer) {
+            footer = document.createElement("div");
+            footer.id = "oge-origin-footer";
+            footer.className = "oge-origin-credit-footer";
+            footer.textContent = "OGE Parser - By Joachim ft helix7090";
+            formEl.appendChild(footer);
+        }
     }
 
     private renderUnfoldedNotes(ue: UE, ueIdx: number): string {
         const allNotes = this.extractNotesForUE(ueIdx, ue);
         const resNotes = allNotes.filter(n => n.pole === "ressources");
         const saeNotes = allNotes.filter(n => n.pole === "sae");
-
-        const isAddingRes = this.activeAddNotePole?.ueIndex === ueIdx && this.activeAddNotePole?.pole === "ressources";
-        const isAddingSae = this.activeAddNotePole?.ueIndex === ueIdx && this.activeAddNotePole?.pole === "sae";
 
         return `
             <div class="oge-ue-unfolded">
@@ -492,15 +631,8 @@ export class MaxDashboard {
                     </div>
 
                     <div class="oge-notes-vertical-list">
-                        ${resNotes.map(n => this.renderNoteRow(n)).join("")}
-
-                        <button class="oge-note-add-row" data-action="start-add-note" data-ue="${ueIdx}" data-pole="ressources" type="button">
-                            <span>+</span>
-                            <span>Ajouter une note projetée</span>
-                        </button>
+                        ${this.renderPoleResources(resNotes, ue, ueIdx, "ressources")}
                     </div>
-
-                    ${isAddingRes ? this.renderAddNoteInline(ueIdx, "ressources") : ""}
                 </div>
 
                 <!-- Groupe Pôle SAÉ -->
@@ -510,38 +642,121 @@ export class MaxDashboard {
                     </div>
 
                     <div class="oge-notes-vertical-list">
-                        ${saeNotes.map(n => this.renderNoteRow(n)).join("")}
-
-                        <button class="oge-note-add-row" data-action="start-add-note" data-ue="${ueIdx}" data-pole="sae" type="button">
-                            <span>+</span>
-                            <span>Ajouter une note projetée</span>
-                        </button>
+                        ${this.renderPoleResources(saeNotes, ue, ueIdx, "sae")}
                     </div>
-
-                    ${isAddingSae ? this.renderAddNoteInline(ueIdx, "sae") : ""}
                 </div>
             </div>
         `;
     }
 
+    private normalizeResourceKey(name: string): string {
+        return name.replace(/\s*\(\d+(?:[.,]\d+)?\)\s*$/, "").trim().toLowerCase();
+    }
+
+    private getResourceDisplayName(ueIdx: number, resIdx: number, fallback: string): string {
+        try {
+            const trEl = (GradeParser.Instance as any).GetResources?.(ueIdx)?.[resIdx];
+            const labelEl = trEl?.querySelector("td:first-child > div:first-child")
+                || trEl?.querySelector("td:first-child")
+                || trEl?.cells?.[0];
+            if (labelEl?.textContent) {
+                const text = labelEl.textContent.trim().replace(/\s+/g, " ");
+                if (text) return text;
+            }
+        } catch (_) {}
+        return fallback;
+    }
+
+    private renderPoleResources(poleNotes: NoteItem[], ue: UE, ueIdx: number, pole: "ressources" | "sae"): string {
+        if (poleNotes.length === 0) return "";
+
+        const groups = new Map<string, { resIdx: number; notes: NoteItem[] }>();
+        poleNotes.forEach(n => {
+            const key = n.resIndex >= 0 ? `r_${n.resIndex}` : `c_${n.resourceName}`;
+            const existing = groups.get(key) ?? { resIdx: n.resIndex, notes: [] };
+            existing.notes.push(n);
+            groups.set(key, existing);
+        });
+
+        return Array.from(groups.values()).map(({ resIdx, notes: groupNotes }) => {
+            const title = groupNotes[0].resourceName || "Ressource simulée";
+            let resAvg = NaN;
+
+            if (resIdx >= 0 && ue.Ressources[resIdx]) {
+                const sections = ue.Ressources[resIdx].SubElements as Section[];
+                const secItems: { average: number; coefficient: number }[] = [];
+                sections.forEach((sec, secIdx) => {
+                    const secNotes = groupNotes.filter(
+                        n => !n.isCustom && n.secIndex === secIdx && !this.disabledNoteIds.has(n.id)
+                    );
+                    const secAvg = this.strategy.calculateSectionAverage(
+                        secNotes.map(n => ({ grade: n.grade, coefficient: n.noteCoeff }))
+                    );
+                    if (!isNaN(secAvg)) {
+                        secItems.push({ average: secAvg, coefficient: sec.Coefficient });
+                    }
+                });
+                const customInRes = groupNotes.filter(n => n.isCustom && !this.disabledNoteIds.has(n.id));
+                customInRes.forEach(cn => {
+                    if (!isNaN(cn.grade) && cn.coefficient > 0) {
+                        secItems.push({ average: cn.grade, coefficient: cn.coefficient });
+                    }
+                });
+                resAvg = this.strategy.calculateResourceAverage(secItems);
+            } else {
+                const enabledCustom = groupNotes.filter(n => !this.disabledNoteIds.has(n.id));
+                resAvg = this.computeWeightedItemsAverage(
+                    enabledCustom.map(n => ({ average: n.grade, coefficient: n.coefficient }))
+                );
+            }
+
+            const avgColor = !isNaN(resAvg) ? DOMElementBuilder.GetColor(resAvg) : "Black";
+            const avgText = !isNaN(resAvg) ? resAvg.toFixed(2) : "N/A";
+
+            return `
+                <div class="oge-res-group is-${pole}">
+                    <div class="oge-res-header">
+                        <span class="oge-res-name" title="${title}">${title}</span>
+                        <div class="oge-res-header-right">
+                            ${resIdx >= 0 ? `
+                                <button type="button" class="oge-res-add-btn" data-action="start-add-note-res" data-ue="${ueIdx}" data-res="${resIdx}" data-pole="${pole}" data-res-name="${title.replace(/"/g, "&quot;")}" title="Ajouter une note de simulation à cette ressource">+ Note</button>
+                            ` : ""}
+                            <span class="oge-res-avg ${avgColor}">${avgText}</span>
+                        </div>
+                    </div>
+                    <div class="oge-res-notes-grid">
+                        ${groupNotes.map(n => this.renderNoteRow(n)).join("")}
+                    </div>
+                </div>
+            `;
+        }).join("");
+    }
+
+    private formatCoeff(value: number): string {
+        if (isNaN(value)) return "1";
+        return Number.isInteger(value) ? value.toString() : parseFloat(value.toFixed(2)).toString();
+    }
+
+    private computeCoeffHeat(coeff: number): string {
+        const clamped = Math.min(1, Math.max(0, (coeff - 1) / 9));
+        return clamped.toFixed(2);
+    }
+
     private renderNoteRow(n: NoteItem): string {
         const isDisabled = this.disabledNoteIds.has(n.id);
         const color = !isNaN(n.grade) ? DOMElementBuilder.GetColor(n.grade) : "Black";
+        const heat = this.computeCoeffHeat(n.coefficient);
 
         return `
-            <div class="oge-note-row ${isDisabled ? "is-disabled" : ""} ${n.isCustom ? "is-custom" : ""}" data-action="toggle-note" data-note-id="${n.id}">
+            <div class="oge-note-row ${isDisabled ? "is-disabled" : ""} ${n.isCustom ? "is-custom" : ""}" data-action="toggle-note" data-note-id="${n.id}" title="${n.sectionName || "Note"}">
                 <div class="oge-note-row-left">
-                    <span class="oge-note-bullet">•</span>
-                    <div class="oge-note-text-group">
-                        <span class="oge-note-title">${n.sectionName || "Note"}</span>
-                        <span class="oge-note-source">${n.resourceName}</span>
-                    </div>
+                    <span class="oge-note-title">${n.sectionName || "Note"}</span>
                 </div>
 
                 <div class="oge-note-row-right">
-                    <span class="oge-note-coeff-badge">Coeff ${n.coefficient}</span>
+                    <span class="oge-note-coeff-badge" style="--coeff-heat: ${heat};">x${this.formatCoeff(n.coefficient)}</span>
                     <span class="oge-note-grade-val ${color}">
-                        ${!isNaN(n.grade) ? n.grade.toFixed(2) : "N/A"} <small>/ 20</small>
+                        ${!isNaN(n.grade) ? n.grade.toFixed(2) : "N/A"}
                     </span>
                     ${n.isCustom ? `
                         <button class="oge-note-remove-btn" data-action="remove-custom-note" data-note-id="${n.id}" type="button" title="Supprimer">✕</button>
@@ -551,26 +766,74 @@ export class MaxDashboard {
         `;
     }
 
-    private renderAddNoteInline(ueIdx: number, pole: "ressources" | "sae"): string {
+    private getAllUniqueResources(): string[] {
+        const seen = new Set<string>();
+        const list: string[] = [];
+        this.semester.UEList.forEach((ueItem, uIdx) => {
+            ueItem.Ressources.forEach((_, rIdx) => {
+                const rawName = this.getResourceDisplayName(uIdx, rIdx, "");
+                const cleanName = rawName.replace(/\s*\(\d+(?:[.,]\d+)?\)\s*$/, "").trim();
+                const key = cleanName.toLowerCase();
+                if (cleanName && !seen.has(key)) {
+                    seen.add(key);
+                    list.push(cleanName);
+                }
+            });
+        });
+        return list;
+    }
+
+    private renderAddNoteModal(): string {
+        const resources = this.getAllUniqueResources();
+        const initialRes = this.addFormResource.replace(/\s*\(\d+(?:[.,]\d+)?\)\s*$/, "").trim();
+
         return `
-            <div class="oge-add-note-inline">
-                <div class="oge-add-input-group">
-                    <span class="oge-add-label">Note :</span>
-                    <input type="number" step="0.25" min="0" max="20" value="12" class="oge-add-input" id="oge-input-grade" autofocus />
-                    <span class="oge-add-label">/20</span>
-                </div>
+            <div class="oge-sim-modal-backdrop" id="oge-sim-modal-backdrop">
+                <div class="oge-sim-modal" role="dialog" aria-modal="true" aria-label="Ajouter une note de simulation">
+                    <div class="oge-sim-modal-title">Ajouter une note de simulation</div>
 
-                <div class="oge-add-input-group">
-                    <span class="oge-add-label">Coeff :</span>
-                    <input type="number" step="0.5" min="0.5" max="20" value="1" class="oge-add-input" id="oge-input-coeff" />
-                </div>
+                    <div class="oge-sim-field">
+                        <label class="oge-add-label" for="oge-sim-resource-input">Ressource</label>
+                        <div class="oge-combobox" id="oge-combobox">
+                            <input type="text" id="oge-sim-resource-input" class="oge-combobox-input" value="${initialRes.replace(/"/g, "&quot;")}" placeholder="Choisir ou saisir une ressource..." autocomplete="off" />
+                            <button type="button" class="oge-combobox-toggle" id="oge-combobox-toggle" aria-label="Afficher les ressources">▾</button>
+                            <div class="oge-combobox-list" id="oge-combobox-list">
+                                ${resources.map(r => `
+                                    <button type="button" class="oge-combobox-option" data-res-option="${r.replace(/"/g, "&quot;")}">${r}</button>
+                                `).join("")}
+                            </div>
+                        </div>
+                    </div>
 
-                <button class="oge-add-btn-confirm" data-action="confirm-add-note" data-ue="${ueIdx}" data-pole="${pole}" type="button">
-                    Ajouter
-                </button>
-                <button class="oge-add-btn-cancel" data-action="cancel-add-note" type="button">
-                    Annuler
-                </button>
+                    <div class="oge-sim-metrics-row">
+                        <div class="oge-sim-field">
+                            <label class="oge-add-label" for="oge-input-grade">Note</label>
+                            <div class="oge-bareme-group">
+                                <div class="oge-stepper">
+                                    <button type="button" class="oge-stepper-btn" data-step-target="oge-input-grade" data-step="-0.5">-</button>
+                                    <input type="number" step="0.25" min="0" value="12" class="oge-add-input" id="oge-input-grade" />
+                                    <button type="button" class="oge-stepper-btn" data-step-target="oge-input-grade" data-step="0.5">+</button>
+                                </div>
+                                <span class="oge-bareme-slash">/</span>
+                                <input type="number" step="1" min="1" value="20" class="oge-add-input oge-bareme-input" id="oge-input-bareme" aria-label="Barème" />
+                            </div>
+                        </div>
+
+                        <div class="oge-sim-field">
+                            <label class="oge-add-label" for="oge-input-coeff">Coef</label>
+                            <div class="oge-stepper">
+                                <button type="button" class="oge-stepper-btn" data-step-target="oge-input-coeff" data-step="-0.5">-</button>
+                                <input type="number" step="0.5" min="0.5" max="20" value="1" class="oge-add-input" id="oge-input-coeff" />
+                                <button type="button" class="oge-stepper-btn" data-step-target="oge-input-coeff" data-step="0.5">+</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="oge-sim-actions">
+                        <button class="oge-add-btn-cancel" data-action="cancel-add-note" type="button">Annuler</button>
+                        <button class="oge-add-btn-confirm" data-action="confirm-add-note" type="button">Ajouter</button>
+                    </div>
+                </div>
             </div>
         `;
     }
@@ -586,8 +849,23 @@ export class MaxDashboard {
                 e.stopPropagation();
                 const ueIdx = parseInt((btn as HTMLElement).dataset.ueIndex ?? "-1", 10);
                 this.expandedUEIndex = this.expandedUEIndex === ueIdx ? null : ueIdx;
-                this.activeAddNotePole = null;
+                this.isAddModalOpen = false;
                 this.render();
+            };
+        });
+
+        // Cliquer sur un rectangle UE pour ouvrir et scroller vers l'UE concernée
+        const ueRects = root.querySelectorAll('[data-action="jump-to-ue"]');
+        ueRects.forEach(rect => {
+            (rect as HTMLElement).onclick = (e) => {
+                e.stopPropagation();
+                const ueIdx = parseInt((rect as HTMLElement).dataset.ueIndex ?? "-1", 10);
+                if (ueIdx < 0) return;
+                this.expandedUEIndex = ueIdx;
+                this.isAddModalOpen = false;
+                this.render();
+                const card = document.querySelector(`#oge-max-root .oge-ue-card[data-ue-index="${ueIdx}"]`);
+                card?.scrollIntoView({ behavior: "smooth", block: "start" });
             };
         });
 
@@ -599,81 +877,205 @@ export class MaxDashboard {
 
                 const noteId = (row as HTMLElement).dataset.noteId;
                 if (noteId) {
-                    if (this.disabledNoteIds.has(noteId)) {
-                        this.disabledNoteIds.delete(noteId);
-                    } else {
-                        this.disabledNoteIds.add(noteId);
-                    }
+                    const customNote = this.customNotes.find(cn => cn.id === noteId);
+                    const targetIds = customNote?.sharedGroupId
+                        ? this.customNotes.filter(cn => cn.sharedGroupId === customNote.sharedGroupId).map(cn => cn.id)
+                        : [noteId];
+                    const shouldEnable = this.disabledNoteIds.has(noteId);
+                    targetIds.forEach(id => {
+                        if (shouldEnable) this.disabledNoteIds.delete(id);
+                        else this.disabledNoteIds.add(id);
+                    });
                     this.render();
                 }
             };
         });
 
-        // Suppression d'une note custom
+        // Suppression d'une note custom (et de ses copies sur les autres UE partageant la ressource)
         const removeBtns = root.querySelectorAll('[data-action="remove-custom-note"]');
         removeBtns.forEach(btn => {
             (btn as HTMLElement).onclick = (e) => {
                 e.stopPropagation();
                 const noteId = (btn as HTMLElement).dataset.noteId;
                 if (noteId) {
-                    this.customNotes = this.customNotes.filter(cn => cn.id !== noteId);
+                    const target = this.customNotes.find(cn => cn.id === noteId);
+                    const groupId = target?.sharedGroupId;
+                    this.customNotes = this.customNotes.filter(cn =>
+                        groupId ? cn.sharedGroupId !== groupId : cn.id !== noteId
+                    );
                     this.disabledNoteIds.delete(noteId);
                     this.render();
                 }
             };
         });
 
-        // Ouvrir le formulaire d'ajout
-        const addRows = root.querySelectorAll('[data-action="start-add-note"]');
-        addRows.forEach(btn => {
+        // Ouvrir la modale d'ajout via le bouton flottant '+'
+        const fabBtn = document.getElementById("oge-fab-add-note");
+        if (fabBtn) {
+            fabBtn.onclick = (e) => {
+                e.stopPropagation();
+                this.addFormResource = "";
+                this.isAddModalOpen = true;
+                this.render();
+            };
+        }
+
+        // Ouvrir la modale d'ajout pré-remplie sur une ressource précise
+        const addResBtns = root.querySelectorAll('[data-action="start-add-note-res"]');
+        addResBtns.forEach(btn => {
             (btn as HTMLElement).onclick = (e) => {
                 e.stopPropagation();
-                const ueIdx = parseInt((btn as HTMLElement).dataset.ue ?? "0", 10);
-                const pole = (btn as HTMLElement).dataset.pole as "ressources" | "sae";
-                this.activeAddNotePole = { ueIndex: ueIdx, pole };
+                this.addFormResource = (btn as HTMLElement).dataset.resName ?? "";
+                this.isAddModalOpen = true;
                 this.render();
             };
         });
 
+        // Logique de la modale (combobox, steppers -/+, validation)
+        const backdrop = document.getElementById("oge-sim-modal-backdrop");
+        if (backdrop) {
+            backdrop.onclick = (e) => {
+                if (e.target === backdrop) {
+                    this.isAddModalOpen = false;
+                    this.render();
+                }
+            };
+        }
+
+        const resInput = document.getElementById("oge-sim-resource-input") as HTMLInputElement | null;
+        const comboList = document.getElementById("oge-combobox-list");
+        const comboToggle = document.getElementById("oge-combobox-toggle");
+        if (resInput && comboList) {
+            const filterOptions = () => {
+                const q = resInput.value.trim().toLowerCase();
+                comboList.querySelectorAll<HTMLElement>(".oge-combobox-option").forEach(opt => {
+                    const label = (opt.dataset.resOption ?? "").toLowerCase();
+                    opt.style.display = !q || label.includes(q) ? "block" : "none";
+                });
+            };
+            resInput.onfocus = () => {
+                filterOptions();
+                comboList.classList.add("is-open");
+            };
+            resInput.oninput = () => {
+                filterOptions();
+                comboList.classList.add("is-open");
+            };
+            if (comboToggle) {
+                comboToggle.onclick = (e) => {
+                    e.stopPropagation();
+                    filterOptions();
+                    comboList.classList.toggle("is-open");
+                };
+            }
+            comboList.querySelectorAll<HTMLElement>(".oge-combobox-option").forEach(opt => {
+                opt.onclick = (e) => {
+                    e.stopPropagation();
+                    resInput.value = opt.dataset.resOption ?? "";
+                    comboList.classList.remove("is-open");
+                };
+            });
+        }
+
+        // Boutons '-' et '+' des steppers
+        document.querySelectorAll<HTMLElement>("#oge-floating-layer .oge-stepper-btn").forEach(btn => {
+            btn.onclick = (e) => {
+                e.stopPropagation();
+                const targetId = btn.dataset.stepTarget ?? "";
+                const delta = parseFloat(btn.dataset.step ?? "0");
+                const input = document.getElementById(targetId) as HTMLInputElement | null;
+                if (!input || isNaN(delta)) return;
+
+                const current = parseFloat(input.value) || 0;
+                const min = input.min !== "" ? parseFloat(input.min) : -Infinity;
+                const baremeEl = document.getElementById("oge-input-bareme") as HTMLInputElement | null;
+                const max = targetId === "oge-input-grade"
+                    ? (parseFloat(baremeEl?.value ?? "20") || 20)
+                    : (input.max !== "" ? parseFloat(input.max) : Infinity);
+                const next = Math.min(max, Math.max(min, Math.round((current + delta) * 100) / 100));
+                input.value = next.toString();
+            };
+        });
+
         // Confirmer l'ajout de note
-        const confirmBtn = root.querySelector('[data-action="confirm-add-note"]');
+        const confirmBtn = document.querySelector('#oge-floating-layer [data-action="confirm-add-note"]');
         if (confirmBtn) {
             (confirmBtn as HTMLElement).onclick = (e) => {
                 e.stopPropagation();
-                const ueIdx = parseInt((confirmBtn as HTMLElement).dataset.ue ?? "0", 10);
-                const pole = (confirmBtn as HTMLElement).dataset.pole as "ressources" | "sae";
+                const targetResName = resInput?.value.trim() || "Note Projetée";
+                const gradeInput = document.getElementById("oge-input-grade") as HTMLInputElement | null;
+                const baremeInput = document.getElementById("oge-input-bareme") as HTMLInputElement | null;
+                const coeffInput = document.getElementById("oge-input-coeff") as HTMLInputElement | null;
 
-                const gradeInput = document.getElementById("oge-input-grade") as HTMLInputElement;
-                const coeffInput = document.getElementById("oge-input-coeff") as HTMLInputElement;
-
-                const grade = gradeInput ? parseFloat(gradeInput.value) : 12;
+                const rawGrade = gradeInput ? parseFloat(gradeInput.value) : 12;
+                const bareme = baremeInput ? parseFloat(baremeInput.value) : 20;
                 const coeff = coeffInput ? parseFloat(coeffInput.value) : 1;
 
-                if (!isNaN(grade) && !isNaN(coeff) && coeff > 0) {
-                    this.customNoteCounter++;
-                    this.customNotes.push({
-                        id: `custom_note_${this.customNoteCounter}`,
-                        ueIndex: ueIdx,
-                        pole,
-                        resourceName: pole === "ressources" ? "Ressource" : "SAÉ",
-                        sectionName: "Note Projetée",
-                        grade: Math.min(20, Math.max(0, grade)),
-                        coefficient: coeff,
-                        isCustom: true
+                if (!isNaN(rawGrade) && !isNaN(bareme) && bareme > 0 && !isNaN(coeff) && coeff > 0) {
+                    const clampedGrade = Math.min(20, Math.max(0, (rawGrade / bareme) * 20));
+                    const targetKey = this.normalizeResourceKey(targetResName);
+                    const groupId = `sim_grp_${++this.customNoteCounter}`;
+                    let matchedCount = 0;
+
+                    this.semester.UEList.forEach((ueItem, uIdx) => {
+                        const saeCutoff = ueItem.SAEIndex;
+                        ueItem.Ressources.forEach((rItem, rIdx) => {
+                            const rName = this.getResourceDisplayName(uIdx, rIdx, "");
+                            if (this.normalizeResourceKey(rName) === targetKey) {
+                                matchedCount++;
+                                const rPole: "ressources" | "sae" = rIdx >= saeCutoff ? "sae" : "ressources";
+                                this.customNotes.push({
+                                    id: `${groupId}_ue_${uIdx}_r_${rIdx}`,
+                                    ueIndex: uIdx,
+                                    resIndex: rIdx,
+                                    secIndex: -1,
+                                    pole: rPole,
+                                    resourceName: rName,
+                                    sectionName: "Note Projetée",
+                                    grade: clampedGrade,
+                                    noteCoeff: coeff,
+                                    sectionCoeff: coeff,
+                                    resourceCoeff: rItem.Coefficient > 0 ? rItem.Coefficient : 1,
+                                    coefficient: coeff,
+                                    isCustom: true,
+                                    sharedGroupId: groupId
+                                });
+                            }
+                        });
                     });
+
+                    if (matchedCount === 0) {
+                        const targetUeIdx = this.expandedUEIndex ?? 0;
+                        this.customNotes.push({
+                            id: `${groupId}_custom`,
+                            ueIndex: targetUeIdx,
+                            resIndex: -1,
+                            secIndex: -1,
+                            pole: "ressources",
+                            resourceName: targetResName,
+                            sectionName: "Note Projetée",
+                            grade: clampedGrade,
+                            noteCoeff: coeff,
+                            sectionCoeff: coeff,
+                            resourceCoeff: coeff,
+                            coefficient: coeff,
+                            isCustom: true,
+                            sharedGroupId: groupId
+                        });
+                    }
                 }
 
-                this.activeAddNotePole = null;
+                this.isAddModalOpen = false;
                 this.render();
             };
         }
 
         // Annuler l'ajout
-        const cancelBtn = root.querySelector('[data-action="cancel-add-note"]');
+        const cancelBtn = document.querySelector('#oge-floating-layer [data-action="cancel-add-note"]');
         if (cancelBtn) {
             (cancelBtn as HTMLElement).onclick = (e) => {
                 e.stopPropagation();
-                this.activeAddNotePole = null;
+                this.isAddModalOpen = false;
                 this.render();
             };
         }
@@ -694,27 +1096,32 @@ export class MaxDashboard {
             copyBtn.onclick = () => {
                 const text = this.generateSummaryText();
                 navigator.clipboard.writeText(text).then(() => {
-                    copyBtn.textContent = "✅ Synthèse copiée !";
+                    copyBtn.textContent = "Synthèse copiée";
                     setTimeout(() => {
-                        if (copyBtn) copyBtn.textContent = "📋 Copier la synthèse";
+                        if (copyBtn) copyBtn.textContent = "Copier la synthèse";
                     }, 2000);
                 });
             };
         }
 
-        // Basculer vers Tableau Brut
-        const toggleRawBtn = document.getElementById("oge-toggle-raw");
-        if (toggleRawBtn) {
-            toggleRawBtn.onclick = () => {
-                this.applyViewMode("raw");
+        // Naviguer vers un autre semestre depuis Max
+        const semesterBtns = root.querySelectorAll('[data-action="switch-semester"]');
+        semesterBtns.forEach(btn => {
+            (btn as HTMLElement).onclick = () => {
+                const tabIdx = parseInt((btn as HTMLElement).dataset.tabIndex ?? "-1", 10);
+                const tabLinks = document.querySelectorAll("#mainBilanForm .ui-tabmenuitem a");
+                const targetLink = tabLinks[tabIdx] as HTMLElement | undefined;
+                if (targetLink) {
+                    targetLink.click();
+                }
             };
-        }
+        });
     }
 
     private generateSummaryText(): string {
         const stats = this.computeGlobalStats();
         const avg = stats.semesterAvg;
-        let summary = `🎓 Bilan Semestre OGE Parser Max\n`;
+        let summary = `Bilan Semestre OGE Parser Max\n`;
         summary += `Moyenne générale : ${!isNaN(avg) ? avg.toFixed(2) : "N/A"}/20 ${stats.isSimulated ? `(Simulée : ${stats.diffSemester >= 0 ? `+${stats.diffSemester.toFixed(2)}` : stats.diffSemester.toFixed(2)})` : ""}\n\n`;
 
         this.semester.UEList.forEach((ue, i) => {

@@ -1,7 +1,7 @@
 const path = require('path');
 const CopyPlugin = require('copy-webpack-plugin');
 
-const VERSIONS = ['origin', 'fixed', 'mixed', 'max'];
+const VERSIONS = ['basic', 'origin', 'max'];
 const TARGETS = ['chrome', 'firefox'];
 
 function makeConfig(version, target) {
@@ -24,6 +24,13 @@ function makeConfig(version, target) {
       to: path.resolve(outDir, 'OGE-Parser-Logo.png'),
     },
   ];
+
+  if (version === 'origin' || version === 'max') {
+    copyPatterns.push({
+      from: path.resolve(__dirname, 'src/versions/max/styles/rawTableGlass.css'),
+      to: path.resolve(outDir, 'View/rawTableGlass.css'),
+    });
+  }
 
   if (version === 'max') {
     copyPatterns.push({

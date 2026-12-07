@@ -3,9 +3,8 @@ import sys
 import zipfile
 
 VERSIONS = {
-    "origin": "5.7.0",
-    "fixed": "5.7.1",
-    "mixed": "5.8.0",
+    "basic": "5.7.0",
+    "origin": "5.8.0",
     "max": "6.0.0"
 }
 TARGETS = ["chrome", "firefox"]

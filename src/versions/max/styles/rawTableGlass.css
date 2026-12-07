@@ -1,0 +1,748 @@
+/* ==========================================================================
+   OGE PARSER MAX - TABLEAU BRUT EN GLASSMORPHISME
+   Restyle complet des tableaux natifs OGE (une UE = une carte de verre).
+   Actif uniquement quand "Tableau Brut" est sélectionné (body.oge-show-raw-tables).
+
+   Structure native ciblée (inchangée, tout est fait en CSS) :
+     table > thead > tr > td(titre UE + coef) + td.R(moyenne UE)
+     table > tbody > tr.cell_BUT_RESSOURCE | tr.cell_BUT_SAE   (en-têtes de pôle)
+     table > tbody > tr > td(matière + notes) + td.R(moyenne matière)
+
+   Les styles inline d'OGE sont écrasés avec !important, uniquement dans ce scope.
+   ========================================================================== */
+
+body.oge-show-raw-tables {
+  /* Palette : bleu ciel, émeraude, ambre. Jamais de violet. */
+  --glass-ink: #0f172a;
+  --glass-ink-soft: #334155;
+  --glass-ink-faint: #475569;
+  --glass-surface: rgb(255 255 255 / 0.4);
+  --glass-surface-strong: rgb(255 255 255 / 0.62);
+  --glass-edge: rgb(255 255 255 / 0.75);
+  --glass-hairline: rgb(15 23 42 / 0.08);
+  --glass-radius: 22px;
+  --glass-blur: blur(22px) saturate(180%);
+  --glass-shadow:
+    0 1px 0 rgb(255 255 255 / 0.9) inset,
+    0 1px 2px rgb(15 23 42 / 0.06),
+    0 10px 30px -8px rgb(15 23 42 / 0.16),
+    0 28px 60px -24px rgb(14 116 144 / 0.28);
+  --glass-shadow-lift:
+    0 1px 0 rgb(255 255 255 / 0.95) inset,
+    0 2px 4px rgb(15 23 42 / 0.06),
+    0 16px 38px -8px rgb(15 23 42 / 0.2),
+    0 36px 70px -24px rgb(14 116 144 / 0.34);
+
+  /* Fond maillé : le verre n'existe que s'il y a quelque chose à flouter derrière. */
+  background-color: #e9f1f7;
+  background-image:
+    radial-gradient(34rem 26rem at 38% 22%, rgb(56 189 248 / 0.55), transparent 65%),
+    radial-gradient(32rem 28rem at 66% 58%, rgb(52 211 153 / 0.45), transparent 65%),
+    radial-gradient(30rem 24rem at 40% 92%, rgb(251 191 36 / 0.42), transparent 65%),
+    radial-gradient(52rem 38rem at 8% -8%, rgb(56 189 248 / 0.55), transparent 62%),
+    radial-gradient(46rem 34rem at 96% 4%, rgb(52 211 153 / 0.42), transparent 60%),
+    radial-gradient(50rem 36rem at 86% 104%, rgb(251 191 36 / 0.38), transparent 62%),
+    radial-gradient(44rem 32rem at -4% 96%, rgb(45 212 191 / 0.34), transparent 60%);
+  background-attachment: fixed;
+  color: var(--glass-ink);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+}
+
+/* Thème Sombre pour Origin (body.oge-show-raw-tables.oge-theme-dark) */
+body.oge-show-raw-tables.oge-theme-dark {
+  --glass-ink: #f8fafc;
+  --glass-ink-soft: #cbd5e1;
+  --glass-ink-faint: #94a3b8;
+  --glass-surface: rgb(15 23 42 / 0.62);
+  --glass-surface-strong: rgb(30 41 59 / 0.82);
+  --glass-edge: rgb(255 255 255 / 0.14);
+  --glass-hairline: rgb(255 255 255 / 0.08);
+  --glass-shadow:
+    0 1px 0 rgb(255 255 255 / 0.08) inset,
+    0 14px 36px -8px rgb(0 0 0 / 0.45);
+  --glass-shadow-lift:
+    0 1px 0 rgb(255 255 255 / 0.12) inset,
+    0 20px 44px -8px rgb(0 0 0 / 0.55);
+
+  background-color: #0b1120;
+  background-image:
+    radial-gradient(36rem 28rem at 14% 12%, rgb(14 165 233 / 0.22), transparent 62%),
+    radial-gradient(34rem 28rem at 88% 20%, rgb(16 185 129 / 0.16), transparent 60%),
+    radial-gradient(40rem 30rem at 78% 92%, rgb(245 158 11 / 0.14), transparent 62%);
+}
+
+body.oge-show-raw-tables.oge-theme-dark #mainBilanForm [id$="bilanAvantJuryMobilePanel1"] * {
+  color: var(--glass-ink-soft) !important;
+}
+
+body.oge-show-raw-tables.oge-theme-dark #mainBilanForm .ui-tabmenu .ui-tabmenu-nav .ui-tabmenuitem:hover {
+  background: rgb(255 255 255 / 0.08) !important;
+}
+
+body.oge-show-raw-tables.oge-theme-dark #mainBilanForm .ui-tabmenu .ui-tabmenu-nav .ui-tabmenuitem.ui-state-active a {
+  color: #38bdf8;
+}
+
+body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) thead tr {
+  background: linear-gradient(to bottom, var(--glass-surface-strong), rgb(15 23 42 / 0.35));
+}
+
+body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) tr.cell_BUT_RESSOURCE,
+body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) tr.cell_BUT_SAE {
+  background: color-mix(in oklab, var(--pole) 18%, rgb(15 23 42 / 0.65)) !important;
+}
+
+body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) tr.cell_BUT_RESSOURCE > td:first-child > span,
+body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) tr.cell_BUT_SAE > td:first-child > span {
+  color: color-mix(in oklab, var(--pole) 60%, #f8fafc);
+}
+
+body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) tbody tr:not(.cell_BUT_RESSOURCE, .cell_BUT_SAE):hover {
+  background: rgb(255 255 255 / 0.05) !important;
+}
+
+body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) td.R,
+body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(2) > span {
+  background: color-mix(in oklab, var(--tone) 22%, rgb(15 23 42 / 0.85));
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.08) inset;
+}
+
+body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) td.R.Green,
+body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(2):has(span[style*="00CC00"]),
+body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(2):has(span[style*="0, 204, 0"]) {
+  --tone-ink: #34d399;
+}
+
+body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) td.R.Orange,
+body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(2):has(span[style*="ff8e4d"]),
+body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(2):has(span[style*="255, 142, 77"]),
+body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(2):has(span[style*="FF7F00"]),
+body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(2):has(span[style*="255, 127, 0"]) {
+  --tone-ink: #fbbf24;
+}
+
+body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) td.R.Red,
+body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(2):has(span[style*="EE0000"]),
+body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(2):has(span[style*="238, 0, 0"]),
+body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(2):has(span[style*="FF0000"]),
+body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(2):has(span[style*="255, 0, 0"]) {
+  --tone-ink: #fb7185;
+}
+
+body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) tbody tr:not(.cell_BUT_RESSOURCE, .cell_BUT_SAE) > td:first-child > div:not(:first-child) sub {
+  color: color-mix(in oklab, #94a3b8, #fb7185 calc(var(--coeff-heat, 0) * 100%));
+  background: color-mix(in oklab, rgb(255 255 255 / 0.08), rgb(244 63 94 / 0.24) calc(var(--coeff-heat, 0) * 100%));
+}
+
+/* La mise en page OGE ne doit plus recouvrir le fond. */
+body.oge-show-raw-tables .layout-wrapper,
+body.oge-show-raw-tables .layout-main,
+body.oge-show-raw-tables .layout-content {
+  background: transparent !important;
+}
+
+/* --------------------------------------------------------------------------
+   Colonne centrale : cartes empilées sur une seule largeur de lecture
+   -------------------------------------------------------------------------- */
+body.oge-show-raw-tables #mainBilanForm {
+  max-width: 980px;
+  margin-inline: auto;
+  padding-inline: clamp(12px, 3vw, 24px);
+  box-sizing: border-box;
+}
+
+/* Onglets des semestres : une pilule de verre au lieu d'une barre blanche. */
+body.oge-show-raw-tables #mainBilanForm .ui-tabmenu {
+  margin: 18px 0 16px !important;
+}
+
+body.oge-show-raw-tables #mainBilanForm .ui-tabmenu .ui-tabmenu-nav {
+  gap: 4px;
+  margin: 0 !important;
+  padding: 6px !important;
+  background: var(--glass-surface) !important;
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-edge);
+  border-radius: 18px;
+  box-shadow: var(--glass-shadow);
+}
+
+body.oge-show-raw-tables #mainBilanForm .ui-tabmenu .ui-tabmenu-nav::before {
+  display: none;
+}
+
+body.oge-show-raw-tables #mainBilanForm .ui-tabmenu .ui-tabmenu-nav .ui-tabmenuitem {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 12px;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+body.oge-show-raw-tables #mainBilanForm .ui-tabmenu .ui-tabmenu-nav .ui-tabmenuitem:hover {
+  background: rgb(255 255 255 / 0.55) !important;
+}
+
+body.oge-show-raw-tables #mainBilanForm .ui-tabmenu .ui-tabmenu-nav .ui-tabmenuitem.ui-state-active {
+  background: var(--glass-surface-strong) !important;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.9) inset, 0 4px 14px -4px rgb(14 116 144 / 0.35);
+}
+
+body.oge-show-raw-tables #mainBilanForm .ui-tabmenu .ui-tabmenu-nav .ui-tabmenuitem a {
+  color: var(--glass-ink-soft);
+  font-weight: 600;
+}
+
+body.oge-show-raw-tables #mainBilanForm .ui-tabmenu .ui-tabmenu-nav .ui-tabmenuitem.ui-state-active a {
+  color: #0369a1;
+}
+
+/* Bandeau d'avertissement : même verre, plus discret. */
+body.oge-show-raw-tables #mainBilanForm [id$="bilanAvantJuryMobilePanel1"] {
+  background: var(--glass-surface) !important;
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-edge) !important;
+  border-radius: 16px !important;
+  box-shadow: var(--glass-shadow);
+  color: var(--glass-ink-soft) !important;
+  padding: 0 !important;
+  margin-block: 16px 22px !important;
+  line-height: 1.5;
+}
+
+body.oge-show-raw-tables #mainBilanForm [id$="bilanAvantJuryMobilePanel1"] .ui-panel-content,
+body.oge-show-raw-tables #mainBilanForm [id$="bilanAvantJuryMobilePanel1"] .blocRemarque {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+body.oge-show-raw-tables #mainBilanForm [id$="bilanAvantJuryMobilePanel1"] .ui-panel-content {
+  padding: 14px 18px !important;
+}
+
+/* Les conteneurs natifs autour des tableaux perdent bordure, fond et zoom.
+   (:has() ne peut pas être imbriqué : on décrit le chemin complet.) */
+body.oge-show-raw-tables #mainBilanForm div:has(> table > tbody > tr.cell_BUT_RESSOURCE),
+body.oge-show-raw-tables #mainBilanForm div:has(> div > table > tbody > tr.cell_BUT_RESSOURCE) {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  zoom: 1 !important;
+}
+
+/* --------------------------------------------------------------------------
+   Carte UE
+   -------------------------------------------------------------------------- */
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) {
+  display: block;
+  width: auto !important;
+  margin: 0 0 22px !important;
+  border: 1px solid var(--glass-edge) !important;
+  border-radius: var(--glass-radius);
+  background: var(--glass-surface);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow);
+  overflow: hidden;
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s ease;
+}
+
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE):hover {
+  transform: translateY(-2px);
+  box-shadow: var(--glass-shadow-lift);
+}
+
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) thead,
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tbody {
+  display: block;
+}
+
+/* En-tête de carte : titre de l'UE à gauche, moyenne en grand à droite. */
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) thead tr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 16px;
+  padding: 20px 24px 18px;
+  background: linear-gradient(to bottom, var(--glass-surface-strong), rgb(255 255 255 / 0.12));
+  border-bottom: 1px solid var(--glass-hairline);
+}
+
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) thead td:first-child {
+  width: auto !important;
+  padding: 0 !important;
+  border: 0 !important;
+  min-width: 0;
+}
+
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) thead td:first-child > div {
+  float: none !important;
+  margin: 0 !important;
+  font-size: clamp(1rem, 0.6vw + 0.9rem, 1.2rem) !important;
+  font-weight: 650 !important;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  color: var(--glass-ink);
+  text-wrap: balance;
+}
+
+/* --------------------------------------------------------------------------
+   Pastille de moyenne (toutes les td.R du tableau brut)
+   -------------------------------------------------------------------------- */
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) td.R {
+  --tone: #64748b;
+  --tone-ink: #334155;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: end;
+  align-self: center;
+  box-sizing: border-box;
+  min-width: 3.9rem;
+  height: 1.85rem;
+  padding: 0 0.72rem !important;
+  border: 1px solid color-mix(in oklab, var(--tone) 40%, transparent);
+  border-radius: 9999px;
+  background: color-mix(in oklab, var(--tone) 15%, rgb(255 255 255 / 0.7));
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.8) inset, 0 3px 10px -4px color-mix(in oklab, var(--tone) 45%, transparent);
+  color: var(--tone-ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  text-align: center;
+  white-space: nowrap;
+}
+
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) td.R.Green { --tone: #10b981; --tone-ink: #065f46; }
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) td.R.Orange { --tone: #f59e0b; --tone-ink: #92400e; }
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) td.R.Red { --tone: #f43f5e; --tone-ink: #9f1239; }
+
+/* Hiérarchie des pastilles : UE (niveau 1) > Pôle (niveau 2) > Matière (niveau 3). */
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) thead td.R {
+  min-width: 4.6rem;
+  height: 2.35rem;
+  padding: 0 0.9rem !important;
+  font-size: 1.08rem;
+}
+
+/* --------------------------------------------------------------------------
+   En-têtes de pôle : Ressources (bleu) et SAÉ (ambre)
+   -------------------------------------------------------------------------- */
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr.cell_BUT_RESSOURCE,
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr.cell_BUT_SAE {
+  --pole: #0284c7;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 16px;
+  width: auto !important;
+  padding: 10px 24px !important;
+  background: color-mix(in oklab, var(--pole) 9%, rgb(255 255 255 / 0.4)) !important;
+  border: 0 !important;
+  border-top: 1px solid var(--glass-hairline) !important;
+}
+
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr.cell_BUT_SAE {
+  --pole: #d97706;
+}
+
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr.cell_BUT_RESSOURCE > td:first-child,
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr.cell_BUT_SAE > td:first-child {
+  width: auto !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr.cell_BUT_RESSOURCE > td:first-child > span,
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr.cell_BUT_SAE > td:first-child > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.75rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: color-mix(in oklab, var(--pole) 55%, #0f172a);
+}
+
+/* Libellés de pôles sans point coloré. */
+
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr.cell_BUT_RESSOURCE > td:first-child span span,
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr.cell_BUT_SAE > td:first-child span span {
+  font-size: 0.72rem !important;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--glass-ink-faint);
+}
+
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr.cell_BUT_RESSOURCE > td.R,
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr.cell_BUT_SAE > td.R {
+  min-width: 4.1rem;
+  height: 1.95rem;
+  padding: 0 0.78rem !important;
+  font-size: 0.88rem;
+}
+
+/* --------------------------------------------------------------------------
+   Lignes de matière : intitulé + notes à gauche, moyenne à droite
+   -------------------------------------------------------------------------- */
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tbody tr:not(.cell_BUT_RESSOURCE, .cell_BUT_SAE) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 16px;
+  padding: 14px 24px;
+  background: transparent !important;
+  border-top: 1px solid var(--glass-hairline);
+  transition: background-color 0.2s ease;
+}
+
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tbody tr:not(.cell_BUT_RESSOURCE, .cell_BUT_SAE):hover {
+  background: rgb(255 255 255 / 0.5) !important;
+}
+
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tbody tr:not(.cell_BUT_RESSOURCE, .cell_BUT_SAE) > td:first-child {
+  width: auto !important;
+  min-width: 0;
+  padding: 0 !important;
+  border: 0 !important;
+}
+
+/* Intitulé de la matière : fin du soulignement, hiérarchie par le poids. */
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tbody tr:not(.cell_BUT_RESSOURCE, .cell_BUT_SAE) > td:first-child > div:first-child {
+  margin: 0 0 4px !important;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tbody tr:not(.cell_BUT_RESSOURCE, .cell_BUT_SAE) > td:first-child > div:first-child > span:first-child {
+  font-weight: 650 !important;
+  text-decoration: none !important;
+  color: var(--glass-ink);
+}
+
+/* Coefficient de la matière : étiquette discrète. */
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tbody tr:not(.cell_BUT_RESSOURCE, .cell_BUT_SAE) > td:first-child > div:first-child > span + span {
+  display: inline-block;
+  margin-inline-start: 0.4rem;
+  padding: 1px 8px;
+  border-radius: 9999px;
+  background: rgb(15 23 42 / 0.06);
+  font-size: 0.72rem !important;
+  font-weight: 600 !important;
+  color: var(--glass-ink-faint);
+  vertical-align: 1px;
+}
+
+/* Notes : une ligne = une évaluation, sans fond blanc pour garder un rythme serré. */
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tbody tr:not(.cell_BUT_RESSOURCE, .cell_BUT_SAE) > td:first-child > div:not(:first-child) {
+  display: block;
+  margin-block-start: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 0.8rem !important;
+  line-height: 1.4;
+  color: var(--glass-ink-faint);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tbody tr:not(.cell_BUT_RESSOURCE, .cell_BUT_SAE) > td:first-child > div:not(:first-child) span[style*="bold"] {
+  font-weight: 700 !important;
+  color: var(--glass-ink);
+}
+
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tbody tr:not(.cell_BUT_RESSOURCE, .cell_BUT_SAE) > td:first-child > div:not(:first-child) sub {
+  display: inline-block;
+  margin-inline-start: 2px;
+  padding: 0 5px;
+  border-radius: 5px;
+  border: 1px solid color-mix(in oklab, transparent, rgb(239 68 68 / 0.35) calc(var(--coeff-heat, 0) * 100%));
+  background: color-mix(in oklab, rgb(15 23 42 / 0.06), rgb(239 68 68 / 0.18) calc(var(--coeff-heat, 0) * 100%));
+  font-size: 0.72em;
+  font-weight: 700;
+  color: color-mix(in oklab, #475569, #dc2626 calc(var(--coeff-heat, 0) * 100%));
+  vertical-align: baseline;
+  opacity: 1;
+}
+
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tbody tr:not(.cell_BUT_RESSOURCE, .cell_BUT_SAE) > td:first-child > div:not(:first-child) sub[data-oge-coeff] > span {
+  font-size: 0;
+  line-height: 0;
+}
+
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tbody tr:not(.cell_BUT_RESSOURCE, .cell_BUT_SAE) > td:first-child > div:not(:first-child) sub[data-oge-coeff]::after {
+  content: attr(data-oge-coeff);
+}
+
+/* --------------------------------------------------------------------------
+   Anciens semestres (post-jury, 6 colonnes) :
+   Col 1 = Intitulé + notes, Col 2 = Vous, 3 = Promo, 4 = Mini, 5 = Maxi, 6 = Rang
+   -------------------------------------------------------------------------- */
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) {
+  grid-template-columns: minmax(0, 1fr) 5rem 4.1rem 3.8rem 3.8rem 4.6rem;
+  column-gap: 10px;
+}
+
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) thead tr:has(> td:nth-child(6)) > td:first-child {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) thead tr:has(> td:nth-child(6)) > td:first-child > span {
+  display: none;
+}
+
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(n+2) {
+  width: auto !important;
+  min-width: 0;
+  padding: 0 !important;
+  border: 0 !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-align: center;
+  font-size: 0.85rem !important;
+  font-variant-numeric: tabular-nums;
+  color: var(--glass-ink-soft);
+}
+
+/* Libellés de colonnes dans le thead (Vous, Promo, Mini, Maxi, Rang) */
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) thead tr:has(> td:nth-child(6)) > td:nth-child(n+2) > div {
+  margin: 0 !important;
+  font-size: 0.65rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--glass-ink-faint);
+  line-height: 1;
+}
+
+/* Colonne "Vous" : pastille de moyenne assortie au tableau actuel */
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(2) {
+  --tone: #64748b;
+  --tone-ink: #0f172a;
+}
+
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(2):has(span[style*="00CC00"]),
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(2):has(span[style*="0, 204, 0"]) {
+  --tone: #10b981;
+  --tone-ink: #065f46;
+}
+
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(2):has(span[style*="EE0000"]),
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(2):has(span[style*="238, 0, 0"]),
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(2):has(span[style*="FF0000"]),
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(2):has(span[style*="255, 0, 0"]) {
+  --tone: #f43f5e;
+  --tone-ink: #9f1239;
+}
+
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(2):has(span[style*="ff8e4d"]),
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(2):has(span[style*="255, 142, 77"]),
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(2):has(span[style*="FF7F00"]),
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(2):has(span[style*="255, 127, 0"]) {
+  --tone: #f59e0b;
+  --tone-ink: #92400e;
+}
+
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(2) > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 3.9rem;
+  height: 1.85rem;
+  padding: 0 0.72rem;
+  border: 1px solid color-mix(in oklab, var(--tone) 42%, transparent);
+  border-radius: 9999px;
+  background: color-mix(in oklab, var(--tone) 15%, rgb(255 255 255 / 0.72));
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.85) inset, 0 4px 10px -4px color-mix(in oklab, var(--tone) 50%, transparent);
+  color: var(--tone-ink) !important;
+  font-size: 0.85rem;
+  font-weight: 700 !important;
+  white-space: nowrap;
+}
+
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr:is(.cell_BUT_RESSOURCE, .cell_BUT_SAE):has(> td:nth-child(6)) > td:nth-child(2) > span {
+  min-width: 4.1rem;
+  height: 1.95rem;
+  font-size: 0.88rem;
+}
+
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) thead tr:has(> td:nth-child(6)) > td:nth-child(2) > span {
+  min-width: 4.6rem;
+  height: 2.35rem;
+  font-size: 1.08rem;
+}
+
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(2) sup {
+  font-size: 0.68em;
+  color: var(--tone-ink) !important;
+  opacity: 0.75;
+}
+
+/* Colonne "Rang" : badge lisible (corrige notamment le jaune #CCCC00 sur verre clair) */
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(6) > span {
+  --rank-tone: #64748b;
+  --rank-ink: #334155;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 9px;
+  border: 1px solid color-mix(in oklab, var(--rank-tone) 36%, transparent);
+  border-radius: 9999px;
+  background: color-mix(in oklab, var(--rank-tone) 14%, rgb(255 255 255 / 0.72));
+  color: var(--rank-ink) !important;
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+  white-space: nowrap;
+}
+
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(6) > span[style*="00CC00"],
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(6) > span[style*="0, 204, 0"] {
+  --rank-tone: #10b981;
+  --rank-ink: #065f46;
+}
+
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(6) > span[style*="CCCC00"],
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(6) > span[style*="204, 204, 0"] {
+  --rank-tone: #eab308;
+  --rank-ink: #713f12;
+}
+
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(6) > span[style*="FF7F00"],
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(6) > span[style*="255, 127, 0"] {
+  --rank-tone: #f97316;
+  --rank-ink: #9a3412;
+}
+
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(6) > span[style*="EE0000"],
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(6) > span[style*="238, 0, 0"],
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(6) > span[style*="FF0000"],
+body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(6) > span[style*="255, 0, 0"] {
+  --rank-tone: #f43f5e;
+  --rank-ink: #9f1239;
+}
+
+/* --------------------------------------------------------------------------
+   Petits écrans : cartes plus serrées, moyennes réduites
+   -------------------------------------------------------------------------- */
+@media (max-width: 720px) {
+  body.oge-show-raw-tables #mainBilanForm .ui-tabmenu .ui-tabmenu-nav .ui-tabmenuitem {
+    flex: 1 1 100%;
+  }
+
+  body.oge-show-raw-tables #mainBilanForm .ui-tabmenu .ui-tabmenu-nav .ui-tabmenuitem a {
+    width: 100%;
+    text-align: center;
+  }
+
+  body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    row-gap: 10px;
+    column-gap: 6px;
+  }
+
+  body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:first-child {
+    grid-column: 1 / -1;
+  }
+
+  body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) thead tr:has(> td:nth-child(6)) > td:first-child > span {
+    display: none;
+  }
+
+  body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tbody tr:has(> td:nth-child(6)) > td:nth-child(n+2)::before {
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--glass-ink-faint);
+    line-height: 1;
+  }
+
+  body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tbody tr:has(> td:nth-child(6)) > td:nth-child(2)::before { content: "Vous"; }
+  body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tbody tr:has(> td:nth-child(6)) > td:nth-child(3)::before { content: "Promo"; }
+  body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tbody tr:has(> td:nth-child(6)) > td:nth-child(4)::before { content: "Mini"; }
+  body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tbody tr:has(> td:nth-child(6)) > td:nth-child(5)::before { content: "Maxi"; }
+  body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tbody tr:has(> td:nth-child(6)) > td:nth-child(6):not(:empty)::before { content: "Rang"; }
+}
+
+@media (max-width: 640px) {
+  body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) {
+    border-radius: 18px;
+    margin-bottom: 16px !important;
+  }
+
+  body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) thead tr,
+  body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr.cell_BUT_RESSOURCE,
+  body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr.cell_BUT_SAE,
+  body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tbody tr:not(.cell_BUT_RESSOURCE, .cell_BUT_SAE) {
+    padding-inline: 16px;
+    column-gap: 10px;
+  }
+
+  body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) thead td.R {
+    min-width: 4rem;
+    height: 2.6rem;
+    font-size: 1.1rem;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Préférences utilisateur et repli sans flou
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE),
+  body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tbody tr {
+    transition: none;
+  }
+
+  body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE):hover {
+    transform: none;
+  }
+}
+
+/* Transparence réduite par l'OS : le verre devient plus dense et moins flou,
+   sans disparaître (texte toujours sur fond clair, contraste conservé). */
+@media (prefers-reduced-transparency: reduce) {
+  body.oge-show-raw-tables {
+    --glass-surface: rgb(255 255 255 / 0.78);
+    --glass-surface-strong: rgb(255 255 255 / 0.9);
+    --glass-blur: blur(8px);
+  }
+}
+
+.oge-origin-credit-footer {
+  display: none;
+}
+
+body.oge-show-raw-tables .oge-origin-credit-footer {
+  display: block;
+  text-align: center;
+  padding: 8px 0 28px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--glass-ink-faint);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  body.oge-show-raw-tables {
+    --glass-surface: rgb(255 255 255 / 0.9);
+    --glass-surface-strong: #ffffff;
+  }
+}

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "OGE Parser (Origin)",
-  "version": "5.7.0",
-  "description": "OGE Parser - Version originale avec calcul brut des moyennes",
+  "version": "5.8.0",
+  "description": "OGE Parser - Tableau OGE restylisé en glassmorphisme avec calcul des moyennes BUT",
   "icons": {
     "16": "OGE-Parser-Logo.png",
     "48": "OGE-Parser-Logo.png",
@@ -17,7 +17,8 @@
         "Model/ContentScript.bundle.js"
       ],
       "css": [
-        "View/gradesStyle.css"
+        "View/gradesStyle.css",
+        "View/rawTableGlass.css"
       ]
     }
   ],

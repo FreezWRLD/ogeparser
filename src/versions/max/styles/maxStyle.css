@@ -43,32 +43,41 @@
 }
 
 /* ==========================================================================
-   Sélecteur de Vue dans le Header (Tableau Max vs Tableau Brut)
+   Sélecteurs de Vue et de Thème dans la barre du haut bleue
    ========================================================================== */
+.oge-header-controls {
+  position: fixed;
+  top: 8px;
+  right: 76px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 100001;
+}
+
 .oge-header-view-selector {
   display: inline-flex;
   align-items: center;
-  background: rgba(0, 0, 0, 0.35);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.28);
   border-radius: 9999px;
   padding: 3px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.22);
   user-select: none;
   -webkit-user-select: none;
-  z-index: 100000;
   gap: 2px;
 }
 
 .oge-header-view-btn {
   background: transparent;
   border: none;
-  color: rgba(255, 255, 255, 0.85);
+  color: rgba(255, 255, 255, 0.9);
   font-family: var(--oge-font-family);
   font-size: 12px;
   font-weight: 700;
-  padding: 6px 14px;
+  padding: 5px 12px;
   border-radius: 9999px;
   cursor: pointer;
   display: inline-flex;
@@ -89,7 +98,39 @@
 .oge-header-view-btn.is-active {
   background: #ffffff;
   color: #0f172a;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+}
+
+@media (max-width: 860px) {
+  .oge-header-controls {
+    top: 50px;
+    left: 0;
+    right: 0;
+    width: 100%;
+    justify-content: center;
+    padding: 6px 10px;
+    background: rgba(2, 132, 199, 0.95);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+    box-sizing: border-box;
+    gap: 6px;
+  }
+
+  .oge-header-view-btn {
+    padding: 4px 10px;
+    font-size: 11px;
+  }
+
+  #oge-max-root {
+    top: 94px !important;
+    height: calc(100vh - 94px) !important;
+  }
+
+  body.oge-show-raw-tables #mainBilanForm,
+  body.oge-show-basic-tables #mainBilanForm {
+    padding-top: 46px;
+  }
 }
 
 /* ==========================================================================
@@ -210,19 +251,27 @@ body.oge-show-raw-tables #oge-max-root {
   color: var(--oge-text-secondary);
 }
 
+.oge-hero-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
 .oge-hero-numbers {
   display: flex;
   align-items: baseline;
   gap: 6px;
-  margin: 6px 0 12px;
+  margin: 0;
 }
 
 .oge-hero-avg {
-  font-size: 42px;
+  font-size: 48px;
   font-weight: 900;
   letter-spacing: -0.035em;
   line-height: 1;
-  color: #ffffff;
+  color: var(--oge-text-primary);
 }
 
 .oge-hero-scale {
@@ -284,11 +333,56 @@ body.oge-show-raw-tables #oge-max-root {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
   margin-top: 14px;
   padding-top: 12px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   font-size: 12px;
   color: var(--oge-text-secondary);
+}
+
+.oge-ue-rect-list {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.oge-ue-rect {
+  width: 24px;
+  height: 14px;
+  padding: 0;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(148, 163, 184, 0.35);
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.oge-ue-rect:hover {
+  transform: translateY(-1px) scale(1.08);
+  filter: brightness(1.1);
+}
+
+.oge-ue-rect.Green {
+  background: rgba(16, 185, 129, 0.85);
+  border-color: rgba(52, 211, 153, 0.9);
+}
+
+.oge-ue-rect.Orange {
+  background: rgba(245, 158, 11, 0.85);
+  border-color: rgba(251, 191, 36, 0.9);
+}
+
+.oge-ue-rect.Red {
+  background: rgba(244, 63, 94, 0.85);
+  border-color: rgba(251, 113, 133, 0.9);
+}
+
+.oge-ue-rect.Black {
+  background: rgba(100, 116, 139, 0.45);
+  border-color: rgba(148, 163, 184, 0.4);
 }
 
 /* ==========================================================================
@@ -360,10 +454,37 @@ body.oge-show-raw-tables #oge-max-root {
 .oge-ue-badge {
   font-size: 13px;
   font-weight: 800;
+  font-variant-numeric: tabular-nums;
   padding: 3px 10px;
   border-radius: 8px;
   letter-spacing: -0.02em;
-  border: 1px solid;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(148, 163, 184, 0.16);
+  color: var(--oge-text-primary);
+}
+
+.oge-ue-badge.Green {
+  color: #34d399;
+  border-color: rgba(16, 185, 129, 0.45);
+  background: rgba(16, 185, 129, 0.16);
+}
+
+.oge-ue-badge.Orange {
+  color: #fbbf24;
+  border-color: rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.16);
+}
+
+.oge-ue-badge.Red {
+  color: #fb7185;
+  border-color: rgba(244, 63, 94, 0.45);
+  background: rgba(244, 63, 94, 0.16);
+}
+
+.oge-ue-badge.Black {
+  color: var(--oge-text-secondary);
+  border-color: rgba(148, 163, 184, 0.25);
+  background: rgba(148, 163, 184, 0.12);
 }
 
 .oge-ue-chevron {
@@ -421,24 +542,107 @@ body.oge-show-raw-tables #oge-max-root {
   align-items: center;
 }
 
-/* Liste Verticale des Notes */
+/* Liste des Ressources & Grille compacte de Notes */
 .oge-notes-vertical-list {
   display: flex;
   flex-direction: column;
+  gap: 7px;
+}
+
+.oge-res-group {
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 11px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.oge-res-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 11px;
+  background: rgba(56, 189, 248, 0.14);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.24);
+}
+
+.oge-res-group.is-sae .oge-res-header {
+  background: rgba(245, 158, 11, 0.14);
+  border-bottom-color: rgba(245, 158, 11, 0.24);
+}
+
+.oge-res-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: #f1f5f9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.oge-res-avg {
+  font-size: 11.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.oge-res-avg.Green { color: #34d399; border-color: rgba(16, 185, 129, 0.45); background: rgba(16, 185, 129, 0.16); }
+.oge-res-avg.Orange { color: #fbbf24; border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.16); }
+.oge-res-avg.Red { color: #fb7185; border-color: rgba(244, 63, 94, 0.45); background: rgba(244, 63, 94, 0.16); }
+
+.oge-res-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.oge-res-add-btn {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 6px;
+  color: #f1f5f9;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.oge-res-add-btn:hover {
+  background: rgba(56, 189, 248, 0.24);
+  border-color: rgba(56, 189, 248, 0.55);
+  color: #ffffff;
+}
+
+.oge-res-notes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
   gap: 6px;
+  padding: 8px 10px;
 }
 
 .oge-note-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 9px 14px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 10px;
+  padding: 6px 10px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 8px;
   cursor: pointer;
   transition: all 0.15s ease;
-  gap: 12px;
+  gap: 8px;
+  min-width: 0;
 }
 
 .oge-note-row:hover {
@@ -487,8 +691,8 @@ body.oge-show-raw-tables #oge-max-root {
 }
 
 .oge-note-title {
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 600;
   color: var(--oge-text-primary);
   white-space: nowrap;
   overflow: hidden;
@@ -506,22 +710,25 @@ body.oge-show-raw-tables #oge-max-root {
 .oge-note-row-right {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 7px;
   flex-shrink: 0;
 }
 
 .oge-note-coeff-badge {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--oge-text-tertiary);
-  background: rgba(255, 255, 255, 0.06);
-  padding: 2px 7px;
-  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in oklab, #94a3b8, #fb7185 calc(var(--coeff-heat, 0) * 100%));
+  background: color-mix(in oklab, rgba(255, 255, 255, 0.06), rgba(244, 63, 94, 0.22) calc(var(--coeff-heat, 0) * 100%));
+  border: 1px solid color-mix(in oklab, rgba(255, 255, 255, 0.08), rgba(244, 63, 94, 0.42) calc(var(--coeff-heat, 0) * 100%));
+  padding: 1px 6px;
+  border-radius: 5px;
 }
 
 .oge-note-grade-val {
-  font-size: 14px;
+  font-size: 12.5px;
   font-weight: 800;
+  font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
 }
 
@@ -546,82 +753,284 @@ body.oge-show-raw-tables #oge-max-root {
   opacity: 0.8;
 }
 
-/* Ligne Bouton Ajout '+' */
-.oge-note-add-row {
-  width: 100%;
-  padding: 9px 14px;
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px dashed rgba(255, 255, 255, 0.16);
-  border-radius: 10px;
-  color: var(--oge-text-secondary);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
+/* Bouton flottant '+' en bas à droite (visible sur Max, Origin et Basic) */
+.oge-fab-add {
+  position: fixed;
+  bottom: 24px;
+  right: 28px;
+  width: 50px;
+  height: 50px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: #0284c7;
+  color: #ffffff;
+  font-family: var(--oge-font-family);
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
+  box-shadow: 0 10px 28px rgba(2, 132, 199, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  z-index: 100010;
+  transition: transform 0.2s var(--oge-spring-ease), background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.oge-fab-add:hover {
+  transform: translateY(-2px);
+  background: #0ea5e9;
+  box-shadow: 0 14px 34px rgba(14, 165, 233, 0.55);
+}
+
+.oge-fab-add:active {
+  transform: scale(0.95);
+}
+
+/* Modale d'ajout de note simulée */
+.oge-sim-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 8, 15, 0.65);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  transition: all 0.15s ease;
+  padding: 16px;
+  z-index: 100020;
 }
 
-.oge-note-add-row:hover {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: #38bdf8;
-  color: #38bdf8;
-}
-
-/* Formulaire d'ajout rapide de note */
-.oge-add-note-inline {
-  background: rgba(0, 0, 0, 0.35);
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  border-radius: 12px;
-  padding: 10px 14px;
+.oge-sim-modal {
+  width: 100%;
+  max-width: 520px;
+  background: rgba(17, 20, 29, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.12);
   display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-top: 4px;
+  flex-direction: column;
+  gap: 16px;
 }
 
-.oge-add-input-group {
+.oge-sim-modal-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--oge-text-primary);
+}
+
+.oge-sim-field {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 6px;
 }
 
 .oge-add-label {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
   color: var(--oge-text-secondary);
 }
 
-.oge-add-input {
+/* Combobox éditable + sélectionnable */
+.oge-combobox {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.oge-combobox-input {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  color: var(--oge-text-primary);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 9px 36px 9px 12px;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.oge-combobox-input:focus {
+  border-color: #38bdf8;
   background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.oge-combobox-input::placeholder {
+  color: #94a3b8;
+  opacity: 1;
+}
+
+.oge-combobox-toggle {
+  position: absolute;
+  right: 6px;
+  background: transparent;
+  border: none;
+  color: var(--oge-text-secondary);
+  cursor: pointer;
+  padding: 4px 8px;
+  font-size: 12px;
   border-radius: 6px;
+}
+
+.oge-combobox-toggle:hover {
+  color: var(--oge-text-primary);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.oge-combobox-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  max-height: 200px;
+  overflow-y: auto;
+  background: rgba(15, 18, 27, 0.98);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  padding: 4px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  z-index: 10;
+  display: none;
+}
+
+.oge-combobox-list.is-open {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.oge-combobox-option {
+  flex-shrink: 0;
+  background: transparent;
+  border: none;
+  color: var(--oge-text-primary);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  padding: 7px 10px;
+  border-radius: 7px;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.oge-combobox-option:hover {
+  background: rgba(56, 189, 248, 0.16);
+  color: #ffffff;
+}
+
+/* Ligne Note / Barème / Coef avec steppers - / + */
+.oge-sim-metrics-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.oge-stepper {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.oge-stepper-btn {
+  background: transparent;
+  border: none;
+  color: var(--oge-text-secondary);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  width: 30px;
+  height: 34px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.oge-stepper-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+.oge-stepper-btn:active {
+  background: rgba(56, 189, 248, 0.2);
+}
+
+.oge-add-input {
+  background: transparent;
+  border: none;
   color: #ffffff;
   font-family: inherit;
   font-size: 13px;
   font-weight: 700;
-  padding: 4px 8px;
-  width: 58px;
+  text-align: center;
+  padding: 6px 4px;
+  width: 48px;
   outline: none;
+  font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield;
 }
 
-.oge-add-input:focus {
+.oge-add-input::-webkit-inner-spin-button,
+.oge-add-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.oge-bareme-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.oge-bareme-slash {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--oge-text-tertiary);
+}
+
+.oge-bareme-input {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  width: 52px;
+  height: 34px;
+  box-sizing: border-box;
+}
+
+.oge-bareme-input:focus {
   border-color: #38bdf8;
-  background: rgba(255, 255, 255, 0.15);
+}
+
+.oge-sim-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 2px;
 }
 
 .oge-add-btn-confirm {
   background: #38bdf8;
   color: #0b1120;
   border: none;
-  border-radius: 6px;
-  padding: 5px 12px;
+  border-radius: 9px;
+  padding: 8px 16px;
   font-family: inherit;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
   transition: opacity 0.15s ease;
@@ -677,6 +1086,18 @@ body.oge-show-raw-tables #oge-max-root {
   background: rgba(255, 255, 255, 0.14);
 }
 
+.oge-footer-note {
+  font-size: 11.5px;
+  color: var(--oge-text-secondary);
+  text-align: right;
+  line-height: 1.4;
+}
+
+.oge-footer-note b {
+  color: var(--oge-text-primary);
+  font-weight: 700;
+}
+
 .oge-raw-toggle-btn {
   background: transparent;
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -693,6 +1114,244 @@ body.oge-show-raw-tables #oge-max-root {
 .oge-raw-toggle-btn:hover {
   color: var(--oge-text-primary);
   border-color: rgba(255, 255, 255, 0.2);
+}
+
+.oge-semester-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 5px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--oge-glass-border);
+  border-radius: 14px;
+}
+
+.oge-semester-tab {
+  flex: 1 1 auto;
+  background: transparent;
+  border: none;
+  color: var(--oge-text-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 8px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+  text-align: center;
+}
+
+.oge-semester-tab:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--oge-text-primary);
+}
+
+.oge-semester-tab.is-active {
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--oge-text-primary);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.oge-credit-footer {
+  max-width: 900px;
+  margin: 18px auto 0;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--oge-text-tertiary);
+}
+
+/* ==========================================================================
+   Thème Clair pour Max (body.oge-theme-light)
+   ========================================================================== */
+body.oge-theme-light {
+  --oge-glass-bg: rgba(255, 255, 255, 0.88);
+  --oge-glass-card: rgba(255, 255, 255, 0.72);
+  --oge-glass-card-hover: rgba(255, 255, 255, 0.92);
+  --oge-glass-card-active: #ffffff;
+  --oge-glass-border: rgba(15, 23, 42, 0.1);
+  --oge-glass-border-light: rgba(15, 23, 42, 0.16);
+  --oge-text-primary: #0f172a;
+  --oge-text-secondary: #475569;
+  --oge-text-tertiary: #64748b;
+  --oge-text-muted: #94a3b8;
+}
+
+body.oge-theme-light #oge-max-root {
+  background-color: #e9f1f7;
+  background-image:
+    radial-gradient(48rem 36rem at 12% 10%, rgba(56, 189, 248, 0.28), transparent 62%),
+    radial-gradient(44rem 34rem at 90% 85%, rgba(16, 185, 129, 0.22), transparent 60%);
+}
+
+body.oge-theme-light .oge-dashboard {
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+body.oge-theme-light .oge-hero-card,
+body.oge-theme-light .oge-semester-tabs {
+  background: rgba(255, 255, 255, 0.68);
+  border-color: rgba(15, 23, 42, 0.1);
+}
+
+body.oge-theme-light .oge-semester-tab.is-active {
+  background: #ffffff;
+  color: #0369a1;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+body.oge-theme-light .oge-res-group {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(15, 23, 42, 0.1);
+}
+
+body.oge-theme-light .oge-res-header {
+  background: rgba(2, 132, 199, 0.1);
+  border-bottom-color: rgba(2, 132, 199, 0.2);
+}
+
+body.oge-theme-light .oge-res-group.is-sae .oge-res-header {
+  background: rgba(217, 119, 6, 0.1);
+  border-bottom-color: rgba(217, 119, 6, 0.2);
+}
+
+body.oge-theme-light .oge-res-name {
+  color: #0f172a;
+}
+
+body.oge-theme-light .oge-res-avg {
+  background: rgba(255, 255, 255, 0.9);
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+body.oge-theme-light .oge-ue-badge.Green { color: #065f46; background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.4); }
+body.oge-theme-light .oge-ue-badge.Orange { color: #92400e; background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.4); }
+body.oge-theme-light .oge-ue-badge.Red { color: #9f1239; background: rgba(244, 63, 94, 0.16); border-color: rgba(244, 63, 94, 0.4); }
+body.oge-theme-light .oge-ue-badge.Black { color: #475569; background: rgba(15, 23, 42, 0.06); border-color: rgba(15, 23, 42, 0.14); }
+
+body.oge-theme-light .oge-res-avg.Green { color: #065f46; background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.35); }
+body.oge-theme-light .oge-res-avg.Orange { color: #92400e; background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.35); }
+body.oge-theme-light .oge-res-avg.Red { color: #9f1239; background: rgba(244, 63, 94, 0.16); border-color: rgba(244, 63, 94, 0.35); }
+
+body.oge-theme-light .oge-combobox-input::placeholder {
+  color: #64748b;
+  opacity: 1;
+}
+
+body.oge-theme-light .oge-note-row {
+  background: rgba(255, 255, 255, 0.85);
+  border-color: rgba(15, 23, 42, 0.08);
+}
+
+body.oge-theme-light .oge-note-row:hover {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.16);
+}
+
+body.oge-theme-light .oge-note-coeff-badge {
+  color: color-mix(in oklab, #475569, #dc2626 calc(var(--coeff-heat, 0) * 100%));
+  background: color-mix(in oklab, rgba(15, 23, 42, 0.06), rgba(239, 68, 68, 0.18) calc(var(--coeff-heat, 0) * 100%));
+  border-color: color-mix(in oklab, rgba(15, 23, 42, 0.08), rgba(239, 68, 68, 0.35) calc(var(--coeff-heat, 0) * 100%));
+}
+
+body.oge-theme-light .oge-res-add-btn,
+body.oge-theme-light .oge-footer-btn {
+  background: rgba(15, 23, 42, 0.05);
+  border-color: rgba(15, 23, 42, 0.12);
+  color: #0f172a;
+}
+
+body.oge-theme-light .oge-fab-add {
+  background: #0284c7;
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.4);
+  box-shadow: 0 10px 26px rgba(2, 132, 199, 0.35);
+}
+
+body.oge-theme-light .oge-sim-modal {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: rgba(15, 23, 42, 0.12);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
+}
+
+body.oge-theme-light .oge-combobox-input,
+body.oge-theme-light .oge-stepper,
+body.oge-theme-light .oge-bareme-input {
+  background: rgba(15, 23, 42, 0.05);
+  border-color: rgba(15, 23, 42, 0.14);
+  color: #0f172a;
+}
+
+body.oge-theme-light .oge-add-input {
+  color: #0f172a;
+}
+
+body.oge-theme-light .oge-combobox-list {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.14);
+}
+
+/* ==========================================================================
+   Thème Sombre pour Basic (body.oge-show-basic-tables.oge-theme-dark)
+   ========================================================================== */
+body.oge-show-basic-tables.oge-theme-dark,
+body.oge-show-basic-tables.oge-theme-dark .layout-wrapper,
+body.oge-show-basic-tables.oge-theme-dark .layout-main,
+body.oge-show-basic-tables.oge-theme-dark .layout-content {
+  background: #0f172a !important;
+  color: #e2e8f0 !important;
+}
+
+body.oge-show-basic-tables.oge-theme-dark #mainBilanForm .ui-tabmenu .ui-tabmenu-nav {
+  background: #1e293b !important;
+  border-color: #334155 !important;
+}
+
+body.oge-show-basic-tables.oge-theme-dark #mainBilanForm .ui-tabmenu .ui-tabmenu-nav .ui-tabmenuitem {
+  background: transparent !important;
+}
+
+body.oge-show-basic-tables.oge-theme-dark #mainBilanForm .ui-tabmenu .ui-tabmenu-nav .ui-tabmenuitem a {
+  color: #cbd5e1 !important;
+}
+
+body.oge-show-basic-tables.oge-theme-dark #mainBilanForm .ui-tabmenu .ui-tabmenu-nav .ui-tabmenuitem.ui-state-active a {
+  color: #38bdf8 !important;
+}
+
+body.oge-show-basic-tables.oge-theme-dark #mainBilanForm [id$="bilanAvantJuryMobilePanel1"] .ui-panel-content,
+body.oge-show-basic-tables.oge-theme-dark #mainBilanForm [id$="bilanAvantJuryMobilePanel1"] .blocRemarque {
+  background: #1e293b !important;
+  color: #e2e8f0 !important;
+  border-color: #334155 !important;
+}
+
+body.oge-show-basic-tables.oge-theme-dark #mainBilanForm div:has(> table > tbody > tr.cell_BUT_RESSOURCE) {
+  background: #1e293b !important;
+  color: #e2e8f0 !important;
+  border-color: #334155 !important;
+}
+
+body.oge-show-basic-tables.oge-theme-dark #mainBilanForm table {
+  background: #0f172a !important;
+  color: #e2e8f0 !important;
+}
+
+body.oge-show-basic-tables.oge-theme-dark #mainBilanForm table td {
+  border-color: #334155 !important;
+  color: #e2e8f0 !important;
+}
+
+body.oge-show-basic-tables.oge-theme-dark #mainBilanForm table tbody tr:not(.cell_BUT_RESSOURCE, .cell_BUT_SAE) {
+  background-color: #1e293b !important;
+}
+
+body.oge-show-basic-tables.oge-theme-dark #mainBilanForm table tr.cell_BUT_RESSOURCE {
+  background-color: #1e3a5f !important;
+}
+
+body.oge-show-basic-tables.oge-theme-dark #mainBilanForm table tr.cell_BUT_SAE {
+  background-color: #422006 !important;
 }
 
 /* ==========================================================================

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "OGE Parser (Mixed)",
-  "version": "5.8.0",
-  "description": "OGE Parser - Version avec double moteur de calcul (Origine & Corrigé BUT) commutable en direct",
+  "name": "OGE Parser (Basic)",
+  "version": "5.7.0",
+  "description": "OGE Parser - Tableau OGE natif avec calcul des moyennes BUT",
   "icons": {
     "16": "OGE-Parser-Logo.png",
     "48": "OGE-Parser-Logo.png",
@@ -23,7 +23,7 @@
   ],
   "browser_specific_settings": {
     "gecko": {
-      "id": "oge-parser-mixed@iutdijon.u-bourgogne.fr",
+      "id": "oge-parser-basic@iutdijon.u-bourgogne.fr",
       "strict_min_version": "109.0"
     }
   }

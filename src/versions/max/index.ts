@@ -4,10 +4,6 @@ import {MaxGradeDisplay} from "./MaxGradeDisplay";
 
 /** Point d'entrée de la version Max (v6.0.0) */
 (() => {
-    // La version Max utilise exclusivement la stratégie officielle BUT
-    const strategy = new FixedCalculationStrategy();
-    const display = new MaxGradeDisplay();
-
-    const content = new Content(strategy, display);
-    content.Setup();
+    const content = new Content(new FixedCalculationStrategy(), new MaxGradeDisplay());
+    Content.SetupWithAjaxObserver(content);
 })();

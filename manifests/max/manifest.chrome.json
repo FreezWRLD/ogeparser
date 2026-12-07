@@ -18,7 +18,8 @@
       ],
       "css": [
         "View/gradesStyle.css",
-        "View/maxStyle.css"
+        "View/maxStyle.css",
+        "View/rawTableGlass.css"
       ]
     }
   ]

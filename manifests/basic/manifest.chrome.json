@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "OGE Parser (Fixed)",
-  "version": "5.7.1",
-  "description": "OGE Parser - Version avec calcul corrigé selon les Pôles BUT et moyenne générale",
+  "name": "OGE Parser (Basic)",
+  "version": "5.7.0",
+  "description": "OGE Parser - Tableau OGE natif avec calcul des moyennes BUT",
   "icons": {
     "16": "OGE-Parser-Logo.png",
     "48": "OGE-Parser-Logo.png",
