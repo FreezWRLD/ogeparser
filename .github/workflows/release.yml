@@ -3,7 +3,7 @@ name: Build & Release OGE Parser
 on:
   push:
     branches:
-      - ENHANCED
+      - main
     tags:
       - "v*"
   workflow_dispatch:

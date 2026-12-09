@@ -1,8 +1,8 @@
-# OGE Parser (Branche ENHANCED)
+# OGE Parser
 
 Extension Web (Chrome & Firefox) permettant de calculer et d'afficher les moyennes sur le bilan des notes **OGE** de l'IUT de Dijon (Université de Bourgogne), avant la délibération du jury.
 
-Cette branche propose une architecture modulaire **DRY** regroupant **3 extensions** complémentaires :
+Ce dépôt propose une architecture modulaire **DRY** regroupant **3 extensions** complémentaires :
 
 1. **Basic (`v5.7.0`)** : Tableau OGE natif avec uniquement les moyennes calculées au bout des lignes (UE, Pôles, Ressources, SAÉ).
 2. **Origin (`v5.8.0`)** : Tableau OGE restylisé en **glassmorphisme** (cartes translucides, hiérarchie de pastilles, coefficients `xNombre` colorés de 1 à 10, support des anciens semestres post-jury).
