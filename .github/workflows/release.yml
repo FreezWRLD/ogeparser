@@ -94,7 +94,7 @@ jobs:
             --macos-only \
             --project-location safari-build \
             --app-name "OGE Parser Max" \
-            --bundle-identifier fr.ubourgogne.iutdijon.ogeparser.max \
+            --bundle-identifier fr.ubourgogne.iutdijon.ogeparser.OGE-Parser-Max \
             unpacked-max
           zip -r oge-parser-max-safari-xcode.zip safari-build
           PROJ=$(find safari-build -maxdepth 3 -name "*.xcodeproj" | head -n 1)

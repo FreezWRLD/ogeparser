@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "OGE Parser (Max)",
-  "version": "7.2.0",
+  "version": "7.2.1",
   "description": "OGE Parser - Version complète avec double moteur de calcul et tableau de bord interactif",
   "icons": {
     "16": "icons/icon-16.png",

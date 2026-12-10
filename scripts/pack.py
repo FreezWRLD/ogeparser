@@ -8,7 +8,7 @@ import zipfile
 VERSIONS = {
     "basic": "5.7.0",
     "origin": "5.8.0",
-    "max": "7.2.0"
+    "max": "7.2.1"
 }
 TARGETS = ["chrome", "firefox"]
 REPO_URL = "https://github.com/FreezWRLD/ogeparser"
@@ -114,7 +114,7 @@ def pack_firefox_selfhosted(version):
     with open(manifest_dst, "r", encoding="utf-8") as f:
         manifest = json.load(f)
 
-    ver_str = manifest.get("version", VERSIONS.get(version, "7.2.0"))
+    ver_str = manifest.get("version", VERSIONS.get(version, "7.2.1"))
     gecko = manifest.setdefault("browser_specific_settings", {}).setdefault("gecko", {})
     gecko["id"] = SELFHOSTED_GECKO_ID
     gecko["update_url"] = f"{REPO_URL}/releases/latest/download/updates.json"

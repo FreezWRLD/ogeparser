@@ -79,7 +79,7 @@ La méthode par Userscript fonctionne sur Chrome, Edge, Brave, Firefox, Waterfox
 
 | Extension | Version | Périmètre | Documentation |
 | :--- | :--- | :--- | :--- |
-| **Max** | `7.2.0` | Tableau de bord `bilanEtu`, vue `detailsEtu`, bascule Max/Origin/Basic, Clair/Sombre, simulateur | [src/versions/max/README.md](src/versions/max/README.md) |
+| **Max** | `7.2.1` | Tableau de bord `bilanEtu`, vue `detailsEtu`, bascule Max/Origin/Basic, Clair/Sombre, simulateur | [src/versions/max/README.md](src/versions/max/README.md) |
 | **Origin** | `5.8.0` | Tableau `bilanEtu` en verre dépoli, coefficients `xNombre`, anciens semestres post-jury | [src/versions/origin/README.md](src/versions/origin/README.md) |
 | **Basic** | `5.7.0` | Tableau OGE natif avec moyennes calculées en bout de ligne | [src/versions/basic/README.md](src/versions/basic/README.md) |
 
@@ -104,7 +104,7 @@ ogeparser/
 │   └── versions/
 │       ├── basic/                # Extension Basic (v5.7.0)
 │       ├── origin/               # Extension Origin (v5.8.0)
-│       └── max/                  # Extension Max (v7.2.0) : bilanEtu + detailsEtu
+│       └── max/                  # Extension Max (v7.2.1) : bilanEtu + detailsEtu
 ├── package.json
 ├── tsconfig.json
 └── webpack.config.js
@@ -139,5 +139,5 @@ npm run dist:max
 
 Fichiers produits dans `dist/` :
 - `dist/oge-parser-max.user.js`, `dist/oge-parser-origin.user.js`, `dist/oge-parser-basic.user.js`
-- `dist/updates.json` et `dist/oge-parser-max-firefox-selfhosted-unsigned-v7.2.0.zip`
-- `dist/oge-parser-max-*-v7.2.0.zip`, `dist/oge-parser-origin-*-v5.8.0.zip`, `dist/oge-parser-basic-*-v5.7.0.zip`
+- `dist/updates.json` et `dist/oge-parser-max-firefox-selfhosted-unsigned-v7.2.1.zip`
+- `dist/oge-parser-max-*-v7.2.1.zip`, `dist/oge-parser-origin-*-v5.8.0.zip`, `dist/oge-parser-basic-*-v5.7.0.zip`
