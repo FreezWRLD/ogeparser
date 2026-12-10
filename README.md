@@ -30,6 +30,9 @@ La méthode par Userscript fonctionne sur Chrome, Edge, Brave, Firefox, Waterfox
 ### Navigateurs Chromium (Chrome, Edge, Brave, Opera, Vivaldi, Arc)
 
 - **Méthode recommandée (mises à jour automatiques)** : installez **Tampermonkey** ou **Violentmonkey**, puis ouvrez [oge-parser-max.user.js](https://github.com/FreezWRLD/ogeparser/releases/latest/download/oge-parser-max.user.js). Chrome et Edge bloquent les mises à jour automatiques des extensions `.zip` installées hors du Chrome Web Store.
+- **Vidéo d'installation avec Violentmonkey** :
+
+  [![Tutoriel d'installation avec Violentmonkey](https://img.youtube.com/vi/eehpsFqQo4U/maxresdefault.jpg)](https://youtu.be/eehpsFqQo4U)
 - **Méthode manuelle (`.zip` non empaqueté, sans mise à jour automatique)** :
   1. Téléchargez et décompressez `oge-parser-max-chrome-v*.zip` depuis les [Releases GitHub](https://github.com/FreezWRLD/ogeparser/releases/latest).
   2. Ouvrez `chrome://extensions/` (ou `edge://extensions/`, `brave://extensions/`).
