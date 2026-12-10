@@ -38,6 +38,26 @@ jobs:
       - name: Build & Package Extensions + Userscripts
         run: npm run dist
 
+      - name: Sign Self-Hosted Firefox XPI (unlisted)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          if [ -n "$AMO_JWT_ISSUER" ] && [ -n "$AMO_JWT_SECRET" ]; then
+            VERSION=$(node -p "require('./package.json').version")
+            npx --yes web-ext sign \
+              --channel=unlisted \
+              --source-dir dist/max/firefox-selfhosted \
+              --artifacts-dir dist/firefox-signed \
+              --api-key "$AMO_JWT_ISSUER" \
+              --api-secret "$AMO_JWT_SECRET"
+            XPI=$(find dist/firefox-signed -maxdepth 1 -name "*.xpi" | head -n 1)
+            cp "$XPI" "dist/oge-parser-max-firefox-selfhosted-v${VERSION}.xpi"
+          else
+            echo "AMO_JWT_ISSUER / AMO_JWT_SECRET not configured; skipping self-hosted XPI signing."
+          fi
+
       - name: Upload Extension & Userscript Artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -45,6 +65,8 @@ jobs:
           path: |
             dist/*.zip
             dist/*.user.js
+            dist/updates.json
+            dist/*.xpi
           if-no-files-found: error
 
       - name: Upload Unpacked Max for Safari Conversion
@@ -64,7 +86,7 @@ jobs:
           name: oge-parser-max-chrome-unpacked
           path: unpacked-max
 
-      - name: Convert WebExtension to Safari Xcode Project
+      - name: Convert and Build Safari macOS App
         run: |
           xcrun safari-web-extension-converter \
             --no-open \
@@ -75,12 +97,25 @@ jobs:
             --bundle-identifier fr.ubourgogne.iutdijon.ogeparser.max \
             unpacked-max
           zip -r oge-parser-max-safari-xcode.zip safari-build
+          PROJ=$(find safari-build -maxdepth 3 -name "*.xcodeproj" | head -n 1)
+          xcodebuild \
+            -project "$PROJ" \
+            -scheme "OGE Parser Max" \
+            -configuration Release \
+            -derivedDataPath safari-derived \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+          (cd safari-derived/Build/Products/Release && zip -r "$GITHUB_WORKSPACE/oge-parser-max-safari-macos-app.zip" "OGE Parser Max.app")
 
-      - name: Upload Safari Project Archive
+      - name: Upload Safari Project & App Archives
         uses: actions/upload-artifact@v4
         with:
           name: oge-parser-safari-package
-          path: oge-parser-max-safari-xcode.zip
+          path: |
+            oge-parser-max-safari-xcode.zip
+            oge-parser-max-safari-macos-app.zip
           if-no-files-found: error
 
   release:
@@ -88,11 +123,17 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
-      - name: Download Build Artifacts
+      - name: Download Release Packages
         uses: actions/download-artifact@v4
         with:
+          name: oge-parser-packages
           path: release-assets
-          merge-multiple: true
+
+      - name: Download Safari Packages
+        uses: actions/download-artifact@v4
+        with:
+          name: oge-parser-safari-package
+          path: release-assets
 
       - name: Create GitHub Release on Tag
         uses: softprops/action-gh-release@v2

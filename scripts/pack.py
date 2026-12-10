@@ -1,16 +1,18 @@
 import json
 import os
 import re
+import shutil
 import sys
 import zipfile
 
 VERSIONS = {
     "basic": "5.7.0",
     "origin": "5.8.0",
-    "max": "7.1.0"
+    "max": "7.2.0"
 }
 TARGETS = ["chrome", "firefox"]
 REPO_URL = "https://github.com/FreezWRLD/ogeparser"
+SELFHOSTED_GECKO_ID = "oge-parser-max-selfhosted@iutdijon.u-bourgogne.fr"
 
 
 def pack(version, target):
@@ -93,6 +95,69 @@ def pack_userscript(version):
     return True
 
 
+def pack_firefox_selfhosted(version):
+    if version != "max":
+        return False
+
+    src_dir = os.path.join("dist", version, "firefox")
+    manifest_src = os.path.join(src_dir, "manifest.json")
+    if not os.path.exists(manifest_src):
+        print(f"Skipping self-hosted Firefox: {manifest_src} does not exist.")
+        return False
+
+    selfhosted_dir = os.path.join("dist", version, "firefox-selfhosted")
+    if os.path.exists(selfhosted_dir):
+        shutil.rmtree(selfhosted_dir)
+    shutil.copytree(src_dir, selfhosted_dir)
+
+    manifest_dst = os.path.join(selfhosted_dir, "manifest.json")
+    with open(manifest_dst, "r", encoding="utf-8") as f:
+        manifest = json.load(f)
+
+    ver_str = manifest.get("version", VERSIONS.get(version, "7.2.0"))
+    gecko = manifest.setdefault("browser_specific_settings", {}).setdefault("gecko", {})
+    gecko["id"] = SELFHOSTED_GECKO_ID
+    gecko["update_url"] = f"{REPO_URL}/releases/latest/download/updates.json"
+    strict_min = gecko.get("strict_min_version", "140.0")
+
+    with open(manifest_dst, "w", encoding="utf-8") as f:
+        json.dump(manifest, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+
+    zip_path = os.path.join("dist", f"oge-parser-{version}-firefox-selfhosted-unsigned-v{ver_str}.zip")
+    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
+        for root, _, files in os.walk(selfhosted_dir):
+            for file in files:
+                full_path = os.path.join(root, file)
+                rel_path = os.path.relpath(full_path, selfhosted_dir)
+                z.write(full_path, rel_path)
+    print(f"Created {zip_path} ({os.path.getsize(zip_path)} bytes)")
+
+    updates_manifest = {
+        "addons": {
+            SELFHOSTED_GECKO_ID: {
+                "updates": [
+                    {
+                        "version": ver_str,
+                        "update_link": f"{REPO_URL}/releases/download/v{ver_str}/oge-parser-{version}-firefox-selfhosted-v{ver_str}.xpi",
+                        "applications": {
+                            "gecko": {
+                                "strict_min_version": strict_min
+                            }
+                        }
+                    }
+                ]
+            }
+        }
+    }
+    updates_path = os.path.join("dist", "updates.json")
+    with open(updates_path, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(updates_manifest, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+    print(f"Created {updates_path} ({os.path.getsize(updates_path)} bytes)")
+    return True
+
+
 def main():
     selected_version = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] != "all" else None
     selected_target = sys.argv[2] if len(sys.argv) > 2 and sys.argv[2] != "all" else None
@@ -106,6 +171,7 @@ def main():
             if pack(v, t):
                 count += 1
         pack_userscript(v)
+        pack_firefox_selfhosted(v)
     print(f"\nDone: {count} zip packages created.")
 
 
