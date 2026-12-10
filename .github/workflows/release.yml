@@ -35,19 +35,67 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Build & Package Extensions
+      - name: Build & Package Extensions + Userscripts
         run: npm run dist
 
-      - name: Upload Extension Artifacts
+      - name: Upload Extension & Userscript Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: oge-parser-packages
-          path: dist/*.zip
+          path: |
+            dist/*.zip
+            dist/*.user.js
           if-no-files-found: error
 
+      - name: Upload Unpacked Max for Safari Conversion
+        uses: actions/upload-artifact@v4
+        with:
+          name: oge-parser-max-chrome-unpacked
+          path: dist/max/chrome
+          if-no-files-found: error
+
+  build-safari:
+    needs: build
+    runs-on: macos-latest
+    steps:
+      - name: Download Unpacked Max Extension
+        uses: actions/download-artifact@v4
+        with:
+          name: oge-parser-max-chrome-unpacked
+          path: unpacked-max
+
+      - name: Convert WebExtension to Safari Xcode Project
+        run: |
+          xcrun safari-web-extension-converter \
+            --no-open \
+            --no-prompt \
+            --macos-only \
+            --project-location safari-build \
+            --app-name "OGE Parser Max" \
+            --bundle-identifier fr.ubourgogne.iutdijon.ogeparser.max \
+            unpacked-max
+          zip -r oge-parser-max-safari-xcode.zip safari-build
+
+      - name: Upload Safari Project Archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: oge-parser-safari-package
+          path: oge-parser-max-safari-xcode.zip
+          if-no-files-found: error
+
+  release:
+    needs: [build, build-safari]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Build Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
       - name: Create GitHub Release on Tag
-        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/*.zip
+          files: release-assets/*
           generate_release_notes: true

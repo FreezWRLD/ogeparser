@@ -1,4 +1,6 @@
+import json
 import os
+import re
 import sys
 import zipfile
 
@@ -8,23 +10,88 @@ VERSIONS = {
     "max": "7.1.0"
 }
 TARGETS = ["chrome", "firefox"]
+REPO_URL = "https://github.com/FreezWRLD/ogeparser"
+
 
 def pack(version, target):
     src_dir = os.path.join("dist", version, target)
     if not os.path.exists(src_dir):
         print(f"Skipping: {src_dir} does not exist. (Run build first)")
         return False
-    
+
     ver_str = VERSIONS.get(version, "1.0.0")
     zip_path = os.path.join("dist", f"oge-parser-{version}-{target}-v{ver_str}.zip")
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
-        for root, dirs, files in os.walk(src_dir):
+        for root, _, files in os.walk(src_dir):
             for file in files:
                 full_path = os.path.join(root, file)
                 rel_path = os.path.relpath(full_path, src_dir)
                 z.write(full_path, rel_path)
     print(f"Created {zip_path} ({os.path.getsize(zip_path)} bytes)")
     return True
+
+
+def pack_userscript(version):
+    src_dir = os.path.join("dist", version, "chrome")
+    manifest_path = os.path.join(src_dir, "manifest.json")
+    if not os.path.exists(manifest_path):
+        print(f"Skipping userscript: {manifest_path} does not exist.")
+        return False
+
+    with open(manifest_path, "r", encoding="utf-8") as f:
+        manifest = json.load(f)
+
+    cs = manifest["content_scripts"][0]
+    css_parts = []
+    for rel_css in cs.get("css", []):
+        with open(os.path.join(src_dir, rel_css), "r", encoding="utf-8") as cf:
+            css_parts.append(cf.read().strip())
+    combined_css = "\n".join(css_parts)
+
+    js_parts = []
+    for rel_js in cs.get("js", []):
+        with open(os.path.join(src_dir, rel_js), "r", encoding="utf-8") as jf:
+            code = re.sub(r"\n?//# sourceMappingURL=.*$", "", jf.read().strip())
+            js_parts.append(code)
+    combined_js = "\n".join(js_parts)
+
+    download_url = f"{REPO_URL}/releases/latest/download/oge-parser-{version}.user.js"
+    match_lines = "\n".join(f"// @match        {m}" for m in cs.get("matches", []))
+
+    header = (
+        "// ==UserScript==\n"
+        f"// @name         {manifest['name']}\n"
+        f"// @namespace    {REPO_URL}\n"
+        f"// @version      {manifest['version']}\n"
+        f"// @description  {manifest['description']}\n"
+        "// @author       Joachim ft helix7090\n"
+        f"{match_lines}\n"
+        f"// @updateURL    {download_url}\n"
+        f"// @downloadURL  {download_url}\n"
+        "// @grant        none\n"
+        "// @run-at       document-end\n"
+        "// ==/UserScript==\n"
+    )
+
+    body = (
+        "\n(function () {\n"
+        "  'use strict';\n"
+        "  if (!document.getElementById('oge-parser-userscript-style')) {\n"
+        "    const style = document.createElement('style');\n"
+        "    style.id = 'oge-parser-userscript-style';\n"
+        f"    style.textContent = {json.dumps(combined_css)};\n"
+        "    (document.head || document.documentElement).appendChild(style);\n"
+        "  }\n"
+        f"{combined_js}\n"
+        "})();\n"
+    )
+
+    out_path = os.path.join("dist", f"oge-parser-{version}.user.js")
+    with open(out_path, "w", encoding="utf-8", newline="\n") as out:
+        out.write(header + body)
+    print(f"Created {out_path} ({os.path.getsize(out_path)} bytes)")
+    return True
+
 
 def main():
     selected_version = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] != "all" else None
@@ -38,7 +105,9 @@ def main():
         for t in targets:
             if pack(v, t):
                 count += 1
+        pack_userscript(v)
     print(f"\nDone: {count} zip packages created.")
+
 
 if __name__ == "__main__":
     main()
