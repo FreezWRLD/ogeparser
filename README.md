@@ -6,7 +6,7 @@ Ce dépôt propose une architecture modulaire **DRY** regroupant **3 extensions*
 
 1. **Basic (`v5.7.0`)** : Tableau OGE natif avec uniquement les moyennes calculées au bout des lignes (UE, Pôles, Ressources, SAÉ).
 2. **Origin (`v5.8.0`)** : Tableau OGE restylisé en **glassmorphisme** (cartes translucides, hiérarchie de pastilles, coefficients `xNombre` colorés de 1 à 10, support des anciens semestres post-jury).
-3. **Max (`v7.0.1`)** : Tableau de bord complet regroupé par ressource avec bascule **Max / Origin / Basic**, thème **Clair / Sombre**, navigation entre semestres et simulateur de notes multi-UE.
+3. **Max (`v7.1.0`)** : Tableau de bord complet regroupé par ressource avec bascule **Max / Origin / Basic**, thème **Clair / Sombre**, navigation entre semestres et simulateur de notes multi-UE.
 
 ---
 
@@ -24,7 +24,7 @@ Ce dépôt propose une architecture modulaire **DRY** regroupant **3 extensions*
 | :--- | :--- | :--- | :--- |
 | **Basic** | `5.7.0` | Tableau OGE natif + moyennes calculées en bout de ligne | [src/versions/basic/README.md](src/versions/basic/README.md) |
 | **Origin** | `5.8.0` | Tableau OGE en glassmorphisme + coefficients `xNombre` + support anciens semestres | [src/versions/origin/README.md](src/versions/origin/README.md) |
-| **Max** | `7.0.1` | Dashboard interactif + simulateur multi-UE + modes Max/Origin/Basic + Clair/Sombre | [src/versions/max/README.md](src/versions/max/README.md) |
+| **Max** | `7.1.0` | Dashboard interactif + simulateur multi-UE + modes Max/Origin/Basic + Clair/Sombre | [src/versions/max/README.md](src/versions/max/README.md) |
 
 ---
 
@@ -47,7 +47,7 @@ ogeparser/
 │   └── versions/
 │       ├── basic/                # Extension Basic (v5.7.0) + README.md
 │       ├── origin/               # Extension Origin (v5.8.0) + README.md
-│       └── max/                  # Extension Max (v7.0.1) + styles + README.md
+│       └── max/                  # Extension Max (v7.1.0) + styles + README.md
 ├── package.json
 ├── tsconfig.json
 └── webpack.config.js

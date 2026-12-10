@@ -21,6 +21,7 @@ export interface NoteItem {
     coefficient: number;
     isCustom?: boolean;
     sharedGroupId?: string;
+    originalGrade?: number;
 }
 
 export type ViewMode = "max" | "raw" | "basic";
@@ -44,9 +45,18 @@ export class MaxDashboard {
     private expandedUEIndex: number | null = null;
     private isAddModalOpen: boolean = false;
     private addFormResource: string = "";
+    private editingNote: {
+        id: string;
+        label: string;
+        originalGrade: number;
+        currentGrade: number;
+        isCustom: boolean;
+        sharedGroupId?: string;
+    } | null = null;
 
     // Simulation granulaire par note
     private disabledNoteIds: Set<string> = new Set<string>();
+    private editedNoteGrades: Map<string, number> = new Map<string, number>();
     private customNotes: NoteItem[] = [];
     private customNoteCounter: number = 0;
 
@@ -74,7 +84,9 @@ export class MaxDashboard {
             this.expandedUEIndex = null;
             this.isAddModalOpen = false;
             this.addFormResource = "";
+            this.editingNote = null;
             this.disabledNoteIds.clear();
+            this.editedNoteGrades.clear();
             this.customNotes = [];
         }
         this.semester = semester;
@@ -82,14 +94,19 @@ export class MaxDashboard {
         this.applyViewMode(this.currentViewMode);
     }
 
+    private getOverlayMountTarget(): HTMLElement {
+        return (document.querySelector(".layout-main") as HTMLElement | null) ?? document.body;
+    }
+
     private init(): void {
+        const mountTarget = this.getOverlayMountTarget();
         let root = document.getElementById(this.ROOT_ID);
         if (!root) {
             root = document.createElement("div");
             root.id = this.ROOT_ID;
 
-            // Insère directement dans document.body comme calque supérieur
-            document.body.appendChild(root);
+            // Insère dans .layout-main (ou body en repli) pour rester sous la sidebar OGE
+            mountTarget.appendChild(root);
         }
 
         // Calcule la hauteur du header pour positionner le calque juste en dessous
@@ -113,6 +130,7 @@ export class MaxDashboard {
         const headerEl = this.findHeaderContainer();
         const headerHeight = headerEl ? Math.round(headerEl.getBoundingClientRect().height) : 52;
         if (headerHeight > 0) {
+            document.documentElement.style.setProperty("--oge-header-height", `${headerHeight}px`);
             root.style.top = `${headerHeight}px`;
             root.style.height = `calc(100vh - ${headerHeight}px)`;
         }
@@ -127,12 +145,7 @@ export class MaxDashboard {
             selector = document.createElement("div");
             selector.id = this.HEADER_SELECTOR_ID;
             selector.className = "oge-header-controls";
-            document.body.appendChild(selector);
-        }
-
-        const headerEl = this.findHeaderContainer();
-        if (headerEl) {
-            headerEl.style.zIndex = "100000";
+            this.getOverlayMountTarget().appendChild(selector);
         }
 
         this.updateHeaderSelectorDOM(selector);
@@ -295,6 +308,7 @@ export class MaxDashboard {
                     const effectiveCoeff = validNotesTotalCoeff > 0
                         ? secCoeff * (noteCoeff / validNotesTotalCoeff)
                         : secCoeff;
+                    const editedGrade = this.editedNoteGrades.get(id);
                     notes.push({
                         id,
                         ueIndex,
@@ -303,7 +317,8 @@ export class MaxDashboard {
                         pole,
                         resourceName: resName,
                         sectionName: secName,
-                        grade: note.Average,
+                        grade: editedGrade !== undefined ? editedGrade : note.Average,
+                        originalGrade: note.Average,
                         noteCoeff,
                         sectionCoeff: secCoeff,
                         resourceCoeff: resCoeff,
@@ -325,7 +340,9 @@ export class MaxDashboard {
      */
     private computeUESimulatedAverage(ueIndex: number, ue: UE): number {
         const allNotes = this.extractNotesForUE(ueIndex, ue);
-        const hasModifications = allNotes.some(n => this.disabledNoteIds.has(n.id) || n.isCustom);
+        const hasModifications = allNotes.some(
+            n => this.disabledNoteIds.has(n.id) || this.editedNoteGrades.has(n.id) || n.isCustom
+        );
 
         if (!hasModifications) {
             return ue.Average;
@@ -416,7 +433,7 @@ export class MaxDashboard {
         }));
 
         const semesterAvg = this.strategy.calculateSemesterAverage(simItems);
-        const isSimulated = this.disabledNoteIds.size > 0 || this.customNotes.length > 0;
+        const isSimulated = this.disabledNoteIds.size > 0 || this.editedNoteGrades.size > 0 || this.customNotes.length > 0;
         const diffSemester = !isNaN(originalAvg) && !isNaN(semesterAvg) ? semesterAvg - originalAvg : 0;
 
         return {
@@ -586,11 +603,15 @@ export class MaxDashboard {
         if (!layer) {
             layer = document.createElement("div");
             layer.id = "oge-floating-layer";
-            document.body.appendChild(layer);
+            this.getOverlayMountTarget().appendChild(layer);
         }
 
         this.setHtmlContent(layer, `
-            <button id="oge-fab-add-note" class="oge-fab-add" type="button" title="Ajouter une note de simulation">+</button>
+            <button id="oge-fab-add-note" class="oge-fab-add" type="button" title="Ajouter une note de simulation" aria-label="Ajouter une note de simulation">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+                    <path d="M12 5v14M5 12h14"/>
+                </svg>
+            </button>
             ${this.isAddModalOpen ? this.renderAddNoteModal() : ""}
         `);
     }
@@ -749,16 +770,23 @@ export class MaxDashboard {
 
     private renderNoteRow(n: NoteItem): string {
         const isDisabled = this.disabledNoteIds.has(n.id);
+        const isEdited = this.editedNoteGrades.has(n.id);
         const color = !isNaN(n.grade) ? DOMElementBuilder.GetColor(n.grade) : "Black";
         const heat = this.computeCoeffHeat(n.coefficient);
 
         return `
-            <div class="oge-note-row ${isDisabled ? "is-disabled" : ""} ${n.isCustom ? "is-custom" : ""}" data-action="toggle-note" data-note-id="${n.id}" title="${n.sectionName || "Note"}">
+            <div class="oge-note-row ${isDisabled ? "is-disabled" : ""} ${n.isCustom ? "is-custom" : ""} ${isEdited ? "is-edited" : ""}" data-action="toggle-note" data-note-id="${n.id}" title="${n.sectionName || "Note"}">
                 <div class="oge-note-row-left">
                     <span class="oge-note-title">${n.sectionName || "Note"}</span>
                 </div>
 
                 <div class="oge-note-row-right">
+                    <button class="oge-note-edit-btn" data-action="edit-note" data-note-id="${n.id}" data-ue-index="${n.ueIndex}" type="button" title="Modifier cette note (simulation)" aria-label="Modifier cette note">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 20h9"/>
+                            <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/>
+                        </svg>
+                    </button>
                     <span class="oge-note-coeff-badge" style="--coeff-heat: ${heat};">x${this.formatCoeff(n.coefficient)}</span>
                     <span class="oge-note-grade-val ${color}">
                         ${!isNaN(n.grade) ? n.grade.toFixed(2) : "N/A"}
@@ -789,6 +817,46 @@ export class MaxDashboard {
     }
 
     private renderAddNoteModal(): string {
+        if (this.editingNote) {
+            const ed = this.editingNote;
+            const defaultGrade = !isNaN(ed.currentGrade) ? parseFloat(ed.currentGrade.toFixed(2)) : 12;
+            const origLabel = !ed.isCustom && !isNaN(ed.originalGrade) && this.editedNoteGrades.has(ed.id)
+                ? ` · Originale : ${ed.originalGrade.toFixed(2)}/20`
+                : "";
+
+            return `
+                <div class="oge-sim-modal-backdrop" id="oge-sim-modal-backdrop">
+                    <div class="oge-sim-modal" role="dialog" aria-modal="true" aria-label="Modifier la note">
+                        <div class="oge-sim-modal-title">Modifier la note</div>
+                        <div class="oge-sim-modal-subtitle">${ed.label}${origLabel}</div>
+
+                        <div class="oge-sim-metrics-row">
+                            <div class="oge-sim-field">
+                                <label class="oge-add-label" for="oge-input-grade">Note simulée</label>
+                                <div class="oge-bareme-group">
+                                    <div class="oge-stepper">
+                                        <button type="button" class="oge-stepper-btn" data-step-target="oge-input-grade" data-step="-0.5">-</button>
+                                        <input type="number" step="0.25" min="0" value="${defaultGrade}" class="oge-add-input" id="oge-input-grade" />
+                                        <button type="button" class="oge-stepper-btn" data-step-target="oge-input-grade" data-step="0.5">+</button>
+                                    </div>
+                                    <span class="oge-bareme-slash">/</span>
+                                    <input type="number" step="1" min="1" value="20" class="oge-add-input oge-bareme-input" id="oge-input-bareme" aria-label="Barème" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="oge-sim-actions">
+                            ${!ed.isCustom && this.editedNoteGrades.has(ed.id) ? `
+                                <button class="oge-add-btn-reset" data-action="reset-edit-note" type="button">Rétablir</button>
+                            ` : ""}
+                            <button class="oge-add-btn-cancel" data-action="cancel-add-note" type="button">Annuler</button>
+                            <button class="oge-add-btn-confirm" data-action="confirm-edit-note" type="button">Simuler</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
         const resources = this.getAllUniqueResources();
         const initialRes = this.addFormResource.replace(/\s*\(\d+(?:[.,]\d+)?\)\s*$/, "").trim();
 
@@ -855,6 +923,7 @@ export class MaxDashboard {
                 const ueIdx = parseInt((btn as HTMLElement).dataset.ueIndex ?? "-1", 10);
                 this.expandedUEIndex = this.expandedUEIndex === ueIdx ? null : ueIdx;
                 this.isAddModalOpen = false;
+                this.editingNote = null;
                 this.render();
             };
         });
@@ -868,6 +937,7 @@ export class MaxDashboard {
                 if (ueIdx < 0) return;
                 this.expandedUEIndex = ueIdx;
                 this.isAddModalOpen = false;
+                this.editingNote = null;
                 this.render();
                 const card = document.querySelector(`#oge-max-root .oge-ue-card[data-ue-index="${ueIdx}"]`);
                 card?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -878,7 +948,7 @@ export class MaxDashboard {
         const noteRows = root.querySelectorAll('[data-action="toggle-note"]');
         noteRows.forEach(row => {
             (row as HTMLElement).onclick = (e) => {
-                if ((e.target as HTMLElement).dataset.action === "remove-custom-note") return;
+                if ((e.target as HTMLElement).closest('[data-action="remove-custom-note"], [data-action="edit-note"]')) return;
 
                 const noteId = (row as HTMLElement).dataset.noteId;
                 if (noteId) {
@@ -896,6 +966,34 @@ export class MaxDashboard {
             };
         });
 
+        // Ouvrir la modale de modification sur une note existante
+        const editBtns = root.querySelectorAll('[data-action="edit-note"]');
+        editBtns.forEach(btn => {
+            (btn as HTMLElement).onclick = (e) => {
+                e.stopPropagation();
+                const el = btn as HTMLElement;
+                const noteId = el.dataset.noteId ?? "";
+                const ueIdx = parseInt(el.dataset.ueIndex ?? "-1", 10);
+                const ue = this.semester.UEList[ueIdx];
+                if (!noteId || !ue) return;
+
+                const item = this.extractNotesForUE(ueIdx, ue).find(n => n.id === noteId);
+                if (!item) return;
+
+                const cleanRes = item.resourceName.replace(/\s*\(\d+(?:[.,]\d+)?\)\s*$/, "").trim();
+                this.editingNote = {
+                    id: item.id,
+                    label: cleanRes ? `${cleanRes} · ${item.sectionName}` : item.sectionName,
+                    originalGrade: item.originalGrade ?? item.grade,
+                    currentGrade: item.grade,
+                    isCustom: Boolean(item.isCustom),
+                    sharedGroupId: item.sharedGroupId
+                };
+                this.isAddModalOpen = true;
+                this.render();
+            };
+        });
+
         // Suppression d'une note custom (et de ses copies sur les autres UE partageant la ressource)
         const removeBtns = root.querySelectorAll('[data-action="remove-custom-note"]');
         removeBtns.forEach(btn => {
@@ -905,10 +1003,15 @@ export class MaxDashboard {
                 if (noteId) {
                     const target = this.customNotes.find(cn => cn.id === noteId);
                     const groupId = target?.sharedGroupId;
+                    this.customNotes.forEach(cn => {
+                        if (groupId ? cn.sharedGroupId === groupId : cn.id === noteId) {
+                            this.disabledNoteIds.delete(cn.id);
+                            this.editedNoteGrades.delete(cn.id);
+                        }
+                    });
                     this.customNotes = this.customNotes.filter(cn =>
                         groupId ? cn.sharedGroupId !== groupId : cn.id !== noteId
                     );
-                    this.disabledNoteIds.delete(noteId);
                     this.render();
                 }
             };
@@ -919,6 +1022,7 @@ export class MaxDashboard {
         if (fabBtn) {
             fabBtn.onclick = (e) => {
                 e.stopPropagation();
+                this.editingNote = null;
                 this.addFormResource = "";
                 this.isAddModalOpen = true;
                 this.render();
@@ -930,6 +1034,7 @@ export class MaxDashboard {
         addResBtns.forEach(btn => {
             (btn as HTMLElement).onclick = (e) => {
                 e.stopPropagation();
+                this.editingNote = null;
                 this.addFormResource = (btn as HTMLElement).dataset.resName ?? "";
                 this.isAddModalOpen = true;
                 this.render();
@@ -942,14 +1047,36 @@ export class MaxDashboard {
             backdrop.onclick = (e) => {
                 if (e.target === backdrop) {
                     this.isAddModalOpen = false;
+                    this.editingNote = null;
                     this.render();
                 }
             };
         }
 
+        const combobox = document.getElementById("oge-combobox");
         const resInput = document.getElementById("oge-sim-resource-input") as HTMLInputElement | null;
         const comboList = document.getElementById("oge-combobox-list");
         const comboToggle = document.getElementById("oge-combobox-toggle");
+        if (backdrop && combobox && comboList) {
+            const closeCombo = () => comboList.classList.remove("is-open");
+            backdrop.addEventListener("pointerdown", (e) => {
+                if (!combobox.contains(e.target as Node)) {
+                    closeCombo();
+                }
+            }, true);
+            backdrop.addEventListener("focusin", (e) => {
+                if (!combobox.contains(e.target as Node)) {
+                    closeCombo();
+                }
+            });
+            backdrop.addEventListener("keydown", (e) => {
+                if (e.key === "Escape" && comboList.classList.contains("is-open")) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    closeCombo();
+                }
+            });
+        }
         if (resInput && comboList) {
             const filterOptions = () => {
                 const q = resInput.value.trim().toLowerCase();
@@ -1075,12 +1202,60 @@ export class MaxDashboard {
             };
         }
 
-        // Annuler l'ajout
+        // Confirmer la modification d'une note existante
+        const confirmEditBtn = document.querySelector('#oge-floating-layer [data-action="confirm-edit-note"]');
+        if (confirmEditBtn) {
+            (confirmEditBtn as HTMLElement).onclick = (e) => {
+                e.stopPropagation();
+                const ed = this.editingNote;
+                const gradeInput = document.getElementById("oge-input-grade") as HTMLInputElement | null;
+                const baremeInput = document.getElementById("oge-input-bareme") as HTMLInputElement | null;
+                const rawGrade = gradeInput ? parseFloat(gradeInput.value) : NaN;
+                const bareme = baremeInput ? parseFloat(baremeInput.value) : 20;
+
+                if (ed && !isNaN(rawGrade) && !isNaN(bareme) && bareme > 0) {
+                    const clampedGrade = Math.min(20, Math.max(0, (rawGrade / bareme) * 20));
+                    if (ed.isCustom) {
+                        this.customNotes.forEach(cn => {
+                            if (ed.sharedGroupId ? cn.sharedGroupId === ed.sharedGroupId : cn.id === ed.id) {
+                                cn.grade = clampedGrade;
+                                this.editedNoteGrades.set(cn.id, clampedGrade);
+                            }
+                        });
+                    } else if (!isNaN(ed.originalGrade) && Math.abs(clampedGrade - ed.originalGrade) < 0.005) {
+                        this.editedNoteGrades.delete(ed.id);
+                    } else {
+                        this.editedNoteGrades.set(ed.id, clampedGrade);
+                    }
+                }
+
+                this.isAddModalOpen = false;
+                this.editingNote = null;
+                this.render();
+            };
+        }
+
+        // Rétablir une note modifiée à sa valeur d'origine
+        const resetEditBtn = document.querySelector('#oge-floating-layer [data-action="reset-edit-note"]');
+        if (resetEditBtn) {
+            (resetEditBtn as HTMLElement).onclick = (e) => {
+                e.stopPropagation();
+                if (this.editingNote) {
+                    this.editedNoteGrades.delete(this.editingNote.id);
+                }
+                this.isAddModalOpen = false;
+                this.editingNote = null;
+                this.render();
+            };
+        }
+
+        // Annuler l'ajout ou la modification
         const cancelBtn = document.querySelector('#oge-floating-layer [data-action="cancel-add-note"]');
         if (cancelBtn) {
             (cancelBtn as HTMLElement).onclick = (e) => {
                 e.stopPropagation();
                 this.isAddModalOpen = false;
+                this.editingNote = null;
                 this.render();
             };
         }
@@ -1090,6 +1265,7 @@ export class MaxDashboard {
         if (resetBtn) {
             resetBtn.onclick = () => {
                 this.disabledNoteIds.clear();
+                this.editedNoteGrades.clear();
                 this.customNotes = [];
                 this.render();
             };

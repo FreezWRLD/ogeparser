@@ -1,6 +1,6 @@
 {
   "name": "oge-parser",
-  "version": "7.0.1",
+  "version": "7.1.0",
   "description": "Suite d'extensions pour calculer et analyser les moyennes sur le bilan des notes de OGE (IUT Dijon)",
   "main": "Model/ContentScript.bundle.js",
   "scripts": {

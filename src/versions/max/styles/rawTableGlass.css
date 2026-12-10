@@ -79,8 +79,17 @@ body.oge-show-raw-tables.oge-theme-dark #mainBilanForm .ui-tabmenu .ui-tabmenu-n
   background: rgb(255 255 255 / 0.08) !important;
 }
 
+body.oge-show-raw-tables.oge-theme-dark #mainBilanForm .ui-tabmenu .ui-tabmenu-nav .ui-tabmenuitem.ui-state-active {
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.16) inset, 0 4px 14px -4px rgb(0 0 0 / 0.5);
+}
+
 body.oge-show-raw-tables.oge-theme-dark #mainBilanForm .ui-tabmenu .ui-tabmenu-nav .ui-tabmenuitem.ui-state-active a {
   color: #38bdf8;
+}
+
+body.oge-show-raw-tables.oge-theme-dark #mainBilanForm div:has(> table > tbody > tr.cell_BUT_RESSOURCE),
+body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) {
+  color: var(--glass-ink) !important;
 }
 
 body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) thead tr {
@@ -101,10 +110,23 @@ body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) tbody t
   background: rgb(255 255 255 / 0.05) !important;
 }
 
+body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) tbody tr:not(.cell_BUT_RESSOURCE, .cell_BUT_SAE) > td:first-child > div:first-child > span + span {
+  background: rgb(255 255 255 / 0.1);
+}
+
+body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) td.R,
+body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(2) {
+  --tone-ink: #e2e8f0;
+}
+
 body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) td.R,
 body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(2) > span {
   background: color-mix(in oklab, var(--tone) 22%, rgb(15 23 42 / 0.85));
   box-shadow: 0 1px 0 rgb(255 255 255 / 0.08) inset;
+}
+
+body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(2) span[style*="333333"] {
+  color: var(--tone-ink) !important;
 }
 
 body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) td.R.Green,
@@ -127,6 +149,33 @@ body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) tr:has(
 body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(2):has(span[style*="FF0000"]),
 body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(2):has(span[style*="255, 0, 0"]) {
   --tone-ink: #fb7185;
+}
+
+body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(6) > span {
+  --rank-ink: #cbd5e1;
+  background: color-mix(in oklab, var(--rank-tone) 22%, rgb(15 23 42 / 0.85));
+}
+
+body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(6) > span[style*="00CC00"],
+body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(6) > span[style*="0, 204, 0"] {
+  --rank-ink: #34d399;
+}
+
+body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(6) > span[style*="CCCC00"],
+body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(6) > span[style*="204, 204, 0"] {
+  --rank-ink: #fde047;
+}
+
+body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(6) > span[style*="FF7F00"],
+body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(6) > span[style*="255, 127, 0"] {
+  --rank-ink: #fb923c;
+}
+
+body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(6) > span[style*="EE0000"],
+body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(6) > span[style*="238, 0, 0"],
+body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(6) > span[style*="FF0000"],
+body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(6) > span[style*="255, 0, 0"] {
+  --rank-ink: #fb7185;
 }
 
 body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) tbody tr:not(.cell_BUT_RESSOURCE, .cell_BUT_SAE) > td:first-child > div:not(:first-child) sub {
@@ -725,6 +774,11 @@ body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(
     --glass-surface-strong: rgb(255 255 255 / 0.9);
     --glass-blur: blur(8px);
   }
+
+  body.oge-show-raw-tables.oge-theme-dark {
+    --glass-surface: rgb(15 23 42 / 0.88);
+    --glass-surface-strong: rgb(30 41 59 / 0.96);
+  }
 }
 
 .oge-origin-credit-footer {
@@ -744,5 +798,10 @@ body.oge-show-raw-tables .oge-origin-credit-footer {
   body.oge-show-raw-tables {
     --glass-surface: rgb(255 255 255 / 0.9);
     --glass-surface-strong: #ffffff;
+  }
+
+  body.oge-show-raw-tables.oge-theme-dark {
+    --glass-surface: rgb(15 23 42 / 0.94);
+    --glass-surface-strong: #1e293b;
   }
 }
