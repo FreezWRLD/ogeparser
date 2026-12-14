@@ -730,12 +730,6 @@ export class MaxDashboard {
         const resNotes = allNotes.filter(n => n.pole === "ressources");
         const saeNotes = allNotes.filter(n => n.pole === "sae");
 
-        const resTotalCoeff = ue.Ressources.slice(0, ue.SAEIndex >= 0 ? ue.SAEIndex : ue.Ressources.length)
-            .reduce((acc, r) => acc + (r.Coefficient > 0 ? r.Coefficient : 0), 0);
-        const saeTotalCoeff = ue.SAEIndex >= 0
-            ? ue.Ressources.slice(ue.SAEIndex).reduce((acc, r) => acc + (r.Coefficient > 0 ? r.Coefficient : 0), 0)
-            : 0;
-
         const showRes = this.poleViewMode === "all" || this.poleViewMode === "ressources";
         const showSae = this.poleViewMode === "all" || this.poleViewMode === "sae";
 
@@ -757,7 +751,7 @@ export class MaxDashboard {
                     ${showRes ? `
                         <div class="oge-pole-group">
                             <div class="oge-pole-header">
-                                <span>PÔLE RESSOURCES (${ue.Details.PoleCCCoeff ?? 60}% de l'UE${resTotalCoeff > 0 ? ` · Coeff. total : ${this.formatCoeff(resTotalCoeff)}` : ""})</span>
+                                <span>PÔLE RESSOURCES</span>
                             </div>
                             <div class="oge-notes-vertical-list">
                                 ${resNotes.length > 0
@@ -770,7 +764,7 @@ export class MaxDashboard {
                     ${showSae ? `
                         <div class="oge-pole-group">
                             <div class="oge-pole-header">
-                                <span>PÔLE SAÉ (${ue.Details.PoleSAECoeff ?? 40}% de l'UE${saeTotalCoeff > 0 ? ` · Coeff. total : ${this.formatCoeff(saeTotalCoeff)}` : ""})</span>
+                                <span>PÔLE SAÉ</span>
                             </div>
                             <div class="oge-notes-vertical-list">
                                 ${saeNotes.length > 0
@@ -937,7 +931,7 @@ export class MaxDashboard {
                             <span class="oge-note-title" title="${label.replace(/"/g, "&quot;")}">${label}</span>
                         </div>
                         <div class="oge-note-group-right">
-                            ${hasVaryingCoeffs ? `<span class="oge-note-coeff-badge">x${this.formatCoeff(totalCoeff)}</span>` : ""}
+                            <span class="oge-note-coeff-badge">x${this.formatCoeff(totalCoeff)}</span>
                             <span class="oge-note-grade-val ${groupAvgColor}">${groupAvgText}${!isNaN(groupAvg) ? " / 20" : ""}</span>
                         </div>
                     </div>
