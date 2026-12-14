@@ -41,14 +41,13 @@ export class GradeParser extends Parser {
 
     /** Index de séparation à partir duquel commencent les SAÉ dans l'UE */
     public SaeIndex(ue: number): number {
-        const rawRessources = this.GetRawRessources(ue, this.RESSOURCE_AND_POLES_SELECTOR);
-        const poleSaeTr = ViewParser.Instance.GetPoleSaeElement(ue);
+        const resources = this.GetResources(ue);
+        const poleSaeTr = (this.Tables[ue]?.querySelector("tbody > tr.cell_BUT_SAE") as HTMLElement | null)
+            ?? ViewParser.Instance.GetPoleSaeElement(ue);
         if (!poleSaeTr) return -1;
 
-        const poleSaeEl: HTMLElement | null = poleSaeTr.querySelector("td");
-        if (!poleSaeEl) return -1;
-
-        return rawRessources.indexOf(poleSaeEl) - 1;
+        const idx = resources.findIndex(tr => Boolean(poleSaeTr.compareDocumentPosition(tr) & Node.DOCUMENT_POSITION_FOLLOWING));
+        return idx === -1 ? resources.length : idx;
     }
 
     /** Coefficient de l'UE */

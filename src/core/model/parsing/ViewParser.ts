@@ -28,11 +28,13 @@ export class ViewParser extends Parser {
     }
 
     public GetPoleCCElement(ue: number): HTMLElement {
-        return this.GetPoleElements(ue)[this.POLE_CC_INDEX];
+        return (this.Tables[ue]?.querySelector("tbody > tr.cell_BUT_RESSOURCE") as HTMLElement)
+            ?? this.GetPoleElements(ue)[this.POLE_CC_INDEX];
     }
 
     public GetPoleSaeElement(ue: number): HTMLElement {
-        return this.GetPoleElements(ue)[this.POLE_SAE_INDEX];
+        return (this.Tables[ue]?.querySelector("tbody > tr.cell_BUT_SAE") as HTMLElement)
+            ?? this.GetPoleElements(ue)[this.POLE_SAE_INDEX];
     }
 
     public GetCCGradeElements(ue: number): HTMLElement[] {

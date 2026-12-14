@@ -16,12 +16,11 @@ body.oge-show-raw-tables {
   --glass-ink: #0f172a;
   --glass-ink-soft: #334155;
   --glass-ink-faint: #475569;
-  --glass-surface: rgb(255 255 255 / 0.4);
-  --glass-surface-strong: rgb(255 255 255 / 0.62);
-  --glass-edge: rgb(255 255 255 / 0.75);
+  --glass-surface: rgb(255 255 255 / 0.78);
+  --glass-surface-strong: rgb(255 255 255 / 0.92);
+  --glass-edge: rgb(255 255 255 / 0.85);
   --glass-hairline: rgb(15 23 42 / 0.08);
   --glass-radius: 22px;
-  --glass-blur: blur(22px) saturate(180%);
   --glass-shadow:
     0 1px 0 rgb(255 255 255 / 0.9) inset,
     0 1px 2px rgb(15 23 42 / 0.06),
@@ -43,7 +42,6 @@ body.oge-show-raw-tables {
     radial-gradient(46rem 34rem at 96% 4%, rgb(52 211 153 / 0.42), transparent 60%),
     radial-gradient(50rem 36rem at 86% 104%, rgb(251 191 36 / 0.38), transparent 62%),
     radial-gradient(44rem 32rem at -4% 96%, rgb(45 212 191 / 0.34), transparent 60%);
-  background-attachment: fixed;
   color: var(--glass-ink);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
 }
@@ -53,8 +51,8 @@ body.oge-show-raw-tables.oge-theme-dark {
   --glass-ink: #f8fafc;
   --glass-ink-soft: #cbd5e1;
   --glass-ink-faint: #94a3b8;
-  --glass-surface: rgb(15 23 42 / 0.62);
-  --glass-surface-strong: rgb(30 41 59 / 0.82);
+  --glass-surface: rgb(15 23 42 / 0.82);
+  --glass-surface-strong: rgb(30 41 59 / 0.94);
   --glass-edge: rgb(255 255 255 / 0.14);
   --glass-hairline: rgb(255 255 255 / 0.08);
   --glass-shadow:
@@ -179,8 +177,9 @@ body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) tr:has(
 }
 
 body.oge-show-raw-tables.oge-theme-dark table:has(tr.cell_BUT_RESSOURCE) tbody tr:not(.cell_BUT_RESSOURCE, .cell_BUT_SAE) > td:first-child > div:not(:first-child) sub {
-  color: color-mix(in oklab, #94a3b8, #fb7185 calc(var(--coeff-heat, 0) * 100%));
-  background: color-mix(in oklab, rgb(255 255 255 / 0.08), rgb(244 63 94 / 0.24) calc(var(--coeff-heat, 0) * 100%));
+  color: #cbd5e1;
+  background: rgb(255 255 255 / 0.1);
+  border-color: rgb(255 255 255 / 0.14);
 }
 
 /* La mise en page OGE ne doit plus recouvrir le fond. */
@@ -210,8 +209,6 @@ body.oge-show-raw-tables #mainBilanForm .ui-tabmenu .ui-tabmenu-nav {
   margin: 0 !important;
   padding: 6px !important;
   background: var(--glass-surface) !important;
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
   border: 1px solid var(--glass-edge);
   border-radius: 18px;
   box-shadow: var(--glass-shadow);
@@ -249,8 +246,6 @@ body.oge-show-raw-tables #mainBilanForm .ui-tabmenu .ui-tabmenu-nav .ui-tabmenui
 /* Bandeau d'avertissement : même verre, plus discret. */
 body.oge-show-raw-tables #mainBilanForm [id$="bilanAvantJuryMobilePanel1"] {
   background: var(--glass-surface) !important;
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
   border: 1px solid var(--glass-edge) !important;
   border-radius: 16px !important;
   box-shadow: var(--glass-shadow);
@@ -293,16 +288,9 @@ body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) {
   border: 1px solid var(--glass-edge) !important;
   border-radius: var(--glass-radius);
   background: var(--glass-surface);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
   box-shadow: var(--glass-shadow);
   overflow: hidden;
-  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s ease;
-}
-
-body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE):hover {
-  transform: translateY(-2px);
-  box-shadow: var(--glass-shadow-lift);
+  contain: layout paint;
 }
 
 body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) thead,
@@ -515,11 +503,11 @@ body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tbody tr:not(.cell_BUT
   margin-inline-start: 2px;
   padding: 0 5px;
   border-radius: 5px;
-  border: 1px solid color-mix(in oklab, transparent, rgb(239 68 68 / 0.35) calc(var(--coeff-heat, 0) * 100%));
-  background: color-mix(in oklab, rgb(15 23 42 / 0.06), rgb(239 68 68 / 0.18) calc(var(--coeff-heat, 0) * 100%));
+  border: 1px solid rgb(15 23 42 / 0.12);
+  background: rgb(15 23 42 / 0.06);
   font-size: 0.72em;
   font-weight: 700;
-  color: color-mix(in oklab, #475569, #dc2626 calc(var(--coeff-heat, 0) * 100%));
+  color: var(--glass-ink-faint);
   vertical-align: baseline;
   opacity: 1;
 }

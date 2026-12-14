@@ -15,10 +15,10 @@ export class Content {
     /**
      * Observe les rechargements AJAX PrimeFaces sur #mainBilanForm et relance le setup
      */
-    public static SetupWithAjaxObserver(content: Content): void {
+    public static SetupWithAjaxObserver(content: Content, shouldRun?: () => boolean): void {
         let isRefreshing = false;
         const runSetup = (): void => {
-            if (isRefreshing) return;
+            if (isRefreshing || (shouldRun && !shouldRun())) return;
             isRefreshing = true;
             try {
                 ViewParser.Reset();
@@ -34,14 +34,14 @@ export class Content {
         if (observeTarget && typeof MutationObserver !== "undefined") {
             let debounceTimer: number | undefined;
             const observer = new MutationObserver((mutations) => {
-                if (isRefreshing) return;
+                if (isRefreshing || (shouldRun && !shouldRun())) return;
                 const hasNewTables = mutations.some((m) => {
-                    if (m.target instanceof HTMLElement && m.target.closest("#oge-max-root, #oge-header-view-selector, #oge-floating-layer")) {
+                    if (m.target instanceof HTMLElement && m.target.closest("#oge-max-root, #oge-shell-root, #oge-header-view-selector, #oge-floating-layer")) {
                         return false;
                     }
                     return Array.from(m.addedNodes).some((n) =>
                         n instanceof HTMLElement
-                        && !n.closest("#oge-max-root, #oge-header-view-selector, #oge-floating-layer")
+                        && !n.closest("#oge-max-root, #oge-shell-root, #oge-header-view-selector, #oge-floating-layer")
                         && (n.tagName === "TABLE" || n.querySelector("table") !== null)
                     );
                 });
