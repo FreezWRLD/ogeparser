@@ -1,0 +1,12 @@
+name: Proposer une amélioration
+description: Suggérer une nouvelle fonctionnalité ou amélioration pour OGE Parser
+title: "[Idée] : "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Fonctionnalité souhaitée
+      description: Décris le besoin et le comportement attendu.
+    validations:
+      required: true

@@ -1,0 +1,49 @@
+name: Signaler un bug
+description: Signaler un problème d'affichage, de calcul ou de synchronisation sur OGE Parser
+title: "[Bug] : "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: variant
+    attributes:
+      label: Version de l'extension
+      options:
+        - Max (Extension Chrome / Firefox)
+        - Max (Userscript)
+        - Origin
+        - Basic
+    validations:
+      required: true
+  - type: dropdown
+    id: browser
+    attributes:
+      label: Navigateur
+      options:
+        - Chrome / Edge / Brave / Chromium
+        - Firefox / Zen / Waterfox
+        - Safari (macOS / iOS)
+        - Firefox Android
+    validations:
+      required: true
+  - type: dropdown
+    id: page
+    attributes:
+      label: Page OGE concernée
+      options:
+        - Bilan étudiant (bilanEtu.xhtml)
+        - Détail par matière (detailsEtu.xhtml)
+        - Accueil / Emploi du temps / Autre page OGE
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Description du bug
+      description: Décris ce qui ne fonctionne pas et comment le reproduire.
+    validations:
+      required: true
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Captures d'écran (optionnel)
+      description: Glisse-dépose une capture d'écran si possible.
