@@ -920,9 +920,6 @@ export class MaxDashboard {
             const groupAvgColor = !isNaN(groupAvg) ? DOMElementBuilder.GetColor(groupAvg) : "Black";
             const groupAvgText = !isNaN(groupAvg) ? groupAvg.toFixed(2) : "N/A";
             const totalCoeff = typeNotes.reduce((acc, n) => acc + (n.coefficient > 0 ? n.coefficient : 0), 0);
-            const hasVaryingCoeffs = typeNotes.some(
-                n => Math.abs(n.coefficient - typeNotes[0].coefficient) > 0.005
-            );
 
             return `
                 <div class="oge-note-group">
@@ -935,11 +932,8 @@ export class MaxDashboard {
                             <span class="oge-note-grade-val ${groupAvgColor}">${groupAvgText}${!isNaN(groupAvg) ? " / 20" : ""}</span>
                         </div>
                     </div>
-                    <div class="oge-note-group-footer">
-                        <div class="oge-note-group-items">
-                            ${typeNotes.map(n => this.renderNoteChip(n, hasVaryingCoeffs)).join("")}
-                        </div>
-                        <span class="oge-note-group-count">${typeNotes.length} notes</span>
+                    <div class="oge-note-group-items">
+                        ${typeNotes.map(n => this.renderNoteChip(n)).join("")}
                     </div>
                 </div>
             `;
@@ -952,8 +946,9 @@ export class MaxDashboard {
         return `${isDisabled ? "is-disabled" : ""} ${n.isCustom ? "is-custom" : ""} ${isEdited ? "is-edited" : ""}`.trim();
     }
 
-    private renderNoteActions(n: NoteItem, showCoeff: boolean): string {
+    private renderNoteActions(n: NoteItem, showCoeff: boolean, inlineChipCoeff: boolean = false): string {
         const color = !isNaN(n.grade) ? DOMElementBuilder.GetColor(n.grade) : "Black";
+        const heat = Math.min(1, Math.max(0, (n.coefficient - 1) / 9)).toFixed(2);
         return `
             <button class="oge-note-edit-btn" data-action="edit-note" data-note-id="${n.id}" data-ue-index="${n.ueIndex}" type="button" title="Modifier cette note (simulation)" aria-label="Modifier cette note">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -961,20 +956,21 @@ export class MaxDashboard {
                     <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/>
                 </svg>
             </button>
-            ${showCoeff ? `<span class="oge-note-coeff-badge">x${this.formatCoeff(n.coefficient)}</span>` : ""}
+            ${showCoeff && !inlineChipCoeff ? `<span class="oge-note-coeff-badge">x${this.formatCoeff(n.coefficient)}</span>` : ""}
             <span class="oge-note-grade-val ${color}">
                 ${!isNaN(n.grade) ? n.grade.toFixed(2) : "N/A"}
             </span>
+            ${inlineChipCoeff ? `<span class="oge-chip-coeff" style="--coeff-heat: ${heat};">x${this.formatCoeff(n.coefficient)}</span>` : ""}
             ${n.isCustom ? `
                 <button class="oge-note-remove-btn" data-action="remove-custom-note" data-note-id="${n.id}" type="button" title="Supprimer">✕</button>
             ` : ""}
         `;
     }
 
-    private renderNoteChip(n: NoteItem, showCoeff: boolean): string {
+    private renderNoteChip(n: NoteItem): string {
         return `
             <div class="oge-note-chip ${this.getNoteStateClasses(n)}" data-action="toggle-note" data-note-id="${n.id}" title="${(n.sectionName || "Note").replace(/"/g, "&quot;")}">
-                ${this.renderNoteActions(n, showCoeff)}
+                ${this.renderNoteActions(n, false, true)}
             </div>
         `;
     }

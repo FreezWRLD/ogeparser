@@ -1427,14 +1427,22 @@ body.oge-theme-light .oge-note-group {
 
 .oge-note-chip {
   display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  align-items: baseline;
+  gap: 5px;
   padding: 5px 10px;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 7px;
   cursor: pointer;
   transition: all 0.15s ease;
+}
+
+.oge-chip-coeff {
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.72;
+  color: color-mix(in srgb, #f43f5e calc(var(--coeff-heat, 0) * 100%), var(--oge-text-secondary));
 }
 
 .oge-note-row:hover,
