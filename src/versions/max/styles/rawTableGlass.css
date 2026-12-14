@@ -32,7 +32,17 @@ body.oge-show-raw-tables {
     0 16px 38px -8px rgb(15 23 42 / 0.2),
     0 36px 70px -24px rgb(14 116 144 / 0.34);
 
-  /* Fond maillé : le verre n'existe que s'il y a quelque chose à flouter derrière. */
+  background-color: #e9f1f7;
+  color: var(--glass-ink);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+}
+
+body.oge-show-raw-tables::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background-color: #e9f1f7;
   background-image:
     radial-gradient(34rem 26rem at 38% 22%, rgb(56 189 248 / 0.55), transparent 65%),
@@ -42,8 +52,6 @@ body.oge-show-raw-tables {
     radial-gradient(46rem 34rem at 96% 4%, rgb(52 211 153 / 0.42), transparent 60%),
     radial-gradient(50rem 36rem at 86% 104%, rgb(251 191 36 / 0.38), transparent 62%),
     radial-gradient(44rem 32rem at -4% 96%, rgb(45 212 191 / 0.34), transparent 60%);
-  color: var(--glass-ink);
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
 }
 
 /* Thème Sombre pour Origin (body.oge-show-raw-tables.oge-theme-dark) */
@@ -62,6 +70,10 @@ body.oge-show-raw-tables.oge-theme-dark {
     0 1px 0 rgb(255 255 255 / 0.12) inset,
     0 20px 44px -8px rgb(0 0 0 / 0.55);
 
+  background-color: #0b1120;
+}
+
+body.oge-show-raw-tables.oge-theme-dark::before {
   background-color: #0b1120;
   background-image:
     radial-gradient(36rem 28rem at 14% 12%, rgb(14 165 233 / 0.22), transparent 62%),
