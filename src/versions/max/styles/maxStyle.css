@@ -3180,6 +3180,141 @@ body.oge-absences-page.oge-theme-light #ficheEtudiantForm tr[data-oge-abs="unjus
   border-color: rgba(244, 63, 94, 0.28) !important;
 }
 
+/* ==========================================================================
+   Page Résultats (resultatEtu.xhtml) : Décision du Jury + Boutons PDF
+   ========================================================================== */
+body.oge-native-page #mainForm:has(font.buttonLink, #resultatDisponible, #resultatNonDisponible) {
+  max-width: 1060px;
+  margin: 0 auto;
+}
+
+body.oge-native-page #mainForm #resultatNonDisponible,
+body.oge-native-page #mainForm #resultatDisponible .blocRemarque {
+  display: block !important;
+  padding: 16px 18px !important;
+  border-radius: 16px !important;
+  font-size: 13.5px !important;
+  line-height: 1.5 !important;
+  margin-top: 10px !important;
+}
+
+body.oge-native-page.oge-theme-dark #mainForm #resultatNonDisponible,
+body.oge-native-page.oge-theme-dark #mainForm #resultatDisponible .blocRemarque {
+  background: #151924 !important;
+  color: #e2e8f0 !important;
+  border: 1px solid #2b3447 !important;
+}
+
+body.oge-native-page.oge-theme-light #mainForm #resultatNonDisponible,
+body.oge-native-page.oge-theme-light #mainForm #resultatDisponible .blocRemarque {
+  background: rgba(255, 255, 255, 0.9) !important;
+  color: #0f172a !important;
+  border: 1px solid rgba(15, 23, 42, 0.12) !important;
+}
+
+body.oge-native-page.oge-theme-dark #mainForm #resultatDisponible .blocRemarque > div {
+  background: #1e2433 !important;
+  color: #f8fafc !important;
+  border: 1px solid #334155 !important;
+  border-radius: 10px !important;
+  padding: 10px 14px !important;
+}
+
+body.oge-native-page.oge-theme-light #mainForm #resultatDisponible .blocRemarque > div {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+  border: 1px solid rgba(15, 23, 42, 0.12) !important;
+  border-radius: 10px !important;
+  padding: 10px 14px !important;
+}
+
+body.oge-native-page #mainForm:has(font.buttonLink) hr {
+  border: none !important;
+  border-top: 1px solid rgba(148, 163, 184, 0.22) !important;
+  margin: 18px 0 !important;
+}
+
+body.oge-native-page #mainForm div:has(> ul a font.buttonLink) {
+  display: block !important;
+  width: 100% !important;
+  padding: 0 !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.05em !important;
+}
+
+body.oge-native-page.oge-theme-dark #mainForm div:has(> ul a font.buttonLink) {
+  color: #94a3b8 !important;
+}
+
+body.oge-native-page.oge-theme-light #mainForm div:has(> ul a font.buttonLink) {
+  color: #475569 !important;
+}
+
+body.oge-native-page #mainForm div:has(> ul a font.buttonLink) > ul {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)) !important;
+  gap: 12px !important;
+  padding: 0 !important;
+  margin: 12px 0 0 !important;
+  list-style: none !important;
+}
+
+body.oge-native-page #mainForm div:has(> ul a font.buttonLink) > ul > li > a {
+  display: flex !important;
+  align-items: center !important;
+  gap: 14px !important;
+  min-height: 68px !important;
+  padding: 16px 20px !important;
+  border-radius: 16px !important;
+  text-decoration: none !important;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  box-sizing: border-box !important;
+  transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease !important;
+}
+
+body.oge-native-page.oge-theme-dark #mainForm div:has(> ul a font.buttonLink) > ul > li > a {
+  background: #151924 !important;
+  border: 1px solid #2b3447 !important;
+  color: #f8fafc !important;
+}
+
+body.oge-native-page.oge-theme-dark #mainForm div:has(> ul a font.buttonLink) > ul > li > a:hover {
+  background: #1e293b !important;
+  border-color: rgba(56, 189, 248, 0.55) !important;
+  transform: translateY(-2px);
+}
+
+body.oge-native-page.oge-theme-light #mainForm div:has(> ul a font.buttonLink) > ul > li > a {
+  background: rgba(255, 255, 255, 0.92) !important;
+  border: 1px solid rgba(15, 23, 42, 0.14) !important;
+  color: #0f172a !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06) !important;
+}
+
+body.oge-native-page.oge-theme-light #mainForm div:has(> ul a font.buttonLink) > ul > li > a:hover {
+  background: #ffffff !important;
+  border-color: rgba(2, 132, 199, 0.5) !important;
+  transform: translateY(-2px);
+}
+
+body.oge-native-page #mainForm div:has(> ul a font.buttonLink) > ul > li > a img {
+  width: 24px !important;
+  height: 24px !important;
+  margin-right: 0 !important;
+  flex-shrink: 0 !important;
+}
+
+body.oge-native-page #mainForm div:has(> ul a font.buttonLink) > ul > li > a font.buttonLink {
+  color: inherit !important;
+  font-size: 14px !important;
+  line-height: 1.35 !important;
+}
+
 .oge-abs-recap {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
