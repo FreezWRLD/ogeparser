@@ -2,7 +2,7 @@
 
 <div align="center">
   <!-- Logo IUT Dijon / style UBE (bordeaux) — source Wikimedia Commons : https://commons.wikimedia.org/wiki/File:Logo_Université_Bourgogne_Europe.svg -->
-  <img src="assets/IUT.png" alt="Logo IUT Dijon — UBE" width="120" />
+  <img src="assets/IUT.png" alt="Logo IUT Dijon — UBE" width="400" />
   <h1>OGE Parser</h1>
   <p>
     Extension Web et Userscript pour calculer et afficher les moyennes sur le bilan des notes
