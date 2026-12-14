@@ -880,13 +880,15 @@ export class MaxDashboard {
                     <div class="oge-res-header">
                         <div class="oge-res-title-wrap">
                             <span class="oge-res-name" title="${cleanTitle.replace(/"/g, "&quot;")}">${displayTitle}</span>
-                            ${resCoeff > 0 ? `<span class="oge-chip-coeff oge-res-chip-coeff" style="--coeff-heat: ${resHeat};">x${this.formatCoeff(resCoeff)}</span>` : ""}
                         </div>
                         <div class="oge-res-header-right">
                             ${resIdx >= 0 ? `
                                 <button type="button" class="oge-res-add-btn" data-action="start-add-note-res" data-ue="${ueIdx}" data-res="${resIdx}" data-pole="${pole}" data-res-name="${cleanTitle.replace(/"/g, "&quot;")}" title="Ajouter une note de simulation à cette ressource">+ Note</button>
                             ` : ""}
-                            <span class="oge-res-avg ${avgColor}">Moyenne : ${avgText}</span>
+                            <span class="oge-res-avg ${avgColor}">
+                                Moyenne : ${avgText}
+                                ${resCoeff > 0 ? `<span class="oge-chip-coeff oge-res-chip-coeff" style="--coeff-heat: ${resHeat};">x${this.formatCoeff(resCoeff)}</span>` : ""}
+                            </span>
                         </div>
                     </div>
                     <div class="oge-res-notes-list">
