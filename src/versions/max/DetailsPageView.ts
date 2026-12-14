@@ -1,7 +1,9 @@
 import {FixedCalculationStrategy} from "../../core/model/strategies/FixedCalculationStrategy";
 import {DOMElementBuilder} from "../../core/view/DOMElementBuilder";
+import {escapeHtml, inferCompetencyNumber, setHtmlContent} from "./DomUtils";
+import {OgeShell} from "./OgeShell";
+import {OgeTheme} from "./OgeTheme";
 
-type ThemeMode = "dark" | "light";
 type DetailsViewMode = "max" | "native";
 type RankTone = "Green" | "Yellow" | "Orange" | "Red" | "Neutral";
 
@@ -60,11 +62,9 @@ interface DetailPanelData {
 export class DetailsPageView {
     private static instance: DetailsPageView | null = null;
     private readonly ROOT_ID = "oge-details-root";
-    private readonly HEADER_SELECTOR_ID = "oge-header-view-selector";
     private readonly strategy = new FixedCalculationStrategy();
 
     private currentViewMode: DetailsViewMode = "max";
-    private currentThemeMode: ThemeMode = "dark";
     private selectedLinkId: string = "";
     private mobileShowDetail: boolean = false;
     private collapsedUEIndices: Set<number> = new Set<number>();
@@ -82,12 +82,12 @@ export class DetailsPageView {
             let debounceTimer: number | undefined;
             const observer = new MutationObserver((mutations) => {
                 const relevant = mutations.some((m) => {
-                    if (m.target instanceof HTMLElement && m.target.closest("#oge-details-root, #oge-header-view-selector")) {
+                    if (m.target instanceof HTMLElement && m.target.closest("#oge-details-root, #oge-shell-root")) {
                         return false;
                     }
                     return Array.from(m.addedNodes).some((n) =>
                         n instanceof HTMLElement
-                        && !n.closest("#oge-details-root, #oge-header-view-selector")
+                        && !n.closest("#oge-details-root, #oge-shell-root")
                     );
                 });
                 if (!relevant) return;
@@ -105,10 +105,6 @@ export class DetailsPageView {
             if (savedView === "max" || savedView === "native") {
                 this.currentViewMode = savedView;
             }
-            const savedTheme = localStorage.getItem("oge_selected_theme");
-            if (savedTheme === "dark" || savedTheme === "light") {
-                this.currentThemeMode = savedTheme;
-            }
         }
         this.init();
     }
@@ -118,6 +114,9 @@ export class DetailsPageView {
     }
 
     private init(): void {
+        OgeTheme.apply();
+        OgeShell.Ensure();
+
         const mountTarget = this.getOverlayMountTarget();
         if (!document.getElementById(this.ROOT_ID)) {
             const root = document.createElement("div");
@@ -125,49 +124,21 @@ export class DetailsPageView {
             mountTarget.appendChild(root);
         }
 
-        this.adjustTopPosition();
-        this.injectHeaderSelector();
-        this.applyThemeMode(this.currentThemeMode);
         this.applyViewMode(this.currentViewMode);
         this.refresh();
     }
 
-    private adjustTopPosition(): void {
-        const logo = document.querySelector('img[src*="logo"], img[src*="iut"], img[alt*="logo"], img[alt*="iut"]');
-        const headerEl = (logo?.closest('.layout-topbar, .ui-layout-north, header, nav')
-            ?? document.querySelector('.layout-topbar, .ui-layout-north')) as HTMLElement | null;
-        const headerHeight = headerEl ? Math.round(headerEl.getBoundingClientRect().height) : 64;
-        if (headerHeight > 0) {
-            document.documentElement.style.setProperty("--oge-header-height", `${headerHeight}px`);
-        }
-    }
-
     private setHtmlContent(target: HTMLElement, html: string): void {
-        const parsed = new DOMParser().parseFromString(html, "text/html");
-        target.replaceChildren(...Array.from(parsed.body.childNodes));
+        setHtmlContent(target, html);
     }
 
     private escapeHtml(text: string): string {
-        return text
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;");
+        return escapeHtml(text);
     }
 
-    private injectHeaderSelector(): void {
-        let selector = document.getElementById(this.HEADER_SELECTOR_ID);
-        if (!selector) {
-            selector = document.createElement("div");
-            selector.id = this.HEADER_SELECTOR_ID;
-            selector.className = "oge-header-controls";
-            this.getOverlayMountTarget().appendChild(selector);
-        }
-        this.updateHeaderSelectorDOM(selector);
-    }
-
-    private updateHeaderSelectorDOM(selector: HTMLElement): void {
-        this.setHtmlContent(selector, `
+    private updateHeaderControls(): void {
+        const shell = OgeShell.Ensure();
+        shell.setRightControls(`
             <div class="oge-header-view-selector">
                 <button id="oge-details-btn-max" class="oge-header-view-btn ${this.currentViewMode === "max" ? "is-active" : ""}" type="button">
                     <span>Max</span>
@@ -176,25 +147,12 @@ export class DetailsPageView {
                     <span>Natif</span>
                 </button>
             </div>
-            <div class="oge-header-view-selector">
-                <button id="oge-theme-btn-light" class="oge-header-view-btn ${this.currentThemeMode === "light" ? "is-active" : ""}" type="button">
-                    <span>Clair</span>
-                </button>
-                <button id="oge-theme-btn-dark" class="oge-header-view-btn ${this.currentThemeMode === "dark" ? "is-active" : ""}" type="button">
-                    <span>Sombre</span>
-                </button>
-            </div>
-        `);
-
-        const btnMax = selector.querySelector("#oge-details-btn-max") as HTMLElement | null;
-        const btnNative = selector.querySelector("#oge-details-btn-native") as HTMLElement | null;
-        const btnLight = selector.querySelector("#oge-theme-btn-light") as HTMLElement | null;
-        const btnDark = selector.querySelector("#oge-theme-btn-dark") as HTMLElement | null;
-
-        if (btnMax) btnMax.onclick = () => this.applyViewMode("max");
-        if (btnNative) btnNative.onclick = () => this.applyViewMode("native");
-        if (btnLight) btnLight.onclick = () => this.applyThemeMode("light");
-        if (btnDark) btnDark.onclick = () => this.applyThemeMode("dark");
+        `, (container) => {
+            const btnMax = container.querySelector("#oge-details-btn-max") as HTMLElement | null;
+            const btnNative = container.querySelector("#oge-details-btn-native") as HTMLElement | null;
+            if (btnMax) btnMax.onclick = () => this.applyViewMode("max");
+            if (btnNative) btnNative.onclick = () => this.applyViewMode("native");
+        });
     }
 
     private applyViewMode(mode: DetailsViewMode): void {
@@ -211,21 +169,7 @@ export class DetailsPageView {
         document.body.classList.toggle("oge-details-native", !isMax);
         document.body.style.overflow = isMax ? "hidden" : "";
 
-        const selector = document.getElementById(this.HEADER_SELECTOR_ID);
-        if (selector) this.updateHeaderSelectorDOM(selector);
-    }
-
-    private applyThemeMode(mode: ThemeMode): void {
-        this.currentThemeMode = mode;
-        if (typeof localStorage !== "undefined") {
-            localStorage.setItem("oge_selected_theme", mode);
-        }
-
-        document.body.classList.toggle("oge-theme-dark", mode === "dark");
-        document.body.classList.toggle("oge-theme-light", mode === "light");
-
-        const selector = document.getElementById(this.HEADER_SELECTOR_ID);
-        if (selector) this.updateHeaderSelectorDOM(selector);
+        this.updateHeaderControls();
     }
 
     private parseTree(activeSubjectTitle: string): DetailUENode[] {
@@ -469,8 +413,9 @@ export class DetailsPageView {
                         <aside class="oge-details-sidebar" aria-label="Matières du semestre">
                             ${ues.map((ue, ueIdx) => {
                                 const isCollapsed = this.collapsedUEIndices.has(ueIdx);
+                                const compNum = inferCompetencyNumber(ue.title, ueIdx);
                                 return `
-                                    <div class="oge-details-ue ${isCollapsed ? "is-collapsed" : ""}">
+                                    <div class="oge-details-ue ${isCollapsed ? "is-collapsed" : ""}" data-comp="${compNum}">
                                         <button type="button" class="oge-details-ue-toggle" data-action="toggle-detail-ue" data-ue-index="${ueIdx}">
                                             <span class="oge-details-ue-title" title="${this.escapeHtml(ue.title)}">${this.escapeHtml(ue.title)}</span>
                                             <span class="oge-details-ue-meta">
