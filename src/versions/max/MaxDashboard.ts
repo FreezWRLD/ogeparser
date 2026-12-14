@@ -55,6 +55,7 @@ export class MaxDashboard {
     private poleViewMode: "all" | "ressources" | "sae" = "all";
     private isAddModalOpen: boolean = false;
     private addFormResource: string = "";
+    private addFormUEIndex: number | null = null;
     private editingNote: {
         id: string;
         label: string;
@@ -1097,11 +1098,16 @@ export class MaxDashboard {
                             <label class="oge-add-label" for="oge-input-coeff">Coef</label>
                             <div class="oge-stepper">
                                 <button type="button" class="oge-stepper-btn" data-step-target="oge-input-coeff" data-step="-0.5">-</button>
-                                <input type="number" step="0.5" min="0.5" max="20" value="1" class="oge-add-input" id="oge-input-coeff" />
+                                <input type="number" step="0.5" min="0.5" max="40" value="1" class="oge-add-input" id="oge-input-coeff" />
                                 <button type="button" class="oge-stepper-btn" data-step-target="oge-input-coeff" data-step="0.5">+</button>
                             </div>
                         </div>
                     </div>
+
+                    <label class="oge-sim-checkbox-row" title="Si coché, la note simulée est aussi ajoutée dans les autres UE qui partagent cette matière.">
+                        <input type="checkbox" id="oge-input-replicate" checked />
+                        <span>Répliquer dans les autres UE contenant cette matière</span>
+                    </label>
 
                     <div class="oge-sim-actions">
                         <button class="oge-add-btn-cancel" data-action="cancel-add-note" type="button">Annuler</button>
@@ -1225,6 +1231,7 @@ export class MaxDashboard {
                 e.stopPropagation();
                 this.editingNote = null;
                 this.addFormResource = "";
+                this.addFormUEIndex = null;
                 this.isAddModalOpen = true;
                 this.render();
             };
@@ -1235,8 +1242,10 @@ export class MaxDashboard {
         addResBtns.forEach(btn => {
             (btn as HTMLElement).onclick = (e) => {
                 e.stopPropagation();
+                const ueVal = parseInt((btn as HTMLElement).dataset.ue ?? "-1", 10);
                 this.editingNote = null;
                 this.addFormResource = (btn as HTMLElement).dataset.resName ?? "";
+                this.addFormUEIndex = !isNaN(ueVal) && ueVal >= 0 ? ueVal : null;
                 this.isAddModalOpen = true;
                 this.render();
             };
@@ -1342,7 +1351,9 @@ export class MaxDashboard {
 
                 const rawGrade = gradeInput ? parseFloat(gradeInput.value) : 12;
                 const bareme = baremeInput ? parseFloat(baremeInput.value) : 20;
-                const coeff = coeffInput ? parseFloat(coeffInput.value) : 1;
+                const rawCoeff = coeffInput ? parseFloat(coeffInput.value) : 1;
+                const coeff = Math.min(40, Math.max(0.1, rawCoeff));
+                const replicate = (document.getElementById("oge-input-replicate") as HTMLInputElement | null)?.checked ?? true;
 
                 if (!isNaN(rawGrade) && !isNaN(bareme) && bareme > 0 && !isNaN(coeff) && coeff > 0) {
                     const clampedGrade = Math.min(20, Math.max(0, (rawGrade / bareme) * 20));
@@ -1351,6 +1362,10 @@ export class MaxDashboard {
                     let matchedCount = 0;
 
                     this.semester.UEList.forEach((ueItem, uIdx) => {
+                        if (!replicate) {
+                            if (this.addFormUEIndex !== null && uIdx !== this.addFormUEIndex) return;
+                            if (this.addFormUEIndex === null && matchedCount > 0) return;
+                        }
                         const saeCutoff = ueItem.SAEIndex;
                         ueItem.Ressources.forEach((rItem, rIdx) => {
                             const rName = this.getResourceDisplayName(uIdx, rIdx, "");

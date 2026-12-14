@@ -1,23 +1,71 @@
-# OGE Parser
+<a id="readme-top"></a>
 
-Extension Web et Userscript pour calculer, simuler et analyser tes moyennes sur **OGE (IUT de Dijon)** — avec thème sombre/clair unifié sur tout le portail, synchronisation automatique des semestres et vue détaillée par matière.
+<div align="center">
+  <!-- Logo IUT Dijon / style UBE (bordeaux) — source Wikimedia Commons : https://commons.wikimedia.org/wiki/File:Logo_Université_Bourgogne_Europe.svg -->
+  <img src="assets/IUT.png" alt="Logo IUT Dijon — UBE" width="400" />
+  <h1>OGE Parser</h1>
+  <p>
+    Extension Web et Userscript pour calculer et afficher les moyennes sur le bilan des notes
+    (<code>bilanEtu.xhtml</code>) et le détail des notes par matière (<code>detailsEtu.xhtml</code>)
+    sur OGE à l'IUT de Dijon.
+  </p>
 
-- [Firefox Add-ons (Max)](https://addons.mozilla.org/firefox/addon/oge-parser-max/)
-- [Dernières Releases GitHub](https://github.com/FreezWRLD/ogeparser/releases/latest)
-- [Signaler un bug](https://github.com/FreezWRLD/ogeparser/issues/new/choose)
+  <!-- Boutons principaux (liens externes) -->
+  <p>
+    <a href="#installation-universelle">
+      <img src="https://img.shields.io/badge/Installer_l'extension-2ea44f?style=for-the-badge&logo=javascript&logoColor=white" alt="Installer l'extension" />
+    </a>
+    <a href="https://addons.mozilla.org/firefox/addon/oge-parser-max/">
+      <img src="https://img.shields.io/badge/Firefox-FF7139?style=for-the-badge&logo=firefox-browser&logoColor=white" alt="Firefox" />
+    </a>
+    <a href="https://github.com/FreezWRLD/ogeparser/releases/latest">
+      <img src="https://img.shields.io/badge/Releases-181717?style=for-the-badge&logo=github&logoColor=white" alt="Releases" />
+    </a>
+    <a href="https://github.com/FreezWRLD/ogeparser/issues/new/choose">
+      <img src="https://img.shields.io/badge/Bug-d73a4a?style=for-the-badge&logo=github&logoColor=white" alt="Bug" />
+    </a>
+  </p>
+
+  <!-- Badges dynamiques -->
+  <p>
+    <a href="https://github.com/FreezWRLD/ogeparser/releases/latest">
+      <img src="https://img.shields.io/github/v/release/FreezWRLD/ogeparser?style=flat-square&label=Derni%C3%A8re%20version&color=0969da" alt="Dernière version" />
+    </a>
+    <a href="https://addons.mozilla.org/firefox/addon/oge-parser-max/">
+      <img src="https://img.shields.io/amo/users/oge-parser-max?style=flat-square&label=Utilisateurs%20Firefox&logo=firefox&color=FF7139" alt="Utilisateurs Firefox" />
+    </a>
+  </p>
+
+  <!-- Navigation interne (ancres) -->
+  <p>
+    <a href="#installation-universelle"><img src="https://img.shields.io/badge/Installer_l'extension-555?style=flat-square" alt="Installer l'extension" /></a>
+    <a href="#les-3-extensions"><img src="https://img.shields.io/badge/Les_3_extensions-555?style=flat-square" alt="Les 3 extensions" /></a>
+    <a href="#developpement"><img src="https://img.shields.io/badge/Architecture_%26_Build-555?style=flat-square" alt="Architecture et compilation" /></a>
+  </p>
+</div>
+
+---
+
+## Aperçus
+
+| Thème | Bilan |
+| :--- | :---: |
+| **Basic** | |
+| **Origin** | |
+| **Max** | |
 
 ---
 
 ## Sommaire
 
 - [Fonctionnalités](#fonctionnalités)
-- [Installer l'extension](#installer-lextension)
+- [Installer l'extension](#installation-universelle)
   - [Userscript (recommandé, toutes plateformes)](#userscript-recommandé-toutes-plateformes)
   - [PC : Chrome / Edge / Brave (Chromium)](#pc--chrome--edge--brave-chromium)
   - [PC & Android : Firefox / Zen / Waterfox](#pc--android--firefox--zen--waterfox)
   - [Apple : Safari (macOS, iOS, iPadOS)](#apple--safari-macos-ios-ipados)
-- [Les 3 versions disponibles](#les-3-versions-disponibles)
-- [Architecture du projet](#architecture-du-projet)
+- [Les 3 versions disponibles](#les-3-extensions)
+- [Architecture du projet](#developpement)
 - [Compilation et empaquetage](#compilation-et-empaquetage)
 
 ---
@@ -44,6 +92,7 @@ Extension Web et Userscript pour calculer, simuler et analyser tes moyennes sur 
 
 ---
 
+<a id="installation-universelle"></a>
 ## Installer l'extension
 
 ### Userscript (recommandé, toutes plateformes)
@@ -85,6 +134,7 @@ Fonctionne sur **Chrome, Edge, Brave, Firefox, Safari (macOS/iOS)** et **Android
 
 ---
 
+<a id="les-3-extensions"></a>
 ## Les 3 versions disponibles
 
 <details>
@@ -100,6 +150,7 @@ Fonctionne sur **Chrome, Edge, Brave, Firefox, Safari (macOS/iOS)** et **Android
 
 ---
 
+<a id="developpement"></a>
 ## Architecture du projet
 
 <details>
@@ -149,8 +200,8 @@ Variantes ciblées : `npm run dist:max`, `npm run dist:origin`, `npm run dist:ba
 
 Fichiers produits dans `dist/` :
 - **Userscripts** : `dist/oge-parser-max.user.js`, `dist/oge-parser-origin.user.js`, `dist/oge-parser-basic.user.js`
-- **Chrome Web Store / non-empaqueté** : `dist/oge-parser-max-chrome-v7.3.0.zip` (et `origin`, `basic`)
-- **Firefox Add-ons (AMO)** : `dist/oge-parser-max-firefox-v7.3.0.zip` (et `origin`, `basic`)
-- **Firefox auto-hébergé** : `dist/oge-parser-max-firefox-selfhosted-unsigned-v7.3.0.zip` + `dist/updates.json`
+- **Chrome Web Store / non-empaqueté** : `dist/oge-parser-max-chrome-v8.0.0.zip` (et `origin`, `basic`)
+- **Firefox Add-ons (AMO)** : `dist/oge-parser-max-firefox-v8.0.0.zip` (et `origin`, `basic`)
+- **Firefox auto-hébergé** : `dist/oge-parser-max-firefox-selfhosted-unsigned-v8.0.0.zip` + `dist/updates.json`
 
 </details>

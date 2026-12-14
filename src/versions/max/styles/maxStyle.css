@@ -1905,6 +1905,24 @@ body.oge-theme-light .oge-note-group {
   border-color: #38bdf8;
 }
 
+.oge-sim-checkbox-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--oge-text-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.oge-sim-checkbox-row input[type="checkbox"] {
+  accent-color: #38bdf8;
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+
 .oge-sim-actions {
   display: flex;
   justify-content: flex-end;

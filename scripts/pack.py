@@ -8,7 +8,7 @@ import zipfile
 VERSIONS = {
     "basic": "5.7.0",
     "origin": "5.8.0",
-    "max": "7.3.0"
+    "max": "8.0.0"
 }
 TARGETS = ["chrome", "firefox"]
 REPO_URL = "https://github.com/FreezWRLD/ogeparser"
