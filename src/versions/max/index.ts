@@ -9,6 +9,11 @@ import {SemesterStore} from "./SemesterStore";
 
 /** Point d'entrée unifié de la version Max sur toutes les pages OGE */
 (() => {
+    if (window === window.top) {
+        // Applique data-oge-theme sur <html> dès document_start pour éviter tout flash visuel
+        OgeTheme.apply();
+    }
+
     const boot = () => {
         if (window !== window.top) return;
         const win = window as unknown as {__ogeMaxBooted?: boolean};

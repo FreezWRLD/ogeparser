@@ -45,6 +45,18 @@
 /* ==========================================================================
    Barre de navigation & Menu unifiés (OgeShell) sur toutes les pages OGE
    ========================================================================== */
+html[data-oge-theme="dark"],
+html[data-oge-theme="dark"] body {
+  background-color: #0b0c10 !important;
+  color: #e2e8f0;
+}
+
+html[data-oge-theme="light"],
+html[data-oge-theme="light"] body {
+  background-color: #e9f1f7 !important;
+  color: #0f172a;
+}
+
 body.oge-shell-active .layout-topbar,
 body.oge-shell-active .layout-sidebar {
   display: none !important;
@@ -2905,16 +2917,109 @@ body.oge-shell-active.oge-theme-dark:not(.oge-show-raw-tables) .fc-unthemed th {
   border-color: #2b3447 !important;
 }
 
+body.oge-shell-active.oge-theme-dark:not(.oge-show-raw-tables) .fc,
 body.oge-shell-active.oge-theme-dark:not(.oge-show-raw-tables) .fc-view-container,
 body.oge-shell-active.oge-theme-dark:not(.oge-show-raw-tables) .fc-view,
 body.oge-shell-active.oge-theme-dark:not(.oge-show-raw-tables) .fc-widget-content,
+body.oge-shell-active.oge-theme-dark:not(.oge-show-raw-tables) .fc-divider,
 body.oge-shell-active.oge-theme-dark:not(.oge-show-raw-tables) .fc-slats td,
 body.oge-shell-active.oge-theme-dark:not(.oge-show-raw-tables) .fc-axis,
 body.oge-shell-active.oge-theme-dark:not(.oge-show-raw-tables) .fc-day,
 body.oge-shell-active.oge-theme-dark:not(.oge-show-raw-tables) .fc-bg table,
-body.oge-shell-active.oge-theme-dark:not(.oge-show-raw-tables) .fc-slats table {
+body.oge-shell-active.oge-theme-dark:not(.oge-show-raw-tables) .fc-slats table,
+body.oge-shell-active.oge-theme-dark:not(.oge-show-raw-tables) .ui-panelgrid,
+body.oge-shell-active.oge-theme-dark:not(.oge-show-raw-tables) .ui-panelgrid tr,
+body.oge-shell-active.oge-theme-dark:not(.oge-show-raw-tables) .ui-panelgrid td.ui-panelgrid-cell {
   background: #121620 !important;
   color: #cbd5e1 !important;
+  border-color: #2b3447 !important;
+}
+
+body.oge-shell-active.oge-theme-dark:not(.oge-show-raw-tables) .ui-fieldset {
+  background: #151924 !important;
+  border: 1px solid #2b3447 !important;
+  border-radius: 16px !important;
+}
+
+body.oge-shell-active.oge-theme-dark:not(.oge-show-raw-tables) .ui-fieldset .ui-fieldset-legend,
+body.oge-shell-active.oge-theme-dark:not(.oge-show-raw-tables) .ui-fieldset .ui-fieldset-legend.ui-state-default {
+  background: #1e2433 !important;
+  color: #f8fafc !important;
+  border: 1px solid #2b3447 !important;
+  border-radius: 10px !important;
+}
+
+body.oge-shell-active.oge-theme-dark:not(.oge-show-raw-tables) .ui-tabmenu .ui-tabmenu-nav {
+  background: #151924 !important;
+  border: 1px solid #2b3447 !important;
+  border-radius: 14px !important;
+  padding: 5px !important;
+  margin-bottom: 14px !important;
+}
+
+body.oge-shell-active.oge-theme-dark:not(.oge-show-raw-tables) .ui-tabmenu .ui-tabmenu-nav .ui-tabmenuitem,
+body.oge-shell-active.oge-theme-dark:not(.oge-show-raw-tables) .ui-tabmenu .ui-tabmenu-nav .ui-tabmenuitem.ui-state-default {
+  background: transparent !important;
+  border-color: transparent !important;
+  border-radius: 10px !important;
+}
+
+body.oge-shell-active.oge-theme-dark:not(.oge-show-raw-tables) .ui-tabmenu .ui-tabmenu-nav .ui-tabmenuitem a {
+  color: #cbd5e1 !important;
+}
+
+body.oge-shell-active.oge-theme-dark:not(.oge-show-raw-tables) .ui-tabmenu .ui-tabmenu-nav .ui-tabmenuitem.ui-state-active {
+  background: #1e293b !important;
+}
+
+body.oge-shell-active.oge-theme-dark:not(.oge-show-raw-tables) .ui-tabmenu .ui-tabmenu-nav .ui-tabmenuitem.ui-state-active a {
+  color: #38bdf8 !important;
+}
+
+body.oge-shell-active.oge-theme-light:not(.oge-show-raw-tables) .ui-tabmenu .ui-tabmenu-nav {
+  background: rgba(255, 255, 255, 0.88) !important;
+  border: 1px solid rgba(15, 23, 42, 0.12) !important;
+  border-radius: 14px !important;
+  padding: 5px !important;
+  margin-bottom: 14px !important;
+}
+
+body.oge-shell-active.oge-theme-light:not(.oge-show-raw-tables) .ui-tabmenu .ui-tabmenuitem {
+  background: transparent !important;
+  border-color: transparent !important;
+  border-radius: 10px !important;
+}
+
+body.oge-shell-active.oge-theme-light:not(.oge-show-raw-tables) .ui-tabmenu .ui-tabmenuitem a {
+  color: #334155 !important;
+}
+
+body.oge-shell-active.oge-theme-light:not(.oge-show-raw-tables) .ui-tabmenu .ui-tabmenuitem.ui-state-active {
+  background: #ffffff !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08) !important;
+}
+
+body.oge-shell-active.oge-theme-light:not(.oge-show-raw-tables) .ui-tabmenu .ui-tabmenuitem.ui-state-active a {
+  color: #0369a1 !important;
+}
+
+body.oge-shell-active.oge-theme-light:not(.oge-show-raw-tables) .ui-fieldset {
+  background: rgba(255, 255, 255, 0.88) !important;
+  border: 1px solid rgba(15, 23, 42, 0.12) !important;
+  border-radius: 16px !important;
+}
+
+body.oge-shell-active.oge-theme-light:not(.oge-show-raw-tables) .ui-fieldset-legend {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid rgba(15, 23, 42, 0.14) !important;
+  border-radius: 10px !important;
+}
+
+body.oge-shell-active.oge-theme-light:not(.oge-show-raw-tables) .fc,
+body.oge-shell-active.oge-theme-light:not(.oge-show-raw-tables) .fc-view-container {
+  background: rgba(255, 255, 255, 0.9) !important;
+  border-radius: 14px !important;
 }
 
 body.oge-shell-active.oge-theme-dark:not(.oge-show-raw-tables) .fc-toolbar h2 {

@@ -71,7 +71,7 @@ def pack_userscript(version):
         f"// @updateURL    {download_url}\n"
         f"// @downloadURL  {download_url}\n"
         "// @grant        none\n"
-        "// @run-at       document-end\n"
+        "// @run-at       document-start\n"
         "// ==/UserScript==\n"
     )
 
