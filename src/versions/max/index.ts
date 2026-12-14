@@ -2,6 +2,7 @@ import {Content} from "../../core/orchestrator/Content";
 import {FixedCalculationStrategy} from "../../core/model/strategies/FixedCalculationStrategy";
 import {MaxGradeDisplay} from "./MaxGradeDisplay";
 import {DetailsPageView} from "./DetailsPageView";
+import {AbsencesPageView} from "./AbsencesPageView";
 import {OgeTheme} from "./OgeTheme";
 import {OgeShell} from "./OgeShell";
 import {SemesterStore} from "./SemesterStore";
@@ -25,6 +26,11 @@ import {SemesterStore} from "./SemesterStore";
 
         if (window.location.pathname.includes("detailsEtu.xhtml") || document.getElementById("mainFormDetailNote")) {
             DetailsPageView.SetupWithAjaxObserver();
+            return;
+        }
+
+        if (window.location.pathname.includes("absencesEtu.xhtml") || document.getElementById("ficheEtudiantForm")) {
+            AbsencesPageView.SetupWithAjaxObserver();
             return;
         }
 

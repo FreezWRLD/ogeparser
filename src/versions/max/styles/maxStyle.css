@@ -2970,6 +2970,224 @@ body.oge-shell-active.oge-theme-light:not(.oge-show-raw-tables) #mainHomeForm #t
 }
 
 /* ==========================================================================
+   Page Assiduité (absencesEtu.xhtml) : Récapitulatif + Thèmes Sombre/Clair
+   ========================================================================== */
+body.oge-absences-page #ficheEtudiantForm .ui-tabmenu .ui-tabmenu-nav {
+  border-radius: 14px !important;
+  padding: 5px !important;
+  margin-bottom: 14px !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+body.oge-absences-page.oge-theme-dark #ficheEtudiantForm .ui-tabmenu .ui-tabmenu-nav {
+  background: #1e293b !important;
+  border-color: #334155 !important;
+}
+
+body.oge-absences-page.oge-theme-dark #ficheEtudiantForm .ui-tabmenu .ui-tabmenuitem {
+  background: transparent !important;
+  border-color: transparent !important;
+}
+
+body.oge-absences-page.oge-theme-dark #ficheEtudiantForm .ui-tabmenu .ui-tabmenuitem a {
+  color: #cbd5e1 !important;
+}
+
+body.oge-absences-page.oge-theme-dark #ficheEtudiantForm .ui-tabmenu .ui-tabmenuitem.ui-state-active {
+  background: #0f172a !important;
+}
+
+body.oge-absences-page.oge-theme-dark #ficheEtudiantForm .ui-tabmenu .ui-tabmenuitem.ui-state-active a {
+  color: #38bdf8 !important;
+}
+
+body.oge-absences-page.oge-theme-light #ficheEtudiantForm .ui-tabmenu .ui-tabmenu-nav {
+  background: rgba(255, 255, 255, 0.85) !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+}
+
+body.oge-absences-page #ficheEtudiantForm .ui-fieldset {
+  border-radius: 16px !important;
+  margin-bottom: 16px !important;
+  padding: 12px 14px 14px !important;
+}
+
+body.oge-absences-page #ficheEtudiantForm .ui-fieldset-legend {
+  border-radius: 10px !important;
+  padding: 5px 12px !important;
+  font-weight: 700 !important;
+  font-size: 13px !important;
+}
+
+body.oge-absences-page.oge-theme-dark #ficheEtudiantForm .ui-fieldset-legend {
+  background: #1e293b !important;
+  color: #f8fafc !important;
+  border: 1px solid #334155 !important;
+}
+
+body.oge-absences-page.oge-theme-light #ficheEtudiantForm .ui-fieldset-legend {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid rgba(15, 23, 42, 0.14) !important;
+}
+
+body.oge-absences-page.oge-theme-dark #ficheEtudiantForm table thead th,
+body.oge-absences-page.oge-theme-dark #ficheEtudiantForm table thead td {
+  background: #1e293b !important;
+  color: #cbd5e1 !important;
+  border-color: #334155 !important;
+}
+
+body.oge-absences-page.oge-theme-light #ficheEtudiantForm table thead th,
+body.oge-absences-page.oge-theme-light #ficheEtudiantForm table thead td {
+  background: #f1f5f9 !important;
+  color: #334155 !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+}
+
+body.oge-absences-page.oge-theme-dark #ficheEtudiantForm .ui-panelgrid,
+body.oge-absences-page.oge-theme-dark #ficheEtudiantForm .ui-panelgrid tbody,
+body.oge-absences-page.oge-theme-dark #ficheEtudiantForm .ui-panelgrid tr {
+  background: transparent !important;
+}
+
+body.oge-absences-page.oge-theme-dark #ficheEtudiantForm tr[data-oge-abs="justified"] > td {
+  background-color: #0f2922 !important;
+  color: #d1fae5 !important;
+  border-color: rgba(16, 185, 129, 0.28) !important;
+}
+
+body.oge-absences-page.oge-theme-dark #ficheEtudiantForm tr[data-oge-abs="unjustified"] > td {
+  background-color: #2b141a !important;
+  color: #fecdd3 !important;
+  border-color: rgba(244, 63, 94, 0.3) !important;
+}
+
+body.oge-absences-page.oge-theme-light #ficheEtudiantForm tr[data-oge-abs="justified"] > td {
+  background-color: #ecfdf5 !important;
+  color: #064e3b !important;
+  border-color: rgba(16, 185, 129, 0.28) !important;
+}
+
+body.oge-absences-page.oge-theme-light #ficheEtudiantForm tr[data-oge-abs="unjustified"] > td {
+  background-color: #fff1f2 !important;
+  color: #881337 !important;
+  border-color: rgba(244, 63, 94, 0.28) !important;
+}
+
+.oge-abs-recap {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin: 4px 0 18px;
+  align-items: stretch;
+}
+
+.oge-abs-card,
+.oge-abs-status-wrap {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.oge-abs-status-wrap {
+  justify-content: center;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+body.oge-theme-light .oge-abs-card,
+body.oge-theme-light .oge-abs-status-wrap {
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+.oge-abs-card-label {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--oge-text-secondary);
+}
+
+.oge-abs-card-main {
+  font-size: 24px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--oge-text-primary);
+}
+
+.oge-abs-card-main small {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--oge-text-secondary);
+}
+
+.oge-abs-card-sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--oge-text-secondary);
+}
+
+.oge-abs-card-sub .is-ok b {
+  color: var(--oge-color-valid);
+}
+
+.oge-abs-card-sub .is-bad b {
+  color: var(--oge-color-danger);
+}
+
+.oge-abs-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 14px;
+  border-radius: 9999px;
+  font-size: 12.5px;
+  font-weight: 800;
+  border: 1px solid;
+  cursor: help;
+}
+
+.oge-abs-status.is-neutral {
+  background: rgba(148, 163, 184, 0.16);
+  border-color: rgba(148, 163, 184, 0.36);
+  color: var(--oge-text-primary);
+}
+
+.oge-abs-status.is-valid {
+  background: var(--oge-color-valid-bg);
+  border-color: rgba(16, 185, 129, 0.5);
+  color: var(--oge-color-valid);
+  box-shadow: 0 0 16px rgba(16, 185, 129, 0.35);
+}
+
+.oge-abs-status.is-warning {
+  background: var(--oge-color-warning-bg);
+  border-color: rgba(245, 158, 11, 0.5);
+  color: var(--oge-color-warning);
+  box-shadow: 0 0 16px rgba(245, 158, 11, 0.35);
+}
+
+.oge-abs-status.is-danger {
+  background: var(--oge-color-danger-bg);
+  border-color: rgba(244, 63, 94, 0.55);
+  color: var(--oge-color-danger);
+  box-shadow: 0 0 18px rgba(244, 63, 94, 0.4);
+}
+
+.oge-abs-hint {
+  font-size: 11px;
+  color: var(--oge-text-tertiary);
+  cursor: help;
+}
+
+/* ==========================================================================
    Thème Sombre pour Basic (body.oge-show-basic-tables.oge-theme-dark)
    ========================================================================== */
 body.oge-show-basic-tables.oge-theme-dark,

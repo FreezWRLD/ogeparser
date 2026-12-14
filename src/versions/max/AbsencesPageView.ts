@@ -1,0 +1,200 @@
+import {escapeHtml, setHtmlContent} from "./DomUtils";
+import {SemesterStore} from "./SemesterStore";
+
+interface AbsSummary {
+    absTotalHours: number;
+    absJustifiedHours: number;
+    absUnjustifiedHours: number;
+    absTotalCount: number;
+    absJustifiedCount: number;
+    absUnjustifiedCount: number;
+    lateTotal: number;
+    lateJustified: number;
+    lateUnjustified: number;
+}
+
+function fmtHours(h: number): string {
+    const rounded = Math.round(h * 100) / 100;
+    const whole = Math.floor(rounded);
+    const mins = Math.round((rounded - whole) * 60);
+    if (mins === 0) return `${whole}h`;
+    if (mins === 60) return `${whole + 1}h`;
+    return `${whole}h${String(mins).padStart(2, "0")}`;
+}
+
+function parseRowDurationHours(tr: Element): number {
+    const text = tr.textContent?.replace(/\s+/g, " ") ?? "";
+    const match = text.match(/de\s+(\d{1,2}):(\d{2})\s+à\s+(\d{1,2}):(\d{2})/i);
+    if (!match) return 0;
+    const startMin = parseInt(match[1], 10) * 60 + parseInt(match[2], 10);
+    const endMin = parseInt(match[3], 10) * 60 + parseInt(match[4], 10);
+    return endMin > startMin ? (endMin - startMin) / 60 : 0;
+}
+
+function isRowJustified(tr: Element): boolean {
+    const firstCell = tr.querySelector("td");
+    const style = (firstCell?.getAttribute("style") || "").toUpperCase();
+    if (style.includes("EDFDF6")) return true;
+    if (style.includes("FFCFBA")) return false;
+    const lastText = tr.lastElementChild?.textContent?.trim() || "";
+    return Boolean(lastText && !/^aucun$/i.test(lastText));
+}
+
+function detectBonusForActiveTab(): string | null {
+    const activeTabTitle = document.querySelector("#ficheEtudiantForm .ui-tabmenuitem.ui-state-active a")?.textContent?.trim() || "";
+    const semMatch = activeTabTitle.match(/Semestre\s*(\d+)/i);
+    const semNum = semMatch ? parseInt(semMatch[1], 10) : null;
+    if (!semNum) return null;
+
+    const cached = Object.values(SemesterStore.Instance.CachedSemesters).find(s => s.semester === semNum);
+    if (!cached) return null;
+
+    for (const ue of cached.ues) {
+        if (/\b(bonus|b2e|suaps|engagement)\b/i.test(ue.name)) return "Bonus détecté";
+        for (const r of ue.resources) {
+            if (/\b(bonus|b2e|suaps|engagement)\b/i.test(r.name)) return r.name;
+        }
+    }
+    return null;
+}
+
+/**
+ * Enrichit la page Assiduité (absencesEtu.xhtml) avec un récapitulatif heures/retards,
+ * un statut Bonus/Malus (Article 15) et la coloration des lignes pour les thèmes sombre et clair.
+ */
+export class AbsencesPageView {
+    private static readonly RECAP_ID = "oge-abs-recap";
+
+    public static SetupWithAjaxObserver(): void {
+        document.body.classList.add("oge-native-page", "oge-absences-page");
+
+        const render = (): void => {
+            const panel = document.getElementById("ficheEtudiantForm:panel");
+            if (!panel) return;
+            this.annotateAndRender(panel);
+        };
+
+        render();
+        SemesterStore.Instance.onChange(() => render());
+
+        const form = document.getElementById("ficheEtudiantForm") ?? document.body;
+        if (form && typeof MutationObserver !== "undefined") {
+            let timer: number | undefined;
+            const obs = new MutationObserver((mutations) => {
+                const relevant = mutations.some(m =>
+                    !(m.target instanceof HTMLElement && m.target.closest(`#${this.RECAP_ID}, #oge-shell-root`))
+                );
+                if (!relevant) return;
+                window.clearTimeout(timer);
+                timer = window.setTimeout(() => render(), 60);
+            });
+            obs.observe(form, {childList: true, subtree: true});
+        }
+    }
+
+    private static annotateAndRender(panel: HTMLElement): void {
+        const summary: AbsSummary = {
+            absTotalHours: 0,
+            absJustifiedHours: 0,
+            absUnjustifiedHours: 0,
+            absTotalCount: 0,
+            absJustifiedCount: 0,
+            absUnjustifiedCount: 0,
+            lateTotal: 0,
+            lateJustified: 0,
+            lateUnjustified: 0
+        };
+
+        panel.querySelectorAll("fieldset").forEach((fs) => {
+            const legend = fs.querySelector("legend")?.textContent?.trim().toLowerCase() ?? "";
+            const isAbs = legend.includes("absence");
+            const isLate = legend.includes("retard");
+            if (!isAbs && !isLate) return;
+
+            fs.querySelectorAll("tbody tr").forEach((tr) => {
+                if (tr.classList.contains("ui-datatable-empty-message")) return;
+                const cells = tr.querySelectorAll("td");
+                if (cells.length < 2) return;
+
+                const justified = isRowJustified(tr);
+                tr.setAttribute("data-oge-abs", justified ? "justified" : "unjustified");
+                cells.forEach((td) => {
+                    td.style.removeProperty("background-color");
+                    td.style.removeProperty("color");
+                });
+
+                if (isAbs) {
+                    const hrs = parseRowDurationHours(tr);
+                    summary.absTotalCount++;
+                    summary.absTotalHours += hrs;
+                    if (justified) {
+                        summary.absJustifiedCount++;
+                        summary.absJustifiedHours += hrs;
+                    } else {
+                        summary.absUnjustifiedCount++;
+                        summary.absUnjustifiedHours += hrs;
+                    }
+                } else if (isLate) {
+                    summary.lateTotal++;
+                    if (justified) summary.lateJustified++;
+                    else summary.lateUnjustified++;
+                }
+            });
+        });
+
+        const bonusFound = detectBonusForActiveTab();
+        const unj = summary.absUnjustifiedHours;
+
+        let badgeClass = "is-neutral";
+        let badgeLabel = "Aucun malus · Aucun bonus";
+        if (unj > 20) {
+            badgeClass = "is-danger";
+            badgeLabel = "Malus -5% · Risque réorientation";
+        } else if (unj >= 20) {
+            badgeClass = "is-danger";
+            badgeLabel = "Malus -5% (bonus bloqué)";
+        } else if (unj >= 10) {
+            badgeClass = "is-warning";
+            badgeLabel = "Malus -2% (bonus bloqué)";
+        } else if (bonusFound) {
+            badgeClass = "is-valid";
+            badgeLabel = `Bonus actif (${bonusFound})`;
+        }
+
+        const regulationTooltip =
+            "Article 15 (par semestre) : < 10h injustifiées = aucun malus ; ≥ 10h = -2% ; ≥ 20h = -5% ; > 20h = risque de réorientation. Un malus bloque tout bonus (B2E jusqu'à +5% ou SUAPS, non cumulables).";
+
+        let recap = document.getElementById(this.RECAP_ID);
+        if (!recap) {
+            recap = document.createElement("div");
+            recap.id = this.RECAP_ID;
+            recap.className = "oge-abs-recap";
+            panel.prepend(recap);
+        }
+
+        setHtmlContent(recap, `
+            <div class="oge-abs-card">
+                <div class="oge-abs-card-label">Absences</div>
+                <div class="oge-abs-card-main">${fmtHours(summary.absTotalHours)} <small>(${summary.absTotalCount})</small></div>
+                <div class="oge-abs-card-sub">
+                    <span class="is-ok">Justifiées : <b>${fmtHours(summary.absJustifiedHours)}</b> (${summary.absJustifiedCount})</span>
+                    <span class="is-bad">Injustifiées : <b>${fmtHours(summary.absUnjustifiedHours)}</b> (${summary.absUnjustifiedCount})</span>
+                </div>
+            </div>
+            <div class="oge-abs-card">
+                <div class="oge-abs-card-label">Retards</div>
+                <div class="oge-abs-card-main">${summary.lateTotal}</div>
+                <div class="oge-abs-card-sub">
+                    <span class="is-ok">Justifiés : <b>${summary.lateJustified}</b></span>
+                    <span class="is-bad">Injustifiés : <b>${summary.lateUnjustified}</b></span>
+                </div>
+            </div>
+            <div class="oge-abs-status-wrap">
+                <div class="oge-abs-status ${badgeClass}" title="${escapeHtml(regulationTooltip)}">
+                    <span>${escapeHtml(badgeLabel)}</span>
+                </div>
+                <span class="oge-abs-hint" title="${escapeHtml(regulationTooltip)}">Règlement Art. 15 · B2E / SUAPS</span>
+            </div>
+        `);
+    }
+}
