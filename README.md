@@ -47,12 +47,14 @@
 ---
 
 ## Aperçus
+### Thème Basic
+<img width="900" alt="image" src="https://github.com/user-attachments/assets/741d87a4-3401-41f9-a301-f9df7b4f08e4" /> 
 
-| Thème | Bilan |
-| :--- | :---: |
-| **Basic** | |
-| **Origin** | |
-| **Max** | |
+### Thème Origin
+<img width="900" alt="image" src="https://github.com/user-attachments/assets/5fd5d7b3-dd42-4518-a5e0-0abefe1a70e3" /> 
+
+### Thème Max
+<img width="900" alt="image" src="https://github.com/user-attachments/assets/5c44f2e5-7415-478c-b352-fcc705e23fe9" /> 
 
 ---
 
@@ -110,7 +112,7 @@ Fonctionne sur **Chrome, Edge, Brave, Firefox, Safari (macOS/iOS)** et **Android
 
 > **Tutoriel vidéo (Violentmonkey)** :
 >
-> [![Tutoriel d'installation avec Violentmonkey](https://img.youtube.com/vi/eehpsFqQo4U/maxresdefault.jpg)](https://youtu.be/eehpsFqQo4U)
+> [![Tutoriel d'installation avec Violentmonkey](assets/gif.gif)](https://youtu.be/eehpsFqQo4U)
 
 ### PC : Chrome / Edge / Brave (Chromium)
 
