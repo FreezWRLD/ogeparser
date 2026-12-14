@@ -110,9 +110,9 @@ Fonctionne sur **Chrome, Edge, Brave, Firefox, Safari (macOS/iOS)** et **Android
    - Variantes allégées : [**Origin**](https://github.com/FreezWRLD/ogeparser/releases/latest/download/oge-parser-origin.user.js) · [**Basic**](https://github.com/FreezWRLD/ogeparser/releases/latest/download/oge-parser-basic.user.js)
 3. Confirme l'installation dans le gestionnaire puis connecte-toi à [OGE](https://iutdijon.u-bourgogne.fr/oge/).
 
-> **Tutoriel vidéo (Violentmonkey)** :
+> **Tutoriel d'installation (Violentmonkey)** :
 >
-> [![Tutoriel d'installation avec Violentmonkey](assets/gif.gif)](https://youtu.be/eehpsFqQo4U)
+> [![Tutoriel d'installation avec Violentmonkey](assets/violentmonkey_tuto.gif)](https://youtu.be/eehpsFqQo4U)
 
 ### PC : Chrome / Edge / Brave (Chromium)
 
