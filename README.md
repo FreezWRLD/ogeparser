@@ -202,8 +202,8 @@ Variantes ciblées : `npm run dist:max`, `npm run dist:origin`, `npm run dist:ba
 
 Fichiers produits dans `dist/` :
 - **Userscripts** : `dist/oge-parser-max.user.js`, `dist/oge-parser-origin.user.js`, `dist/oge-parser-basic.user.js`
-- **Chrome Web Store / non-empaqueté** : `dist/oge-parser-max-chrome-v8.0.0.zip` (et `origin`, `basic`)
-- **Firefox Add-ons (AMO)** : `dist/oge-parser-max-firefox-v8.0.0.zip` (et `origin`, `basic`)
-- **Firefox auto-hébergé** : `dist/oge-parser-max-firefox-selfhosted-unsigned-v8.0.0.zip` + `dist/updates.json`
+- **Chrome Web Store / non-empaqueté** : `dist/oge-parser-max-chrome-v9.0.0.zip` (et `origin`, `basic`)
+- **Firefox Add-ons (AMO)** : `dist/oge-parser-max-firefox-v9.0.0.zip` (et `origin`, `basic`)
+- **Firefox auto-hébergé** : `dist/oge-parser-max-firefox-selfhosted-unsigned-v9.0.0.zip` + `dist/updates.json`
 
 </details>

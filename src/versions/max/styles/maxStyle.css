@@ -2894,12 +2894,18 @@ body.oge-shell-active.oge-theme-dark:not(.oge-show-raw-tables) .ui-widget-conten
 body.oge-shell-active.oge-theme-dark:not(.oge-show-raw-tables) .ui-datatable table,
 body.oge-shell-active.oge-theme-dark:not(.oge-show-raw-tables) .ui-datatable .ui-datatable-data > tr,
 body.oge-shell-active.oge-theme-dark:not(.oge-show-raw-tables) .ui-tabs .ui-tabs-panels,
-body.oge-shell-active.oge-theme-dark:not(.oge-show-raw-tables) .card,
+body.oge-shell-active.oge-theme-dark:not(.oge-show-raw-tables) .card {
+  background: #151924 !important;
+  color: #f8fafc !important;
+  border-color: #2b3447 !important;
+}
+
 body.oge-shell-active.oge-theme-dark:not(.oge-show-raw-tables) #mainHomeForm #tableMenu > div > div,
 body.oge-shell-active.oge-theme-dark:not(.oge-show-raw-tables) #mainHomeForm #tableMenuMobile > div > div {
   background: #151924 !important;
   color: #f8fafc !important;
-  border-color: #2b3447 !important;
+  border: 1px solid #2b3447 !important;
+  border-radius: 14px !important;
 }
 
 body.oge-shell-active.oge-theme-dark:not(.oge-show-raw-tables) .ui-panel-titlebar,
