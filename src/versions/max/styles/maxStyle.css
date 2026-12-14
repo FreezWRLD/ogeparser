@@ -1442,7 +1442,13 @@ body.oge-theme-light .oge-note-group {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   opacity: 0.72;
+  flex-shrink: 0;
   color: color-mix(in srgb, #f43f5e calc(var(--coeff-heat, 0) * 100%), var(--oge-text-secondary));
+}
+
+.oge-res-chip-coeff {
+  font-size: 11px;
+  opacity: 0.85;
 }
 
 .oge-note-row:hover,

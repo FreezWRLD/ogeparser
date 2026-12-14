@@ -872,18 +872,21 @@ export class MaxDashboard {
             const avgColor = !isNaN(resAvg) ? DOMElementBuilder.GetColor(resAvg) : "Black";
             const avgText = !isNaN(resAvg) ? resAvg.toFixed(2) : "N/A";
 
+            const displayTitle = this.formatResourceTitle(cleanTitle);
+            const resHeat = Math.min(1, Math.max(0, Math.floor(resCoeff / 10) / 6)).toFixed(2);
+
             return `
                 <div class="oge-res-group is-${pole}">
                     <div class="oge-res-header">
                         <div class="oge-res-title-wrap">
-                            <span class="oge-res-name" title="${cleanTitle.replace(/"/g, "&quot;")}">${cleanTitle}</span>
-                            ${resCoeff > 0 ? `<span class="oge-res-coeff-badge">Coeff. ${this.formatCoeff(resCoeff)}</span>` : ""}
+                            <span class="oge-res-name" title="${cleanTitle.replace(/"/g, "&quot;")}">${displayTitle}</span>
+                            ${resCoeff > 0 ? `<span class="oge-chip-coeff oge-res-chip-coeff" style="--coeff-heat: ${resHeat};">x${this.formatCoeff(resCoeff)}</span>` : ""}
                         </div>
                         <div class="oge-res-header-right">
                             ${resIdx >= 0 ? `
                                 <button type="button" class="oge-res-add-btn" data-action="start-add-note-res" data-ue="${ueIdx}" data-res="${resIdx}" data-pole="${pole}" data-res-name="${cleanTitle.replace(/"/g, "&quot;")}" title="Ajouter une note de simulation à cette ressource">+ Note</button>
                             ` : ""}
-                            <span class="oge-res-avg ${avgColor}">Moyenne : ${avgText}${!isNaN(resAvg) ? " / 20" : ""}</span>
+                            <span class="oge-res-avg ${avgColor}">Moyenne : ${avgText}</span>
                         </div>
                     </div>
                     <div class="oge-res-notes-list">
@@ -892,6 +895,12 @@ export class MaxDashboard {
                 </div>
             `;
         }).join("");
+    }
+
+    private formatResourceTitle(title: string): string {
+        return title
+            .replace(/^R\s*(\d+)\.(\d+)\b/i, (_, s, n) => `${s}.${n.padStart(2, "0")}`)
+            .replace(/^SA[EÉ]\s*(\d+)\.(?:[A-Za-zÀ-ÿ]+\.)?0*(\d+)\b/i, (_, s, n) => `S${s}.${n}`);
     }
 
     private formatCoeff(value: number): string {
@@ -920,6 +929,7 @@ export class MaxDashboard {
             const groupAvgColor = !isNaN(groupAvg) ? DOMElementBuilder.GetColor(groupAvg) : "Black";
             const groupAvgText = !isNaN(groupAvg) ? groupAvg.toFixed(2) : "N/A";
             const totalCoeff = typeNotes.reduce((acc, n) => acc + (n.coefficient > 0 ? n.coefficient : 0), 0);
+            const groupHeat = Math.min(1, Math.max(0, (totalCoeff - 1) / 9)).toFixed(2);
 
             return `
                 <div class="oge-note-group">
@@ -928,8 +938,8 @@ export class MaxDashboard {
                             <span class="oge-note-title" title="${label.replace(/"/g, "&quot;")}">${label}</span>
                         </div>
                         <div class="oge-note-group-right">
-                            <span class="oge-note-coeff-badge">x${this.formatCoeff(totalCoeff)}</span>
-                            <span class="oge-note-grade-val ${groupAvgColor}">${groupAvgText}${!isNaN(groupAvg) ? " / 20" : ""}</span>
+                            <span class="oge-note-grade-val ${groupAvgColor}">${groupAvgText}</span>
+                            <span class="oge-chip-coeff" style="--coeff-heat: ${groupHeat};">x${this.formatCoeff(totalCoeff)}</span>
                         </div>
                     </div>
                     <div class="oge-note-group-items">
@@ -946,7 +956,7 @@ export class MaxDashboard {
         return `${isDisabled ? "is-disabled" : ""} ${n.isCustom ? "is-custom" : ""} ${isEdited ? "is-edited" : ""}`.trim();
     }
 
-    private renderNoteActions(n: NoteItem, showCoeff: boolean, inlineChipCoeff: boolean = false): string {
+    private renderNoteActions(n: NoteItem): string {
         const color = !isNaN(n.grade) ? DOMElementBuilder.GetColor(n.grade) : "Black";
         const heat = Math.min(1, Math.max(0, (n.coefficient - 1) / 9)).toFixed(2);
         return `
@@ -956,11 +966,10 @@ export class MaxDashboard {
                     <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/>
                 </svg>
             </button>
-            ${showCoeff && !inlineChipCoeff ? `<span class="oge-note-coeff-badge">x${this.formatCoeff(n.coefficient)}</span>` : ""}
             <span class="oge-note-grade-val ${color}">
                 ${!isNaN(n.grade) ? n.grade.toFixed(2) : "N/A"}
             </span>
-            ${inlineChipCoeff ? `<span class="oge-chip-coeff" style="--coeff-heat: ${heat};">x${this.formatCoeff(n.coefficient)}</span>` : ""}
+            <span class="oge-chip-coeff" style="--coeff-heat: ${heat};">x${this.formatCoeff(n.coefficient)}</span>
             ${n.isCustom ? `
                 <button class="oge-note-remove-btn" data-action="remove-custom-note" data-note-id="${n.id}" type="button" title="Supprimer">✕</button>
             ` : ""}
@@ -970,7 +979,7 @@ export class MaxDashboard {
     private renderNoteChip(n: NoteItem): string {
         return `
             <div class="oge-note-chip ${this.getNoteStateClasses(n)}" data-action="toggle-note" data-note-id="${n.id}" title="${(n.sectionName || "Note").replace(/"/g, "&quot;")}">
-                ${this.renderNoteActions(n, false, true)}
+                ${this.renderNoteActions(n)}
             </div>
         `;
     }
@@ -983,7 +992,7 @@ export class MaxDashboard {
                 </div>
 
                 <div class="oge-note-row-right">
-                    ${this.renderNoteActions(n, true)}
+                    ${this.renderNoteActions(n)}
                 </div>
             </div>
         `;
