@@ -2,8 +2,7 @@
 
 <div align="center">
   <!-- Logo IUT Dijon / style UBE (bordeaux) — source Wikimedia Commons : https://commons.wikimedia.org/wiki/File:Logo_Université_Bourgogne_Europe.svg -->
-  <!-- 💡 Recommandé : téléchargez le logo et remplacez le src par assets/OGE-Parser-Logo.png -->
-  <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/a/a8/Logo_Universit%C3%A9_Bourgogne_Europe.svg/512px-Logo_Universit%C3%A9_Bourgogne_Europe.svg.png" alt="Logo IUT Dijon — UBE" width="120" />
+  <img src="assets/IUT.png" alt="Logo IUT Dijon — UBE" width="120" />
   <h1>OGE Parser</h1>
   <p>
     Extension Web et Userscript pour calculer et afficher les moyennes sur le bilan des notes
@@ -49,18 +48,12 @@
 
 ## 🖼️ Aperçus
 
-> 📸 Placeholders : remplacez chaque cellule par une capture d'écran de la page / du thème correspondant.
-
-| Page / Thème | Capture |
-| :--- | :---: |
-| **Bilan** (`bilanEtu.xhtml`) | ![Aperçu du bilan](assets/screens/bilan.png) |
-| **Détail par matière** (`detailsEtu.xhtml`) | ![Aperçu du détail par matière](assets/screens/details.png) |
-| **Thème Basic** | ![Aperçu du thème Basic](assets/screens/basic.png) |
-| **Thème Origin** | ![Aperçu du thème Origin](assets/screens/origin.png) |
-| **Thème Max** | ![Aperçu du thème Max](assets/screens/max.png) |
-| **Thème Halo** | ![Aperçu du thème Halo](assets/screens/halo.png) |
-| *Libre (à compléter)* | *<!-- PLACEHOLDER -->* |
-| *Libre (à compléter)* | *<!-- PLACEHOLDER -->* |
+| Thème | Bilan | Matière |
+| :--- | :---: | :---: |
+| **Basic** | *<!-- PLACEHOLDER capture bilan Basic -->* | *<!-- PLACEHOLDER capture matière Basic -->* |
+| **Origin** | *<!-- PLACEHOLDER capture bilan Origin -->* | *<!-- PLACEHOLDER capture matière Origin -->* |
+| **Max** | *<!-- PLACEHOLDER capture bilan Max -->* | *<!-- PLACEHOLDER capture matière Max -->* |
+| **Halo** | *<!-- PLACEHOLDER capture bilan Halo -->* | *<!-- PLACEHOLDER capture matière Halo -->* |
 
 ---
 
