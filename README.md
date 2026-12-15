@@ -9,6 +9,9 @@
     (<code>bilanEtu.xhtml</code>) et le détail des notes par matière (<code>detailsEtu.xhtml</code>)
     sur OGE à l'IUT de Dijon.
   </p>
+  <p>
+    <strong>Projet non officiel réalisé par des étudiants de l'IUT de Dijon.</strong>
+  </p>
 
   <!-- Boutons principaux (liens externes) -->
   <p>
