@@ -5,7 +5,7 @@
  * Chrome Web Store ID: pcojaianimgngpbckoecalcimfppkpcg) — voir README.md (art. L122-6-1 CPI).
  */
 import {Content} from "../../core/orchestrator/Content";
-import {FixedCalculationStrategy} from "../../core/model/strategies/FixedCalculationStrategy";
+import {StrategieCalculPolesBUT} from "../../core/model/strategies/StrategieCalculPolesBUT";
 import {MaxGradeDisplay} from "./MaxGradeDisplay";
 import {DetailsPageView} from "./DetailsPageView";
 import {AbsencesPageView} from "./AbsencesPageView";
@@ -47,7 +47,7 @@ import {SemesterStore} from "./SemesterStore";
 
         if (window.location.pathname.includes("bilanEtu.xhtml") || document.getElementById("mainBilanForm")) {
             // Utilise directement Content et MaxGradeDisplay (héritant de MainPageGradeDisplay), issus d'Helix (helix7090)
-            const content = new Content(new FixedCalculationStrategy(), new MaxGradeDisplay());
+            const content = new Content(new StrategieCalculPolesBUT(), new MaxGradeDisplay());
             Content.SetupWithAjaxObserver(content);
             return;
         }

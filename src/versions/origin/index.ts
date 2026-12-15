@@ -6,7 +6,7 @@
  * cellules `td.R` (`.Green`/`.Orange`/`.Red`/`.Black`) — voir README.md (art. L122-6-1 CPI).
  */
 import {Content} from "../../core/orchestrator/Content";
-import {FixedCalculationStrategy} from "../../core/model/strategies/FixedCalculationStrategy";
+import {StrategieCalculPolesBUT} from "../../core/model/strategies/StrategieCalculPolesBUT";
 import {MainPageGradeDisplay} from "../../core/view/MainPageGradeDisplay";
 
 /** Point d'entrée de la version Origin (Glassmorphisme) */
@@ -29,7 +29,7 @@ import {MainPageGradeDisplay} from "../../core/view/MainPageGradeDisplay";
         });
     };
 
-    const content = new Content(new FixedCalculationStrategy(), new MainPageGradeDisplay());
+    const content = new Content(new StrategieCalculPolesBUT(), new MainPageGradeDisplay());
     Content.SetupWithAjaxObserver(content);
     formatOriginCoeffs();
 

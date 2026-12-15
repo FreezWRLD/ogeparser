@@ -2,8 +2,9 @@
  * Reconstruit par rétro-ingénierie depuis `src/Model/Types/Grades/Element.ts`
  * de l'extension originale OGE Parser v5.7 créée par Helix (`helix7090`,
  * Chrome Web Store ID: pcojaianimgngpbckoecalcimfppkpcg) — voir README.md (art. L122-6-1 CPI).
- * Extension ultérieure par Joachim (`FreezWRLD`) : garde `coefficientSum > 0`.
+ * Extension ultérieure par Joachim (`FreezWRLD`) : délégation vers `calculerMoyennePonderee` et retour `number | null`.
  */
+import {calculerMoyennePonderee} from "../math/MoyennePonderee";
 
 /** Classe abstraite représentant un élément dans le système de gestion des notes de OGE */
 export abstract class Element {
@@ -20,8 +21,8 @@ export abstract class Element {
         this.subElements = subElements;
     }
 
-    /** Moyenne de l'élément */
-    public get Average(): number {
+    /** Moyenne de l'élément, ou `null` si aucune note exploitable */
+    public get Average(): number | null {
         return this.GetAverage(this.subElements);
     }
 
@@ -36,31 +37,13 @@ export abstract class Element {
     }
 
     /**
-     * Calcule la moyenne des éléments donnés
+     * Calcule la moyenne des éléments donnés via la fonction mutualisée `calculerMoyennePonderee`.
      * @param elements Éléments à calculer
-     * @returns Moyenne non formatée des éléments, NaN si vide ou sans notes
+     * @returns Moyenne non formatée des éléments, ou `null` si vide ou sans notes
      */
-    protected GetAverage(elements: Element[]): number {
-        let actualAverage: number = NaN;
-
-        if (elements.length > 0) {
-            let averagesSum: number = 0;
-            let coefficientSum: number = 0;
-
-            elements.forEach(el => {
-                const avg: number = el.Average;
-                if (!isNaN(avg)) {
-                    const coef: number = el.Coefficient;
-                    averagesSum += avg * coef;
-                    coefficientSum += coef;
-                }
-            });
-
-            if (coefficientSum > 0) {
-                actualAverage = averagesSum / coefficientSum;
-            }
-        }
-
-        return actualAverage;
+    protected GetAverage(elements: readonly Element[]): number | null {
+        return calculerMoyennePonderee(
+            elements.map(el => ({moyenne: el.Average, coefficient: el.Coefficient}))
+        );
     }
 }

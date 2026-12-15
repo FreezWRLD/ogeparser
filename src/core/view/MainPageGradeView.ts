@@ -4,25 +4,36 @@
  * `src/View/GradeDisplay/MainPage/MainPageGradeView.ts` de l'extension originale OGE Parser v5.7
  * créée par Helix (`helix7090`, Chrome Web Store ID: pcojaianimgngpbckoecalcimfppkpcg)
  * — voir README.md (art. L122-6-1 CPI).
- * Étendue par Joachim (`FreezWRLD`) avec `UpdateGradeResultsOnPage`, `UpdateGradeResultOnPage` et `data-oge-cell`.
+ * Étendue par Joachim (`FreezWRLD`) avec `data-oge-cell` et l'injection de `IViewParser`.
  */
+import {IViewParser} from "../model/parsing/IViewParser";
 import {ViewParser} from "../model/parsing/ViewParser";
 import {Semestre} from "../model/elements/Semestre";
 import {UEDetails} from "../model/types/UEDetails";
 import {DOMElementBuilder} from "./DOMElementBuilder";
 
 /**
- * Gestion de l'affichage des résultats dans les tables de la page principale OGE
+ * Gestion de l'affichage des résultats dans les tables de la page principale OGE.
  */
 export class MainPageGradeView {
     private readonly CELL_INSERTION_INDEX = 1;
+    private readonly viewParser: IViewParser;
 
     /**
-     * Ajoute les résultats pour l'ensemble du semestre
+     * Initialise la vue avec un analyseur d'affichage injecté.
+     *
+     * @param viewParser Interface d'accès aux lignes DOM d'OGE.
      */
-    public static AddGradeResultsToPage(semester: Semestre): void {
-        const view = new MainPageGradeView();
-        const n: number = Math.min(semester.UEList.length, ViewParser.Instance.UECount);
+    public constructor(viewParser: IViewParser) {
+        this.viewParser = viewParser;
+    }
+
+    /**
+     * Ajoute les résultats pour l'ensemble du semestre dans le tableau OGE.
+     */
+    public static AddGradeResultsToPage(semester: Semestre, viewParser: IViewParser = new ViewParser()): void {
+        const view = new MainPageGradeView(viewParser);
+        const n: number = Math.min(semester.UEList.length, viewParser.UECount);
 
         for (let i = 0; i < n; i++) {
             view.AddGradeResultToPage(i, semester.UEList[i].Details);
@@ -30,24 +41,12 @@ export class MainPageGradeView {
     }
 
     /**
-     * Met à jour les résultats déjà affichés sur la page (pour le changement dynamique de mode)
-     */
-    public static UpdateGradeResultsOnPage(semester: Semestre): void {
-        const view = new MainPageGradeView();
-        const n: number = Math.min(semester.UEList.length, ViewParser.Instance.UECount);
-
-        for (let i = 0; i < n; i++) {
-            view.UpdateGradeResultOnPage(i, semester.UEList[i].Details);
-        }
-    }
-
-    /**
-     * Ajoute les cellules de résultats à une table d'UE
+     * Ajoute les cellules de résultats à une table d'UE.
      */
     public AddGradeResultToPage(tableIndex: number, detailedUEResult: UEDetails): void {
         const ix = tableIndex;
         const d = detailedUEResult;
-        const vp = ViewParser.Instance;
+        const vp = this.viewParser;
 
         this.AddSingleResults(ix, d.UEResult, vp.GetUEElement, "ue");
         this.AddSingleResults(ix, d.CCResult, vp.GetPoleCCElement, "pole-cc");
@@ -56,23 +55,13 @@ export class MainPageGradeView {
         this.AddMultipleResults(ix, d.AllSAEResults, vp.GetSAEGradeElements, "res-sae");
     }
 
-    /**
-     * Met à jour les cellules de résultats d'une table d'UE
-     */
-    public UpdateGradeResultOnPage(tableIndex: number, detailedUEResult: UEDetails): void {
-        const ix = tableIndex;
-        const d = detailedUEResult;
-        const vp = ViewParser.Instance;
-
-        this.UpdateSingleResult(ix, d.UEResult, vp.GetUEElement);
-        this.UpdateSingleResult(ix, d.CCResult, vp.GetPoleCCElement);
-        this.UpdateSingleResult(ix, d.SAEResult, vp.GetPoleSaeElement);
-        this.UpdateMultipleResults(ix, d.AllCCResults, vp.GetCCGradeElements);
-        this.UpdateMultipleResults(ix, d.AllSAEResults, vp.GetSAEGradeElements);
-    }
-
-    private AddMultipleResults(tableIndex: number, results: number[], func: (ue: number) => HTMLElement[], type: string): void {
-        const elements: HTMLTableRowElement[] = <HTMLTableRowElement[]>func(tableIndex);
+    private AddMultipleResults(
+        tableIndex: number,
+        results: (number | null)[],
+        func: (ue: number) => HTMLElement[],
+        type: string
+    ): void {
+        const elements: HTMLTableRowElement[] = func(tableIndex) as HTMLTableRowElement[];
         for (let i = 0; i < results.length; i++) {
             if (elements[i]) {
                 this.AddCell(elements[i], results[i], `${type}-${i}`);
@@ -80,45 +69,26 @@ export class MainPageGradeView {
         }
     }
 
-    private AddSingleResults(tableIndex: number, ueResult: number, func: (ue: number) => HTMLElement, type: string): void {
-        const ueEl: HTMLTableRowElement = <HTMLTableRowElement>func(tableIndex);
+    private AddSingleResults(
+        tableIndex: number,
+        ueResult: number | null,
+        func: (ue: number) => HTMLElement | null,
+        type: string
+    ): void {
+        const ueEl = func(tableIndex) as HTMLTableRowElement | null;
         if (ueEl) {
             this.AddCell(ueEl, ueResult, type);
         }
     }
 
-    private AddCell(element: HTMLTableRowElement, result: number, type: string): void {
+    private AddCell(element: HTMLTableRowElement, result: number | null, type: string): void {
         // Évite de réinsérer si une cellule OGE existe déjà dans cette ligne
         const existingCell = element.querySelector('td[data-oge-cell="true"]');
         if (existingCell) {
             DOMElementBuilder.UpdateResultCell(existingCell as HTMLTableCellElement, result);
-            return;
-        }
-
-        const cell = DOMElementBuilder.CreateResultCell(result, type);
-        element.insertCell(this.CELL_INSERTION_INDEX).replaceWith(cell);
-    }
-
-    private UpdateSingleResult(tableIndex: number, result: number, func: (ue: number) => HTMLElement): void {
-        const row = <HTMLTableRowElement>func(tableIndex);
-        if (row) {
-            const cell = row.querySelector('td[data-oge-cell="true"]') as HTMLTableCellElement | null;
-            if (cell) {
-                DOMElementBuilder.UpdateResultCell(cell, result);
-            }
-        }
-    }
-
-    private UpdateMultipleResults(tableIndex: number, results: number[], func: (ue: number) => HTMLElement[]): void {
-        const rows = <HTMLTableRowElement[]>func(tableIndex);
-        for (let i = 0; i < results.length; i++) {
-            const row = rows[i];
-            if (row) {
-                const cell = row.querySelector('td[data-oge-cell="true"]') as HTMLTableCellElement | null;
-                if (cell) {
-                    DOMElementBuilder.UpdateResultCell(cell, results[i]);
-                }
-            }
+        } else {
+            const cell = DOMElementBuilder.CreateResultCell(result, type);
+            element.insertCell(this.CELL_INSERTION_INDEX).replaceWith(cell);
         }
     }
 }

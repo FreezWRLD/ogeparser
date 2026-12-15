@@ -8,12 +8,21 @@ import {Note} from "./Note";
 
 /** Représente une Section d'évaluation (ex: TP, DS, Projet) */
 export class Section extends Element {
+    private readonly nom: string;
+
     /**
      * Constructeur par défaut d'une Section
      * @param coefficient Coefficient de la section
      * @param notes Liste des notes de la section
+     * @param nom Intitulé de la section dans OGE
      */
-    public constructor(coefficient: number, notes: Note[]) {
+    public constructor(coefficient: number, notes: Note[], nom: string = "") {
         super(coefficient, notes);
+        this.nom = nom;
+    }
+
+    /** Intitulé de la section */
+    public get Nom(): string {
+        return this.nom;
     }
 }
