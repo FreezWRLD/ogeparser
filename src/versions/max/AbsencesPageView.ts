@@ -40,13 +40,13 @@ function isRowJustified(tr: Element): boolean {
     return Boolean(lastText && !/^aucun$/i.test(lastText));
 }
 
-function detectBonusForActiveTab(): string | null {
+function detectBonusForActiveTab(store: SemesterStore): string | null {
     const activeTabTitle = document.querySelector("#ficheEtudiantForm .ui-tabmenuitem.ui-state-active a")?.textContent?.trim() || "";
     const semMatch = activeTabTitle.match(/Semestre\s*(\d+)/i);
     const semNum = semMatch ? parseInt(semMatch[1], 10) : null;
     if (!semNum) return null;
 
-    const cached = Object.values(SemesterStore.Instance.CachedSemesters).find(s => s.semester === semNum);
+    const cached = Object.values(store.CachedSemesters).find(s => s.semester === semNum);
     if (!cached) return null;
 
     for (const ue of cached.ues) {
@@ -64,8 +64,29 @@ function detectBonusForActiveTab(): string | null {
  */
 export class AbsencesPageView {
     private static readonly RECAP_ID = "oge-abs-recap";
+    private readonly store: SemesterStore;
 
-    public static SetupWithAjaxObserver(): void {
+    /**
+     * Monte l'enrichissement de la page Assiduité avec le `SemesterStore` injecté.
+     *
+     * @param store Gestionnaire multi-semestres partagé.
+     */
+    public static SetupWithAjaxObserver(store: SemesterStore): AbsencesPageView {
+        const view = new AbsencesPageView(store);
+        view.init();
+        return view;
+    }
+
+    /**
+     * Crée un contrôleur d'affichage des absences avec le store injecté (DIP).
+     *
+     * @param store Gestionnaire des semestres persistés.
+     */
+    public constructor(store: SemesterStore) {
+        this.store = store;
+    }
+
+    private init(): void {
         document.body.classList.add("oge-native-page", "oge-absences-page");
 
         const render = (): void => {
@@ -75,14 +96,14 @@ export class AbsencesPageView {
         };
 
         render();
-        SemesterStore.Instance.onChange(() => render());
+        this.store.onChange(() => render());
 
         const form = document.getElementById("ficheEtudiantForm") ?? document.body;
         if (form && typeof MutationObserver !== "undefined") {
             let timer: number | undefined;
             const obs = new MutationObserver((mutations) => {
                 const relevant = mutations.some(m =>
-                    !(m.target instanceof HTMLElement && m.target.closest(`#${this.RECAP_ID}, #oge-shell-root`))
+                    !(m.target instanceof HTMLElement && m.target.closest(`#${AbsencesPageView.RECAP_ID}, #oge-shell-root`))
                 );
                 if (!relevant) return;
                 window.clearTimeout(timer);
@@ -92,7 +113,7 @@ export class AbsencesPageView {
         }
     }
 
-    private static annotateAndRender(panel: HTMLElement): void {
+    private annotateAndRender(panel: HTMLElement): void {
         const summary: AbsSummary = {
             absTotalHours: 0,
             absJustifiedHours: 0,
@@ -142,7 +163,7 @@ export class AbsencesPageView {
             });
         });
 
-        const bonusFound = detectBonusForActiveTab();
+        const bonusFound = detectBonusForActiveTab(this.store);
         const unj = summary.absUnjustifiedHours;
 
         let badgeClass = "is-neutral";
@@ -164,10 +185,10 @@ export class AbsencesPageView {
         const regulationTooltip =
             "Article 15 (par semestre) : < 10h injustifiées = aucun malus ; ≥ 10h = -2% ; ≥ 20h = -5% ; > 20h = risque de réorientation. Un malus bloque tout bonus (B2E jusqu'à +5% ou SUAPS, non cumulables).";
 
-        let recap = document.getElementById(this.RECAP_ID);
+        let recap = document.getElementById(AbsencesPageView.RECAP_ID);
         if (!recap) {
             recap = document.createElement("div");
-            recap.id = this.RECAP_ID;
+            recap.id = AbsencesPageView.RECAP_ID;
             recap.className = "oge-abs-recap";
             panel.prepend(recap);
         }

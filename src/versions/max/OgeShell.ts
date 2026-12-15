@@ -2,6 +2,7 @@ import {cleanText, escapeHtml, setHtmlContent} from "./DomUtils";
 import {OgeTheme, ThemePreference} from "./OgeTheme";
 import {SemesterStore} from "./SemesterStore";
 import {renderJourneySection} from "./JourneyRenderer";
+import {CLES_STOCKAGE, IPreferencesStockage} from "./storage/PreferencesStockage";
 
 export interface ShellLink {
     label: string;
@@ -20,7 +21,6 @@ export interface ShellMetadata {
 
 type ShellIconName = "home" | "calendar" | "person" | "clock" | "grid" | "hex" | "seal" | "bug" | "help" | "power" | "close" | "refresh" | "chart";
 
-const SHELL_CACHE_KEY = "oge_shell_cache_v1";
 const EXTENSION_ISSUES_URL = "https://github.com/FreezWRLD/ogeparser/issues";
 
 const ICONS: Record<ShellIconName, string> = {
@@ -86,12 +86,26 @@ function inferPageTitle(links: ShellLink[]): string {
 }
 
 /**
+ * Extrait le nom de l'étudiant connecté depuis le DOM OGE ou depuis le cache du shell,
+ * sans nécessiter d'instancier `OgeShell`.
+ */
+export function extraireNomEtudiant(stockage?: IPreferencesStockage, doc: Document | undefined = typeof document !== "undefined" ? document : undefined): string {
+    const domStudent = cleanText(doc?.querySelector(".profile-name")?.textContent);
+    if (domStudent) {
+        return domStudent;
+    }
+    const cached = stockage?.lireJson<Partial<ShellMetadata>>(CLES_STOCKAGE.cacheShell);
+    return cached?.student || "etudiant";
+}
+
+/**
  * Barre de navigation supérieure et menu latéral/feuille unifiés sur toutes les pages d'OGE.
  * Remplace l'ancien menu OGE (#menuform / .layout-topbar) tout en conservant ses liens et actions.
  */
 export class OgeShell {
-    private static instance: OgeShell | null = null;
     private readonly ROOT_ID = "oge-shell-root";
+    private readonly store: SemesterStore;
+    private readonly stockage: IPreferencesStockage;
     private metadata: ShellMetadata;
     private isSheetOpen: boolean = false;
     private isStatsOpen: boolean = false;
@@ -100,29 +114,29 @@ export class OgeShell {
     private statsHtmlProvider: (() => string) | null = null;
     private statsBinder: ((container: HTMLElement) => void) | null = null;
 
-    private constructor() {
+    /**
+     * Crée et monte l'enveloppe unifiée OGE Max avec ses dépendances injectées.
+     *
+     * @param store Gestionnaire multi-semestres.
+     * @param stockage Abstraction de stockage local.
+     */
+    public constructor(store: SemesterStore, stockage: IPreferencesStockage) {
+        this.store = store;
+        this.stockage = stockage;
         this.metadata = this.collectMetadata();
         this.mount();
         OgeTheme.onChange(() => {
             this.renderNavRight();
             if (this.isSheetOpen) this.renderSheet();
         });
-        SemesterStore.Instance.onChange(() => {
+        this.store.onChange(() => {
             if (this.isStatsOpen) this.renderStatsOverlay();
         });
     }
 
-    public static Ensure(): OgeShell {
-        if (!this.instance) {
-            this.instance = new OgeShell();
-        } else {
-            this.instance.refreshMetadata();
-        }
-        return this.instance;
-    }
-
-    public static get StudentName(): string {
-        return this.Ensure().metadata.student || "etudiant";
+    /** Retourne le nom de l'étudiant détecté */
+    public get StudentName(): string {
+        return this.metadata.student || "etudiant";
     }
 
     public static get SyncIconSvg(): string {
@@ -156,13 +170,7 @@ export class OgeShell {
     }
 
     private collectMetadata(): ShellMetadata {
-        let cached: Partial<ShellMetadata> = {};
-        try {
-            const raw = localStorage.getItem(SHELL_CACHE_KEY);
-            if (raw) cached = JSON.parse(raw) || {};
-        } catch {
-            // ignore
-        }
+        const cached = this.stockage.lireJson<Partial<ShellMetadata>>(CLES_STOCKAGE.cacheShell) ?? {};
 
         const domStudent = cleanText(document.querySelector(".profile-name")?.textContent);
         const domPhoto = (document.querySelector(".profile-item img") as HTMLImageElement | null)?.src || null;
@@ -213,11 +221,7 @@ export class OgeShell {
             hasLogout: domLogout || Boolean(cached.hasLogout)
         };
 
-        try {
-            localStorage.setItem(SHELL_CACHE_KEY, JSON.stringify(meta));
-        } catch {
-            // ignore
-        }
+        this.stockage.ecrireJson(CLES_STOCKAGE.cacheShell, meta);
 
         return meta;
     }
@@ -330,7 +334,7 @@ export class OgeShell {
             return;
         }
 
-        const store = SemesterStore.Instance;
+        const store = this.store;
         const bodyHtml = this.statsHtmlProvider
             ? this.statsHtmlProvider()
             : renderJourneySection(

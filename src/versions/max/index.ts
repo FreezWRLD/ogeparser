@@ -1,17 +1,24 @@
 /**
- * Point d'entrée de la version Max.
+ * Point d'entrée et racine de composition (Composition Root) de la version Max.
  * Sur `bilanEtu.xhtml`, s'appuie directement sur `Content` et `MaxGradeDisplay` (héritant de
  * `MainPageGradeDisplay`), issus de la rétro-ingénierie d'OGE Parser v5.7 créé par Helix (`helix7090`,
  * Chrome Web Store ID: pcojaianimgngpbckoecalcimfppkpcg) — voir README.md (art. L122-6-1 CPI).
  */
-import {Content} from "../../core/orchestrator/Content";
+import {IUECalculationStrategy} from "../../core/model/strategies/IUECalculationStrategy";
 import {StrategieCalculPolesBUT} from "../../core/model/strategies/StrategieCalculPolesBUT";
-import {MaxGradeDisplay} from "./MaxGradeDisplay";
-import {DetailsPageView} from "./DetailsPageView";
+import {EvaluateurValidationBUT} from "../../core/model/validation/EvaluateurValidationBUT";
+import {Content} from "../../core/orchestrator/Content";
 import {AbsencesPageView} from "./AbsencesPageView";
+import {DetailsPageView} from "./DetailsPageView";
+import {MaxDashboard} from "./MaxDashboard";
+import {MaxGradeDisplay} from "./MaxGradeDisplay";
+import {OgeShell, extraireNomEtudiant} from "./OgeShell";
 import {OgeTheme} from "./OgeTheme";
-import {OgeShell} from "./OgeShell";
 import {SemesterStore} from "./SemesterStore";
+import {CalculateurParcours} from "./services/CalculateurParcours";
+import {ClientAjaxOge} from "./services/ClientAjaxOge";
+import {ParseurBilanHtml} from "./services/ParseurBilanHtml";
+import {PreferencesStockageLocal} from "./storage/PreferencesStockage";
 
 /** Point d'entrée unifié de la version Max sur toutes les pages OGE */
 (() => {
@@ -32,22 +39,40 @@ import {SemesterStore} from "./SemesterStore";
         );
         if (!hasOgeLayout) return;
 
-        OgeShell.Ensure();
-        void SemesterStore.Instance.syncSilently(false);
+        // Racine de composition unique (injection des dépendances sans singletons)
+        const preferences = new PreferencesStockageLocal();
+        const strategie: IUECalculationStrategy = new StrategieCalculPolesBUT();
+        const evaluateur = new EvaluateurValidationBUT();
+        const parseurBilan = new ParseurBilanHtml(strategie);
+        const clientAjax = new ClientAjaxOge();
+        const calculateurParcours = new CalculateurParcours(evaluateur);
+        const store = new SemesterStore(
+            parseurBilan,
+            clientAjax,
+            calculateurParcours,
+            preferences,
+            () => extraireNomEtudiant(preferences)
+        );
+        const shell = new OgeShell(store, preferences);
+
+        void store.syncSilently(false);
 
         if (window.location.pathname.includes("detailsEtu.xhtml") || document.getElementById("mainFormDetailNote")) {
-            DetailsPageView.SetupWithAjaxObserver();
+            DetailsPageView.SetupWithAjaxObserver(shell, preferences);
             return;
         }
 
         if (window.location.pathname.includes("absencesEtu.xhtml") || document.getElementById("ficheEtudiantForm")) {
-            AbsencesPageView.SetupWithAjaxObserver();
+            AbsencesPageView.SetupWithAjaxObserver(store);
             return;
         }
 
         if (window.location.pathname.includes("bilanEtu.xhtml") || document.getElementById("mainBilanForm")) {
             // Utilise directement Content et MaxGradeDisplay (héritant de MainPageGradeDisplay), issus d'Helix (helix7090)
-            const content = new Content(new StrategieCalculPolesBUT(), new MaxGradeDisplay());
+            const content = new Content(
+                strategie,
+                new MaxGradeDisplay({strategie, evaluateur, store, shell, preferences})
+            );
             Content.SetupWithAjaxObserver(content);
             return;
         }
@@ -57,9 +82,11 @@ import {SemesterStore} from "./SemesterStore";
         document.body.classList.add("oge-native-page");
     };
 
-    if (document.body) {
-        boot();
-    } else {
+    if (document.readyState === "loading") {
         document.addEventListener("DOMContentLoaded", boot, {once: true});
+    } else {
+        boot();
     }
 })();
+
+export {MaxDashboard};
