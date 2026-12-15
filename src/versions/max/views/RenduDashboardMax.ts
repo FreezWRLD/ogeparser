@@ -1,6 +1,8 @@
 /**
  * Générateur de vues HTML pour le tableau de bord Max (principe S).
  * Ne réalise aucune logique métier ni appel réseau et délègue les calculs à `SimulateurNotes`.
+ * Échappe systématiquement les données extraites d'OGE et les saisies utilisateur via
+ * `escapeHtml` afin de prévenir toute faille XSS.
  *
  * Réutilise `DOMElementBuilder.GetColor` (classification `Green`/`Orange`/`Red`/`Black`)
  * issu de la rétro-ingénierie d'OGE Parser v5.7 créé par Helix (`helix7090`,
@@ -10,17 +12,20 @@ import {UE} from "../../../core/model/elements/UE";
 import {ResultatECTS, ResultatValidationSemestre} from "../../../core/model/validation/EvaluateurValidationBUT";
 import {INFO_COMPETENCE_TERMINALE_BUT2, REGLES_BUT_PAR_DEFAUT} from "../../../core/model/validation/ReglesValidationBUT";
 import {DOMElementBuilder} from "../../../core/view/DOMElementBuilder";
-import {formatCoeff, inferCompetencyNumber, simplifyUEName} from "../DomUtils";
+import {escapeHtml, formatCoeff, inferCompetencyNumber, simplifyUEName} from "../DomUtils";
 import {EditingNoteState, NoteItem, SimulateurNotes, StatsGlobalesSimulees} from "../simulation/SimulateurNotes";
 
+/** Mode d'affichage disponible dans l'en-tête du tableau de bord */
 export type ViewMode = "max" | "raw" | "basic";
 
+/** Descripteur d'onglet de semestre prêt pour le rendu */
 export interface OngletSemestreRendu {
     index: number;
     label: string;
     isActive: boolean;
 }
 
+/** Données consolidées nécessaires au rendu du tableau de bord */
 export interface DonneesRenduDashboard {
     readonly simulateur: SimulateurNotes;
     readonly stats: StatsGlobalesSimulees;
@@ -77,11 +82,11 @@ export class RenduDashboardMax {
         const avg = stats.semesterAvg;
         const avgDisplay = avg !== null ? avg.toFixed(2) : "N/A";
         const avgColor = DOMElementBuilder.GetColor(avg);
-        const statusLabel = evalSem.libelle;
+        const statusLabel = escapeHtml(evalSem.libelle);
         const statusClass = evalSem.statut === "bloque"
             ? "is-blocked"
             : (evalSem.statut === "valide" ? "is-valid" : (evalSem.statut === "passe" ? "is-pass" : "is-invalid"));
-        const statusTooltip = evalSem.infobulle;
+        const statusTooltip = escapeHtml(evalSem.infobulle);
         const publishedNotesCount = simulateur.compterNotesPubliees();
 
         return `
@@ -105,7 +110,7 @@ export class RenduDashboardMax {
                                         Réinitialiser la simulation
                                     </button>
                                 ` : ""}
-                                <div class="oge-hero-status ${statusClass}" title="${statusTooltip.replace(/"/g, "&quot;")}">
+                                <div class="oge-hero-status ${statusClass}" title="${statusTooltip}">
                                     <span>${statusLabel}</span>
                                 </div>
                             </div>
@@ -124,8 +129,8 @@ export class RenduDashboardMax {
                                     const compNum = inferCompetencyNumber(ue.Name || "", idx);
                                     const uColor = evalSem.competencesBloquees.has(compNum) ? "Violet" : DOMElementBuilder.GetColor(uAvg);
                                     const shortName = simplifyUEName(ue.Name, idx);
-                                    const label = `${shortName} : ${uAvg !== null ? uAvg.toFixed(2) : "N/A"}`;
-                                    return `<button type="button" class="oge-ue-rect ${uColor}" data-action="jump-to-ue" data-ue-index="${idx}" title="${label.replace(/"/g, "&quot;")}" aria-label="${label.replace(/"/g, "&quot;")}"></button>`;
+                                    const label = escapeHtml(`${shortName} : ${uAvg !== null ? uAvg.toFixed(2) : "N/A"}`);
+                                    return `<button type="button" class="oge-ue-rect ${uColor}" data-action="jump-to-ue" data-ue-index="${idx}" title="${label}" aria-label="${label}"></button>`;
                                 }).join("")}
                             </div>
                         </div>
@@ -135,7 +140,7 @@ export class RenduDashboardMax {
                         <div class="oge-semester-tabs">
                             ${tabs.map(t => `
                                 <button type="button" class="oge-semester-tab ${t.isActive ? "is-active" : ""}" data-action="switch-semester" data-tab-index="${t.index}">
-                                    ${t.label}
+                                    ${escapeHtml(t.label)}
                                 </button>
                             `).join("")}
                         </div>
@@ -164,6 +169,7 @@ export class RenduDashboardMax {
                             const ueCardTitle = blockedReason
                                 ? `${fullUEName} — ${blockedReason}`
                                 : (isBlockingBut2 ? `${fullUEName} — ${INFO_COMPETENCE_TERMINALE_BUT2}` : fullUEName);
+                            const blockedTagTooltip = escapeHtml(blockedReason ?? INFO_COMPETENCE_TERMINALE_BUT2);
 
                             return `
                                 <div class="oge-ue-card ${isExpanded ? "is-expanded" : ""} ${isBlockedUE ? "is-blocked" : ""}" data-ue-index="${idx}" data-comp="${compNum}">
@@ -171,19 +177,19 @@ export class RenduDashboardMax {
                                         <div class="oge-ue-header-top">
                                             <div class="oge-ue-title-group">
                                                 <div class="oge-ue-name-row">
-                                                    <span class="oge-ue-name" title="${ueCardTitle.replace(/"/g, "&quot;")}">
-                                                        ${shortUEName}
+                                                    <span class="oge-ue-name" title="${escapeHtml(ueCardTitle)}">
+                                                        ${escapeHtml(shortUEName)}
                                                     </span>
-                                                    ${isBlockedUE ? `<span class="oge-ue-blocked-tag" title="${(blockedReason ?? INFO_COMPETENCE_TERMINALE_BUT2).replace(/"/g, "&quot;")}">Bloqué</span>` : ""}
+                                                    ${isBlockedUE ? `<span class="oge-ue-blocked-tag" title="${blockedTagTooltip}">Bloqué</span>` : ""}
                                                 </div>
                                                 <div class="oge-ue-frames">
-                                                    <span class="oge-ue-stat-box" title="Moyenne du pôle Ressources (coeff ${ue.Details.PoleCCCoeff ?? 60})">Ressources <b>${ccAvg !== null ? ccAvg.toFixed(2) : "N/A"}</b></span>
-                                                    <span class="oge-ue-stat-box" title="Moyenne du pôle SAÉ (coeff ${ue.Details.PoleSAECoeff ?? 40})">SAÉ <b>${saeAvg !== null ? saeAvg.toFixed(2) : "N/A"}</b></span>
+                                                    <span class="oge-ue-stat-box" title="Moyenne du pôle Ressources (coeff ${formatCoeff(ue.Details.PoleCCCoeff ?? 60)})">Ressources <b>${ccAvg !== null ? ccAvg.toFixed(2) : "N/A"}</b></span>
+                                                    <span class="oge-ue-stat-box" title="Moyenne du pôle SAÉ (coeff ${formatCoeff(ue.Details.PoleSAECoeff ?? 40)})">SAÉ <b>${saeAvg !== null ? saeAvg.toFixed(2) : "N/A"}</b></span>
                                                 </div>
                                             </div>
 
                                             <div class="oge-ue-score-group">
-                                                <span class="oge-ue-badge ${uColor}" title="${isBlockedUE ? (blockedReason ?? INFO_COMPETENCE_TERMINALE_BUT2).replace(/"/g, "&quot;") : "Moyenne de la compétence"}">
+                                                <span class="oge-ue-badge ${uColor}" title="${isBlockedUE ? blockedTagTooltip : "Moyenne de la compétence"}">
                                                     ${uAvg !== null ? uAvg.toFixed(2) : "N/A"}
                                                 </span>
                                             </div>
@@ -206,7 +212,7 @@ export class RenduDashboardMax {
                         Copier la synthèse
                     </button>
                     ${juryDate ? `
-                        <span class="oge-footer-note">Les vraies moyennes et classements ne seront visibles qu'à partir du <b>${juryDate}</b></span>
+                        <span class="oge-footer-note">Les vraies moyennes et classements ne seront visibles qu'à partir du <b>${escapeHtml(juryDate)}</b></span>
                     ` : ""}
                 </div>
             </div>
@@ -321,16 +327,17 @@ export class RenduDashboardMax {
             const avgText = resAvg !== null ? resAvg.toFixed(2) : "N/A";
             const displayTitle = this.formatResourceTitle(cleanTitle);
             const resHeat = Math.min(1, Math.max(0, Math.floor(resCoeff / 10) / 6)).toFixed(2);
+            const safeCleanTitle = escapeHtml(cleanTitle);
 
             return `
                 <div class="oge-res-group is-${pole}">
                     <div class="oge-res-header">
                         <div class="oge-res-title-wrap">
-                            <span class="oge-res-name" title="${cleanTitle.replace(/"/g, "&quot;")}">${displayTitle}</span>
+                            <span class="oge-res-name" title="${safeCleanTitle}">${escapeHtml(displayTitle)}</span>
                         </div>
                         <div class="oge-res-header-right">
                             ${resIdx >= 0 ? `
-                                <button type="button" class="oge-res-add-btn" data-action="start-add-note-res" data-ue="${ueIdx}" data-res="${resIdx}" data-pole="${pole}" data-res-name="${cleanTitle.replace(/"/g, "&quot;")}" title="Ajouter une note de simulation à cette ressource">+ Note</button>
+                                <button type="button" class="oge-res-add-btn" data-action="start-add-note-res" data-ue="${ueIdx}" data-res="${resIdx}" data-pole="${pole}" data-res-name="${safeCleanTitle}" title="Ajouter une note de simulation à cette ressource">+ Note</button>
                             ` : ""}
                             <span class="oge-res-avg ${avgColor}">
                                 Moyenne : ${avgText}
@@ -372,12 +379,13 @@ export class RenduDashboardMax {
             const groupAvgText = groupAvg !== null ? groupAvg.toFixed(2) : "N/A";
             const totalCoeff = typeNotes.reduce((acc, n) => acc + (n.coefficient > 0 ? n.coefficient : 0), 0);
             const groupHeat = Math.min(1, Math.max(0, (totalCoeff - 1) / 9)).toFixed(2);
+            const safeLabel = escapeHtml(label);
 
             return `
                 <div class="oge-note-group">
                     <div class="oge-note-group-header">
                         <div class="oge-note-group-left">
-                            <span class="oge-note-title" title="${label.replace(/"/g, "&quot;")}">${label}</span>
+                            <span class="oge-note-title" title="${safeLabel}">${safeLabel}</span>
                         </div>
                         <div class="oge-note-group-right">
                             <span class="oge-note-grade-val ${groupAvgColor}">${groupAvgText}</span>
@@ -401,8 +409,9 @@ export class RenduDashboardMax {
     private rendreActionsNote(n: NoteItem): string {
         const color = DOMElementBuilder.GetColor(n.grade);
         const heat = Math.min(1, Math.max(0, (n.coefficient - 1) / 9)).toFixed(2);
+        const safeNoteId = escapeHtml(n.id);
         return `
-            <button class="oge-note-edit-btn" data-action="edit-note" data-note-id="${n.id}" data-ue-index="${n.ueIndex}" type="button" title="Modifier cette note (simulation)" aria-label="Modifier cette note">
+            <button class="oge-note-edit-btn" data-action="edit-note" data-note-id="${safeNoteId}" data-ue-index="${n.ueIndex}" type="button" title="Modifier cette note (simulation)" aria-label="Modifier cette note">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M12 20h9"/>
                     <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/>
@@ -413,24 +422,28 @@ export class RenduDashboardMax {
             </span>
             <span class="oge-chip-coeff" style="--coeff-heat: ${heat};">x${formatCoeff(n.coefficient)}</span>
             ${n.isCustom ? `
-                <button class="oge-note-remove-btn" data-action="remove-custom-note" data-note-id="${n.id}" type="button" title="Supprimer">✕</button>
+                <button class="oge-note-remove-btn" data-action="remove-custom-note" data-note-id="${safeNoteId}" type="button" title="Supprimer">✕</button>
             ` : ""}
         `;
     }
 
     private rendrePuceNote(simulateur: SimulateurNotes, n: NoteItem): string {
+        const safeTitle = escapeHtml(n.sectionName || "Note");
+        const safeId = escapeHtml(n.id);
         return `
-            <div class="oge-note-chip ${this.getNoteStateClasses(simulateur, n)}" data-action="toggle-note" data-note-id="${n.id}" title="${(n.sectionName || "Note").replace(/"/g, "&quot;")}">
+            <div class="oge-note-chip ${this.getNoteStateClasses(simulateur, n)}" data-action="toggle-note" data-note-id="${safeId}" title="${safeTitle}">
                 ${this.rendreActionsNote(n)}
             </div>
         `;
     }
 
     private rendreLigneNote(simulateur: SimulateurNotes, n: NoteItem): string {
+        const safeTitle = escapeHtml(n.sectionName || "Note");
+        const safeId = escapeHtml(n.id);
         return `
-            <div class="oge-note-row ${this.getNoteStateClasses(simulateur, n)}" data-action="toggle-note" data-note-id="${n.id}" title="${(n.sectionName || "Note").replace(/"/g, "&quot;")}">
+            <div class="oge-note-row ${this.getNoteStateClasses(simulateur, n)}" data-action="toggle-note" data-note-id="${safeId}" title="${safeTitle}">
                 <div class="oge-note-row-left">
-                    <span class="oge-note-title">${n.sectionName || "Note"}</span>
+                    <span class="oge-note-title">${safeTitle}</span>
                 </div>
 
                 <div class="oge-note-row-right">
@@ -455,7 +468,7 @@ export class RenduDashboardMax {
                 <div class="oge-sim-modal-backdrop" id="oge-sim-modal-backdrop">
                     <div class="oge-sim-modal" role="dialog" aria-modal="true" aria-label="Modifier la note">
                         <div class="oge-sim-modal-title">Modifier la note</div>
-                        <div class="oge-sim-modal-subtitle">${editingNote.label}${origLabel}</div>
+                        <div class="oge-sim-modal-subtitle">${escapeHtml(editingNote.label)}${escapeHtml(origLabel)}</div>
 
                         <div class="oge-sim-metrics-row">
                             <div class="oge-sim-field">
@@ -495,12 +508,13 @@ export class RenduDashboardMax {
                     <div class="oge-sim-field">
                         <label class="oge-add-label" for="oge-sim-resource-input">Ressource</label>
                         <div class="oge-combobox" id="oge-combobox">
-                            <input type="text" id="oge-sim-resource-input" class="oge-combobox-input" value="${initialRes.replace(/"/g, "&quot;")}" placeholder="Choisir ou saisir une ressource..." autocomplete="off" />
+                            <input type="text" id="oge-sim-resource-input" class="oge-combobox-input" value="${escapeHtml(initialRes)}" placeholder="Choisir ou saisir une ressource..." autocomplete="off" />
                             <button type="button" class="oge-combobox-toggle" id="oge-combobox-toggle" aria-label="Afficher les ressources">▾</button>
                             <div class="oge-combobox-list" id="oge-combobox-list">
-                                ${resources.map(r => `
-                                    <button type="button" class="oge-combobox-option" data-res-option="${r.replace(/"/g, "&quot;")}">${r}</button>
-                                `).join("")}
+                                ${resources.map(r => {
+                                    const safeRes = escapeHtml(r);
+                                    return `<button type="button" class="oge-combobox-option" data-res-option="${safeRes}">${safeRes}</button>`;
+                                }).join("")}
                             </div>
                         </div>
                     </div>

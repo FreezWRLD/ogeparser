@@ -256,13 +256,18 @@ export class DetailsPageView {
     }
 
     private detectRankTone(span: HTMLElement | null): RankTone {
-        if (!span) return "Neutral";
-        const s = (span.getAttribute("style") ?? "").toLowerCase();
-        if (/00cc00|0,\s*204,\s*0/.test(s)) return "Green";
-        if (/cccc00|204,\s*204,\s*0/.test(s)) return "Yellow";
-        if (/ff7f00|255,\s*127,\s*0|ff8e4d/.test(s)) return "Orange";
-        if (/ee0000|238,\s*0,\s*0|ff0000|255,\s*0,\s*0/.test(s)) return "Red";
-        return "Neutral";
+        if (!span) {
+            return "Neutral";
+        }
+        const style = (span.getAttribute("style") ?? "").toLowerCase();
+        const couleurs: ReadonlyArray<readonly [RegExp, RankTone]> = [
+            [/00cc00|0,\s*204,\s*0/, "Green"],
+            [/cccc00|204,\s*204,\s*0/, "Yellow"],
+            [/ff7f00|255,\s*127,\s*0|ff8e4d/, "Orange"],
+            [/ee0000|238,\s*0,\s*0|ff0000|255,\s*0,\s*0/, "Red"]
+        ];
+        const trouve = couleurs.find(([motif]) => motif.test(style));
+        return trouve ? trouve[1] : "Neutral";
     }
 
     private parseDetailPanel(selectedLeafHasNew: boolean): DetailPanelData | null {

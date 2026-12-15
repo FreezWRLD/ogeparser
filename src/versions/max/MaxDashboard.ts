@@ -342,7 +342,7 @@ export class MaxDashboard {
         subs.forEach(sub => {
             const raw = sub.textContent ?? "";
             const num = parseFloat(raw.replace(/[()]/g, "").replace(",", ".").trim());
-            if (!isNaN(num) && num > 0) {
+            if (Number.isFinite(num) && num > 0) {
                 sub.setAttribute("data-oge-coeff", `x${formatCoeff(num)}`);
             }
         });
@@ -350,10 +350,8 @@ export class MaxDashboard {
 
     private ensureOriginFooter(): void {
         const formEl = document.getElementById("mainBilanForm");
-        if (!formEl) return;
-        let footer = document.getElementById("oge-origin-footer");
-        if (!footer) {
-            footer = document.createElement("div");
+        if (formEl && !document.getElementById("oge-origin-footer")) {
+            const footer = document.createElement("div");
             footer.id = "oge-origin-footer";
             footer.className = "oge-origin-credit-footer";
             footer.textContent = "OGE Parser — Projet original par Helix (helix7090) · Développé par Joachim (FreezWRLD)";
@@ -382,21 +380,22 @@ export class MaxDashboard {
             rect.onclick = (e) => {
                 e.stopPropagation();
                 const ueIdx = parseInt(rect.dataset.ueIndex ?? "-1", 10);
-                if (ueIdx < 0) return;
-                this.expandedUEIndex = ueIdx;
-                this.isAddModalOpen = false;
-                this.editingNote = null;
-                this.render();
-                const card = document.querySelector(`#oge-max-root .oge-ue-card[data-ue-index="${ueIdx}"]`);
-                card?.scrollIntoView({behavior: "smooth", block: "start"});
+                if (Number.isFinite(ueIdx) && ueIdx >= 0) {
+                    this.expandedUEIndex = ueIdx;
+                    this.isAddModalOpen = false;
+                    this.editingNote = null;
+                    this.render();
+                    const card = document.querySelector(`#oge-max-root .oge-ue-card[data-ue-index="${ueIdx}"]`);
+                    card?.scrollIntoView({behavior: "smooth", block: "start"});
+                }
             };
         });
 
         root.querySelectorAll<HTMLElement>('[data-action="toggle-note"]').forEach(row => {
             row.onclick = (e) => {
-                if ((e.target as HTMLElement).closest('[data-action="remove-custom-note"], [data-action="edit-note"]')) return;
+                const cliqueActionInterne = Boolean((e.target as HTMLElement).closest('[data-action="remove-custom-note"], [data-action="edit-note"]'));
                 const noteId = row.dataset.noteId;
-                if (noteId) {
+                if (!cliqueActionInterne && noteId) {
                     this.simulateur.basculerNote(noteId);
                     this.render();
                 }
@@ -409,22 +408,22 @@ export class MaxDashboard {
                 const noteId = btn.dataset.noteId ?? "";
                 const ueIdx = parseInt(btn.dataset.ueIndex ?? "-1", 10);
                 const ue = this.simulateur.Semestre.UEList[ueIdx];
-                if (!noteId || !ue) return;
-
-                const item = this.simulateur.extraireNotesPourUE(ueIdx, ue).find(n => n.id === noteId);
-                if (!item) return;
-
-                const cleanRes = this.simulateur.supprimerCoeffFinal(item.resourceName);
-                this.editingNote = {
-                    id: item.id,
-                    label: cleanRes ? `${cleanRes} · ${item.sectionName}` : item.sectionName,
-                    originalGrade: item.originalGrade ?? item.grade,
-                    currentGrade: item.grade,
-                    isCustom: Boolean(item.isCustom),
-                    sharedGroupId: item.sharedGroupId
-                };
-                this.isAddModalOpen = true;
-                this.render();
+                const item = noteId && ue
+                    ? this.simulateur.extraireNotesPourUE(ueIdx, ue).find(n => n.id === noteId)
+                    : undefined;
+                if (item) {
+                    const cleanRes = this.simulateur.supprimerCoeffFinal(item.resourceName);
+                    this.editingNote = {
+                        id: item.id,
+                        label: cleanRes ? `${cleanRes} · ${item.sectionName}` : item.sectionName,
+                        originalGrade: item.originalGrade ?? item.grade,
+                        currentGrade: item.grade,
+                        isCustom: Boolean(item.isCustom),
+                        sharedGroupId: item.sharedGroupId
+                    };
+                    this.isAddModalOpen = true;
+                    this.render();
+                }
             };
         });
 
@@ -445,7 +444,7 @@ export class MaxDashboard {
                 const ueVal = parseInt(btn.dataset.ue ?? "-1", 10);
                 this.editingNote = null;
                 this.addFormResource = btn.dataset.resName ?? "";
-                this.addFormUEIndex = !isNaN(ueVal) && ueVal >= 0 ? ueVal : null;
+                this.addFormUEIndex = Number.isFinite(ueVal) && ueVal >= 0 ? ueVal : null;
                 this.isAddModalOpen = true;
                 this.render();
             };
@@ -573,16 +572,16 @@ export class MaxDashboard {
                 const targetId = btn.dataset.stepTarget ?? "";
                 const delta = parseFloat(btn.dataset.step ?? "0");
                 const input = document.getElementById(targetId) as HTMLInputElement | null;
-                if (!input || isNaN(delta)) return;
-
-                const current = parseFloat(input.value) || 0;
-                const min = input.min !== "" ? parseFloat(input.min) : -Infinity;
-                const baremeEl = document.getElementById("oge-input-bareme") as HTMLInputElement | null;
-                const max = targetId === "oge-input-grade"
-                    ? (parseFloat(baremeEl?.value ?? "20") || 20)
-                    : (input.max !== "" ? parseFloat(input.max) : Infinity);
-                const next = Math.min(max, Math.max(min, Math.round((current + delta) * 100) / 100));
-                input.value = next.toString();
+                if (input && Number.isFinite(delta)) {
+                    const current = parseFloat(input.value) || 0;
+                    const min = input.min !== "" ? parseFloat(input.min) : -Infinity;
+                    const baremeEl = document.getElementById("oge-input-bareme") as HTMLInputElement | null;
+                    const max = targetId === "oge-input-grade"
+                        ? (parseFloat(baremeEl?.value ?? "20") || 20)
+                        : (input.max !== "" ? parseFloat(input.max) : Infinity);
+                    const next = Math.min(max, Math.max(min, Math.round((current + delta) * 100) / 100));
+                    input.value = next.toString();
+                }
             };
         });
 
@@ -616,7 +615,8 @@ export class MaxDashboard {
                 const ed = this.editingNote;
                 const gradeInput = document.getElementById("oge-input-grade") as HTMLInputElement | null;
                 const baremeInput = document.getElementById("oge-input-bareme") as HTMLInputElement | null;
-                const rawGrade = gradeInput ? parseFloat(gradeInput.value) : NaN;
+                const parsedGrade = gradeInput ? parseFloat(gradeInput.value) : null;
+                const rawGrade = parsedGrade !== null && Number.isFinite(parsedGrade) ? parsedGrade : null;
                 const bareme = baremeInput ? parseFloat(baremeInput.value) : 20;
 
                 if (ed) {
@@ -654,22 +654,28 @@ export class MaxDashboard {
     }
 
     private switchToSemesterTab(tabIdx: number): void {
-        if (isNaN(tabIdx) || tabIdx < 0) return;
-        const tabTitle = this.store.Tabs[tabIdx]?.title;
-        if (tabTitle) this.persistSelectedTabTitle(tabTitle);
-
-        if (this.currentViewMode === "max") {
-            const stored = this.store.getStoredByTabIndex(tabIdx);
-            if (stored) {
-                this.applyStoredSemester(tabIdx, stored);
-                return;
+        if (Number.isFinite(tabIdx) && tabIdx >= 0) {
+            const tabTitle = this.store.Tabs[tabIdx]?.title;
+            if (tabTitle) {
+                this.persistSelectedTabTitle(tabTitle);
             }
-        }
 
-        const tabLinks = document.querySelectorAll("#mainBilanForm .ui-tabmenuitem a");
-        const targetLink = tabLinks[tabIdx] as HTMLElement | undefined;
-        if (targetLink) {
-            targetLink.click();
+            let switchedFromCache = false;
+            if (this.currentViewMode === "max") {
+                const stored = this.store.getStoredByTabIndex(tabIdx);
+                if (stored) {
+                    this.applyStoredSemester(tabIdx, stored);
+                    switchedFromCache = true;
+                }
+            }
+
+            if (!switchedFromCache) {
+                const tabLinks = document.querySelectorAll("#mainBilanForm .ui-tabmenuitem a");
+                const targetLink = tabLinks[tabIdx] as HTMLElement | undefined;
+                if (targetLink) {
+                    targetLink.click();
+                }
+            }
         }
     }
 }
