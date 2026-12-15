@@ -7,11 +7,15 @@ import {calculerMoyennePonderee} from "../../core/model/math/MoyennePonderee";
 import {DOMElementBuilder} from "../../core/view/DOMElementBuilder";
 import {IUECalculationStrategy} from "../../core/model/strategies/IUECalculationStrategy";
 import {StrategieCalculPolesBUT} from "../../core/model/strategies/StrategieCalculPolesBUT";
+import {DonneesCompetenceSemestre, EvaluateurValidationBUT} from "../../core/model/validation/EvaluateurValidationBUT";
+import {INFO_COMPETENCE_TERMINALE_BUT2, REGLES_BUT_PAR_DEFAUT} from "../../core/model/validation/ReglesValidationBUT";
 import {formatCoeff, inferCompetencyNumber, setHtmlContent, simplifyUEName} from "./DomUtils";
 import {OgeTheme} from "./OgeTheme";
 import {OgeShell} from "./OgeShell";
-import {BLOCKING_COMPETENCIES, BLOCKING_TOOLTIP, SemesterStore, StoredSemester} from "./SemesterStore";
+import {SemesterStore, StoredSemester} from "./SemesterStore";
 import {renderJourneySection} from "./JourneyRenderer";
+
+const COMPETENCES_TERMINALES_BUT2 = REGLES_BUT_PAR_DEFAUT.competencesTerminalesParAnnee.get(2) ?? new Set<number>();
 
 export interface NoteItem {
     id: string;
@@ -46,6 +50,7 @@ export class MaxDashboard {
     private readonly SELECTED_SEM_KEY = "oge_selected_sem_key_v1";
     private semester: Semestre;
     private readonly strategy: IUECalculationStrategy;
+    private readonly evaluateur: EvaluateurValidationBUT = new EvaluateurValidationBUT();
     private readonly store: SemesterStore;
     private selectedTabIndex: number | null = null;
     private cachedResourceNames: string[][] | null = null;
@@ -477,51 +482,41 @@ export class MaxDashboard {
         const activeTabTitle = activeTab?.title ?? semesterTabs.find(t => t.isActive)?.label ?? "";
         const activeSemNum = activeTab?.semester ?? null;
 
-        const s3Stored = activeSemNum === 4
-            ? Object.values(this.store.CachedSemesters).find(s => s.semester === 3) ?? null
-            : null;
-        const blockedUEIndices = new Set<number>();
-        if (activeSemNum === 4) {
-            this.semester.UEList.forEach((ue, idx) => {
-                const compNum = inferCompetencyNumber(ue.Name || "", idx);
-                if (!BLOCKING_COMPETENCIES.has(compNum)) return;
-                const s4Val = stats.ueAverages[idx];
-                const s3Val = s3Stored?.ues.find(u => u.comp === compNum)?.value ?? null;
-                const annual = s3Val != null && s4Val !== null ? (s3Val + s4Val) / 2 : s4Val;
-                if (annual !== null && annual < 10) {
-                    blockedUEIndices.add(idx);
-                }
-            });
-        }
-        const hasBlockedUE = blockedUEIndices.size > 0;
-
-        const validCount = stats.ueAverages.filter((u): u is number => u !== null && u >= 10).length;
-        const totalUE = this.semester.UEList.length;
-
-        const allValidated = validCount === totalUE && !hasBlockedUE;
-        const isPassable = !hasBlockedUE && avg !== null && avg >= 10 && stats.ueAverages.every(u => u === null || u >= 8);
-
-        const statusLabel = hasBlockedUE
-            ? "Bloqué"
-            : (allValidated ? "Valide" : (isPassable ? "Passe" : "Invalide"));
-
-        const statusClass = hasBlockedUE
-            ? "is-blocked"
-            : (allValidated ? "is-valid" : (isPassable ? "is-pass" : "is-invalid"));
-
-        const statusTooltip = hasBlockedUE
-            ? BLOCKING_TOOLTIP
-            : (allValidated
-                ? "Toutes les UE du semestre sont ≥ 10/20."
-                : (isPassable
-                    ? "Moyenne générale ≥ 10/20 et aucune UE sous 8/20 (passage par compensation)."
-                    : "Moyenne générale < 10/20 ou au moins une UE sous 8/20."));
-
         const journey = this.store.computeJourney(activeTabTitle ? {
             key: activeTabTitle,
             ueAverages: stats.ueAverages,
             semesterAvg: avg
         } : undefined);
+
+        const historiqueBUT1 = (activeSemNum === 3 || activeSemNum === 4)
+            ? new Map(journey.years.find(y => y.year === 1)?.rows.map(r => [r.comp, r.rcue]) ?? [])
+            : undefined;
+        const autreSemNum = activeSemNum !== null && activeSemNum > 0
+            ? (activeSemNum % 2 === 0 ? activeSemNum - 1 : activeSemNum + 1)
+            : null;
+        const autreSem = autreSemNum !== null ? journey.slots[autreSemNum - 1]?.sem : null;
+        const competencesAutreSem = autreSem
+            ? new Map(autreSem.ues.map(u => [u.comp, u.value]))
+            : undefined;
+
+        const competencesSem: DonneesCompetenceSemestre[] = this.semester.UEList.map((ue, idx) => ({
+            competence: inferCompetencyNumber(ue.Name || "", idx),
+            moyenne: stats.ueAverages[idx]
+        }));
+
+        const evalSem = this.evaluateur.evaluerSemestreEnCours(
+            activeSemNum,
+            competencesSem,
+            competencesAutreSem,
+            historiqueBUT1
+        );
+        const ectsResult = this.evaluateur.calculerEctsValides(this.semester.UEList, stats.ueAverages);
+
+        const statusLabel = evalSem.libelle;
+        const statusClass = evalSem.statut === "bloque"
+            ? "is-blocked"
+            : (evalSem.statut === "valide" ? "is-valid" : (evalSem.statut === "passe" ? "is-pass" : "is-invalid"));
+        const statusTooltip = evalSem.infobulle;
 
         const publishedNotesCount = SemesterStore.CountSemesterNotes(this.semester) + this.customNotes.length;
         const hasMissingTabs = storeTabs.some(t => !this.store.hasFullDetails(this.store.CachedSemesters[t.title]));
@@ -576,13 +571,16 @@ export class MaxDashboard {
 
                         <div class="oge-hero-meta">
                             <div class="oge-hero-meta-stats">
-                                <span title="Crédits européens validés sur ce semestre (1 UE ≥ 10 = 5 ECTS)">ECTS : <b>${this.semester.ECTSValidated} / 30</b></span>
+                                ${ectsResult !== null
+                                    ? `<span title="Crédits ECTS acquis sur ce semestre">ECTS : <b>${ectsResult.acquis} / ${ectsResult.total}</b></span>`
+                                    : `<span title="Nombre de compétences validées (≥ 10/20) sur ce semestre">Compétences ≥ 10 : <b>${evalSem.nombreValidees} / ${evalSem.nombreTotal}</b></span>`}
                                 <span title="Nombre total d'évaluations publiées dans ce semestre">Notes publiées : <b>${publishedNotesCount}</b></span>
                             </div>
                             <div class="oge-ue-rect-list" aria-label="Statut des UEs">
                                 ${this.semester.UEList.map((ue, idx) => {
                                     const uAvg = stats.ueAverages[idx];
-                                    const uColor = blockedUEIndices.has(idx) ? "Violet" : DOMElementBuilder.GetColor(uAvg);
+                                    const compNum = inferCompetencyNumber(ue.Name || "", idx);
+                                    const uColor = evalSem.competencesBloquees.has(compNum) ? "Violet" : DOMElementBuilder.GetColor(uAvg);
                                     const shortName = this.simplifyUEName(ue.Name, idx);
                                     const label = `${shortName} : ${uAvg !== null ? uAvg.toFixed(2) : "N/A"}`;
                                     return `<button type="button" class="oge-ue-rect ${uColor}" data-action="jump-to-ue" data-ue-index="${idx}" title="${label.replace(/"/g, "&quot;")}" aria-label="${label.replace(/"/g, "&quot;")}"></button>`;
@@ -606,11 +604,13 @@ export class MaxDashboard {
                         ${this.semester.UEList.map((ue, idx) => {
                             const isExpanded = this.expandedUEIndex === idx;
                             const uAvg = stats.ueAverages[idx];
-                            const isBlockedUE = blockedUEIndices.has(idx);
+                            const fullUEName = ue.Name || `UE ${idx + 1}`;
+                            const compNum = inferCompetencyNumber(fullUEName, idx);
+                            const blockedReason = evalSem.competencesBloquees.get(compNum) ?? null;
+                            const isBlockedUE = blockedReason !== null;
                             const uColor = isBlockedUE ? "Violet" : DOMElementBuilder.GetColor(uAvg);
                             const ccAvg = stats.ccAverages[idx];
                             const saeAvg = stats.saeAverages[idx];
-                            const fullUEName = ue.Name || `UE ${idx + 1}`;
                             const shortUEName = this.simplifyUEName(ue.Name, idx);
                             const pct = uAvg !== null ? Math.min(100, Math.max(0, (uAvg / 20) * 100)) : 0;
                             const fillColor = isBlockedUE
@@ -619,9 +619,10 @@ export class MaxDashboard {
                                     ? "var(--oge-color-valid)"
                                     : (uAvg !== null && uAvg >= 8 ? "var(--oge-color-warning)" : "var(--oge-color-danger)"));
 
-                            const compNum = inferCompetencyNumber(fullUEName, idx);
-                            const isBlockingBut2 = (activeSemNum === 3 || activeSemNum === 4) && BLOCKING_COMPETENCIES.has(compNum);
-                            const ueCardTitle = isBlockingBut2 ? `${fullUEName} — ${BLOCKING_TOOLTIP}` : fullUEName;
+                            const isBlockingBut2 = (activeSemNum === 3 || activeSemNum === 4) && COMPETENCES_TERMINALES_BUT2.has(compNum);
+                            const ueCardTitle = blockedReason
+                                ? `${fullUEName} — ${blockedReason}`
+                                : (isBlockingBut2 ? `${fullUEName} — ${INFO_COMPETENCE_TERMINALE_BUT2}` : fullUEName);
 
                             return `
                                 <div class="oge-ue-card ${isExpanded ? "is-expanded" : ""} ${isBlockedUE ? "is-blocked" : ""}" data-ue-index="${idx}" data-comp="${compNum}">
@@ -632,7 +633,7 @@ export class MaxDashboard {
                                                     <span class="oge-ue-name" title="${ueCardTitle.replace(/"/g, "&quot;")}">
                                                         ${shortUEName}
                                                     </span>
-                                                    ${isBlockedUE ? `<span class="oge-ue-blocked-tag" title="${BLOCKING_TOOLTIP.replace(/"/g, "&quot;")}">Bloqué</span>` : ""}
+                                                    ${isBlockedUE ? `<span class="oge-ue-blocked-tag" title="${(blockedReason ?? INFO_COMPETENCE_TERMINALE_BUT2).replace(/"/g, "&quot;")}">Bloqué</span>` : ""}
                                                 </div>
                                                 <div class="oge-ue-frames">
                                                     <span class="oge-ue-stat-box" title="Moyenne du pôle Ressources (coeff ${ue.Details.PoleCCCoeff ?? 60})">Ressources <b>${ccAvg !== null ? ccAvg.toFixed(2) : "N/A"}</b></span>
@@ -641,7 +642,7 @@ export class MaxDashboard {
                                             </div>
 
                                             <div class="oge-ue-score-group">
-                                                <span class="oge-ue-badge ${uColor}" title="${isBlockedUE ? BLOCKING_TOOLTIP.replace(/"/g, "&quot;") : "Moyenne de la compétence"}">
+                                                <span class="oge-ue-badge ${uColor}" title="${isBlockedUE ? (blockedReason ?? INFO_COMPETENCE_TERMINALE_BUT2).replace(/"/g, "&quot;") : "Moyenne de la compétence"}">
                                                     ${uAvg !== null ? uAvg.toFixed(2) : "N/A"}
                                                 </span>
                                             </div>

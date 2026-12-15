@@ -10,9 +10,11 @@ import {Ressource} from "../../core/model/elements/Ressource";
 import {Section} from "../../core/model/elements/Section";
 import {Semestre} from "../../core/model/elements/Semestre";
 import {UE} from "../../core/model/elements/UE";
+import {calculerMoyennePonderee} from "../../core/model/math/MoyennePonderee";
 import {StringParser} from "../../core/model/parsing/StringParser";
 import {IUECalculationStrategy} from "../../core/model/strategies/IUECalculationStrategy";
 import {StrategieCalculPolesBUT} from "../../core/model/strategies/StrategieCalculPolesBUT";
+import {EvaluateurValidationBUT, StatutCompetenceAnnuelle} from "../../core/model/validation/EvaluateurValidationBUT";
 import {cleanText, inferCompetencyNumber, simplifyUEName} from "./DomUtils";
 import {OgeShell} from "./OgeShell";
 
@@ -93,9 +95,6 @@ export interface JourneyCompRow {
     values: (number | null)[];
 }
 
-export const BLOCKING_COMPETENCIES = new Set<number>([1, 2, 6]);
-export const BLOCKING_TOOLTIP = "Compétence bloquante en BUT2 (C1 Réaliser, C2 Optimiser, C6 Collaborer) : non poursuivie en 3e année, la moyenne de S3 et S4 doit être ≥ 10/20 pour passer.";
-
 export interface JourneyYearRow {
     comp: number;
     short: string;
@@ -104,8 +103,10 @@ export interface JourneyYearRow {
     rcue: number | null;
     target: number | null;
     floor: number | null;
+    statut: StatutCompetenceAnnuelle;
     status: "ok" | "warn" | "bad" | "none";
     blocked: boolean;
+    raisonBlocage: string | null;
 }
 
 export interface JourneyYear {
@@ -120,6 +121,8 @@ export interface JourneyYear {
         final: boolean;
         year: boolean;
         passage: boolean;
+        aBlocage: boolean;
+        resumeStatut: string;
     } | null;
 }
 
@@ -141,24 +144,6 @@ function parseNumber(s: string | null | undefined): number | null {
     return m ? parseFloat(m[0]) : null;
 }
 
-function weightedMean(items: {v: number | null; w: number}[]): number | null {
-    let sum = 0;
-    let weight = 0;
-    for (const it of items) {
-        if (it.v == null || isNaN(it.v) || it.w <= 0) continue;
-        sum += it.v * it.w;
-        weight += it.w;
-    }
-    return weight > 0 ? sum / weight : null;
-}
-
-function getStatus(v: number | null): "ok" | "warn" | "bad" | "none" {
-    if (v == null || isNaN(v)) return "none";
-    if (v >= 10) return "ok";
-    if (v >= 8) return "warn";
-    return "bad";
-}
-
 export class SemesterStore {
     private static instance: SemesterStore | null = null;
     private cache: Record<string, StoredSemester> = {};
@@ -167,6 +152,7 @@ export class SemesterStore {
     private syncing: boolean = false;
     private listeners: Set<() => void> = new Set();
     private readonly strategy: IUECalculationStrategy = new StrategieCalculPolesBUT();
+    private readonly evaluateur: EvaluateurValidationBUT = new EvaluateurValidationBUT();
 
     private constructor() {
         this.loadFromStorage();
@@ -402,8 +388,8 @@ export class SemesterStore {
         });
 
         const withVal = ues.filter(u => u.value != null);
-        const avg = weightedMean(withVal.map(u => ({v: u.value, w: u.coef})));
-        const promoAvg = weightedMean(ues.filter(u => u.promo != null).map(u => ({v: u.promo, w: u.coef})));
+        const avg = calculerMoyennePonderee(withVal.map(u => ({moyenne: u.value, coefficient: u.coef})));
+        const promoAvg = calculerMoyennePonderee(ues.filter(u => u.promo != null).map(u => ({moyenne: u.promo, coefficient: u.coef})));
 
         const key = activeTab?.title || `semestre-${ues[0]?.sem || "current"}`;
         return {
@@ -713,6 +699,7 @@ export class SemesterStore {
             });
         });
 
+        let historiqueBUT1: ReadonlyMap<number, number | null> | undefined;
         const years: JourneyYear[] = [];
         for (let y = 1; y <= 3; y++) {
             const odd = slots[2 * y - 2];
@@ -724,43 +711,66 @@ export class SemesterStore {
 
             const compSet = new Set<number>();
             [odd, even].forEach(sl => sl.sem?.ues.forEach(u => compSet.add(u.comp)));
+            const compList = Array.from(compSet).sort((a, b) => a - b);
 
-            const rows: JourneyYearRow[] = Array.from(compSet).sort((a, b) => a - b).map(comp => {
+            const donneesAnnuees = compList.map(comp => {
                 const ua = odd.sem?.ues.find(u => u.comp === comp);
                 const ub = even.sem?.ues.find(u => u.comp === comp);
-                const a = ua?.value ?? null;
-                const b = ub?.value ?? null;
-                const rcue = a != null && b != null ? (a + b) / 2 : null;
-                const target = a != null && b == null ? Math.max(0, 20 - a) : null;
-                const floor = a != null && b == null ? Math.max(0, 16 - a) : null;
-                const blocked = y === 2 && BLOCKING_COMPETENCIES.has(comp) && rcue != null && rcue < 10;
                 return {
                     comp,
                     short: (ua || ub)?.short || `C${comp}`,
-                    a,
-                    b,
-                    rcue,
-                    target,
-                    floor,
-                    status: getStatus(rcue),
-                    blocked
+                    moyenneSemestreImpair: ua?.value ?? null,
+                    moyenneSemestrePair: ub?.value ?? null
                 };
             });
 
-            let verdict: JourneyYear["verdict"] = null;
-            if (rows.length > 0 && rows.every(r => r.rcue != null)) {
-                const ok = rows.filter(r => (r.rcue ?? 0) >= 10).length;
-                const allAbove8 = rows.every(r => (r.rcue ?? 0) >= 8);
-                const hasBlocked = y === 2 && rows.some(r => r.blocked);
-                verdict = {
-                    ok,
-                    total: rows.length,
-                    allAbove8,
-                    final: odd.state === "final" && even.state === "final",
-                    year: ok === rows.length,
-                    passage: y < 3 ? (ok > rows.length / 2 && allAbove8 && !hasBlocked) : ok === rows.length
-                };
+            const bilan = this.evaluateur.evaluerBilanAnnuel(
+                y,
+                donneesAnnuees.map(d => ({
+                    competence: d.comp,
+                    moyenneSemestreImpair: d.moyenneSemestreImpair,
+                    moyenneSemestrePair: d.moyenneSemestrePair
+                })),
+                y === 2 ? historiqueBUT1 : undefined
+            );
+
+            if (y === 1) {
+                historiqueBUT1 = new Map(bilan.lignes.map(l => [l.competence, l.moyenneRCUE]));
             }
+
+            const rows: JourneyYearRow[] = bilan.lignes.map((ligne, idx) => {
+                let status: "ok" | "warn" | "bad" | "none" = "none";
+                if (ligne.statut === "validee") status = "ok";
+                else if (ligne.statut === "compensable") status = "warn";
+                else if (ligne.statut !== "en_attente") status = "bad";
+
+                return {
+                    comp: ligne.competence,
+                    short: donneesAnnuees[idx].short,
+                    a: ligne.moyenneSemestreImpair,
+                    b: ligne.moyenneSemestrePair,
+                    rcue: ligne.moyenneRCUE,
+                    target: ligne.objectifValidation,
+                    floor: ligne.plancherEliminatoire,
+                    statut: ligne.statut,
+                    status,
+                    blocked: ligne.bloquee,
+                    raisonBlocage: ligne.raisonBlocage
+                };
+            });
+
+            const verdict: JourneyYear["verdict"] = bilan.complet
+                ? {
+                    ok: bilan.nombreValidees,
+                    total: bilan.nombreTotal,
+                    allAbove8: bilan.aucuneSousSeuilEliminatoire,
+                    final: odd.state === "final" && even.state === "final",
+                    year: bilan.anneeValidee,
+                    passage: bilan.passageAutorise,
+                    aBlocage: bilan.aBlocage,
+                    resumeStatut: bilan.resumeStatut
+                }
+                : null;
 
             years.push({year: y, odd, even, rows, verdict});
         }
