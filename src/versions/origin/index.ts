@@ -1,3 +1,10 @@
+/**
+ * Point d'entrée de la version Origin (Glassmorphisme).
+ * Exécute directement le socle `Content` + `MainPageGradeDisplay` reconstruit par rétro-ingénierie
+ * depuis OGE Parser v5.7 d'Helix (`helix7090`, Chrome Web Store ID: pcojaianimgngpbckoecalcimfppkpcg),
+ * et s'appuie sur les sélecteurs OGE `.cell_BUT_RESSOURCE` / `.cell_BUT_SAE` ainsi que sur les
+ * cellules `td.R` (`.Green`/`.Orange`/`.Red`/`.Black`) — voir README.md (art. L122-6-1 CPI).
+ */
 import {Content} from "../../core/orchestrator/Content";
 import {FixedCalculationStrategy} from "../../core/model/strategies/FixedCalculationStrategy";
 import {MainPageGradeDisplay} from "../../core/view/MainPageGradeDisplay";

@@ -1,3 +1,9 @@
+/**
+ * Configuration Webpack de OGE Parser.
+ * L'arborescence de sortie (`Model/ContentScript.bundle.js` et `View/gradesStyle.css`)
+ * reprend la structure du manifest original d'OGE Parser v5.7 créé par Helix (`helix7090`,
+ * Chrome Web Store ID: pcojaianimgngpbckoecalcimfppkpcg) — voir README.md (art. L122-6-1 CPI).
+ */
 const path = require('path');
 const CopyPlugin = require('copy-webpack-plugin');
 

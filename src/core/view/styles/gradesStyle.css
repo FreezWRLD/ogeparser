@@ -1,3 +1,10 @@
+/*
+ * Reconstruit par rétro-ingénierie depuis `View/gradesStyle.css` de l'extension originale
+ * OGE Parser v5.7 créée par Helix (`helix7090`, Chrome Web Store ID: pcojaianimgngpbckoecalcimfppkpcg)
+ * — voir README.md (art. L122-6-1 CPI).
+ * Classes `.Green`, `.Red`, `.Orange`, `.Black` et style `.R` en coin diagonal issus d'Helix ;
+ * `white-space`, `min-width` et `transition` ajoutés ultérieurement par Joachim (`FreezWRLD`).
+ */
 .Green{
     --opaque: #00CC00;
     --transprent: #00CC001A;

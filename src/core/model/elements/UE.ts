@@ -1,3 +1,11 @@
+/**
+ * Structure principale (`UE extends Element`, `saeIndex`, `name`, `Name`, `SAEIndex`,
+ * `Details`, `Ressources`, `CCRessources`, `SAERessources`, `GlobalCCAverage`, `GlobalSAEAverage`,
+ * `CCAverages`, `SAEAverages`) reconstruite par rétro-ingénierie depuis
+ * `src/Model/Types/Grades/Elements/UE.ts` de l'extension originale OGE Parser v5.7 créée par
+ * Helix (`helix7090`, Chrome Web Store ID: pcojaianimgngpbckoecalcimfppkpcg) — voir README.md (art. L122-6-1 CPI).
+ * Étendue par Joachim (`FreezWRLD`) avec `IGradeCalculationStrategy`, `poleCCCoeff` et `poleSAECoeff`.
+ */
 import {UEDetails} from "../types/UEDetails";
 import {Element} from "./Element";
 import {Ressource} from "./Ressource";

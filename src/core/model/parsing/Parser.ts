@@ -1,3 +1,12 @@
+/**
+ * Classe abstraite, sélecteurs DOM OGE (`UE_*`, `RESSOURCE_*`, `CC_RESSOURCE_SELECTOR`,
+ * `SAE_RESSOURCE_SELECTOR`, `SECTION_*`, `POLE_*`, filtre `"Pasdenotesaisie"`),
+ * propriétés (`UECount`, `AreGradesShown`, `Tables`) et méthodes (`GetChild`, `GetRawRessources`)
+ * reconstruits directement par rétro-ingénierie depuis `src/Model/LogicLayer/Parsing/Parser.ts`
+ * de l'extension originale OGE Parser v5.7 créée par Helix (`helix7090`,
+ * Chrome Web Store ID: pcojaianimgngpbckoecalcimfppkpcg) — voir README.md (art. L122-6-1 CPI).
+ */
+
 /** Classe de base abstraite pour les parseurs DOM OGE */
 export abstract class Parser {
     // Sélecteurs UE

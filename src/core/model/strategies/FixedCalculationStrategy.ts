@@ -1,3 +1,9 @@
+/**
+ * Stratégie ajoutée par Joachim (`FreezWRLD`) pour la pondération BUT 60/40, étendant le
+ * modèle de calcul et dépendant directement de `GradeCoefficientPair` issus de la rétro-ingénierie
+ * d'OGE Parser v5.7 créé par Helix (`helix7090`, Chrome Web Store ID: pcojaianimgngpbckoecalcimfppkpcg)
+ * — voir README.md (art. L122-6-1 CPI).
+ */
 import {GradeCoefficientPair} from "../types/GradeCoefficientPair";
 import {IGradeCalculationStrategy, ItemAverage, UECalculationParams} from "./IGradeCalculationStrategy";
 

@@ -1,3 +1,10 @@
+/**
+ * Reconstruit par rétro-ingénierie depuis `src/Model/Types/Grades/Element.ts`
+ * de l'extension originale OGE Parser v5.7 créée par Helix (`helix7090`,
+ * Chrome Web Store ID: pcojaianimgngpbckoecalcimfppkpcg) — voir README.md (art. L122-6-1 CPI).
+ * Extension ultérieure par Joachim (`FreezWRLD`) : garde `coefficientSum > 0`.
+ */
+
 /** Classe abstraite représentant un élément dans le système de gestion des notes de OGE */
 export abstract class Element {
     private readonly coefficient: number;

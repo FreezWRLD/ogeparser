@@ -1,3 +1,11 @@
+/**
+ * Classe (`CLASS_NAME = "R"`, `CAN_BE_ORANGE`, `CreateResultCell`, `CreateTableCell`, `AddClasses`,
+ * `GetColor` anciennement `GetGradeColor` avec classes `Green`/`Orange`/`Red`/`Black` et seuils 8/10)
+ * reconstruite par rétro-ingénierie depuis `src/View/DOMElementBuilder.ts` de l'extension originale
+ * OGE Parser v5.7 créée par Helix (`helix7090`, Chrome Web Store ID: pcojaianimgngpbckoecalcimfppkpcg)
+ * — voir README.md (art. L122-6-1 CPI).
+ * Extensions par Joachim (`FreezWRLD`) : `UpdateResultCell`, `CreateGradeElement`, `data-oge-*` et `textContent`.
+ */
 import {GradeCoefficientPair} from "../model/types/GradeCoefficientPair";
 
 /**

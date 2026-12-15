@@ -1,3 +1,12 @@
+/**
+ * Structure, constantes (`GRADE_SPLIT_CHAR`, `STANDARDIZED_SCORE_BASE`), signatures
+ * (`ClearCoefficient`, `GetNotesFromSectionInnerText`, `GetGradeCoefficientPairs`, `NormalizeGrade`)
+ * et bloc de fallback historique reconstruits par rétro-ingénierie depuis
+ * `src/Model/LogicLayer/Parsing/StringParser.ts` de l'extension originale OGE Parser v5.7
+ * créée par Helix (`helix7090`, Chrome Web Store ID: pcojaianimgngpbckoecalcimfppkpcg)
+ * — voir README.md (art. L122-6-1 CPI).
+ * Parsing multiligne par expression régulière ajouté ultérieurement par Joachim (`FreezWRLD`).
+ */
 import {GradeCoefficientPair} from "../types/GradeCoefficientPair";
 
 /**
@@ -65,7 +74,8 @@ export class StringParser {
             }
         }
 
-        // Fallback historique si la regex ne trouve rien (ex: structure inhabituelle)
+        // Fallback historique repris directement d'OGE Parser v5.7 d'Helix (`helix7090`)
+        // si la regex ne trouve rien (ex: structure inhabituelle)
         if (pairs.length === 0 && insideText.includes(this.GRADE_SPLIT_CHAR)) {
             const cleanText = insideText.replace(/\s/g, "");
             const notes = cleanText.split(")");

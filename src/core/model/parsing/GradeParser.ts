@@ -1,3 +1,13 @@
+/**
+ * Singleton et méthodes (`Instance`, `Reset`, `GetGrades`, `RessourceCount`, `SectionCount`,
+ * `SaeIndex`, `UECoefficient`, `RessourceCoefficient`, `SectionCoefficient`, `UEName`,
+ * `GetResources`, `GetSections`) reconstruits par rétro-ingénierie depuis
+ * `src/Model/LogicLayer/Parsing/GradeParser.ts` de l'extension originale OGE Parser v5.7
+ * créée par Helix (`helix7090`, Chrome Web Store ID: pcojaianimgngpbckoecalcimfppkpcg)
+ * — voir README.md (art. L122-6-1 CPI).
+ * Ajouts/fiabilisations par Joachim (`FreezWRLD`) : `SaeIndex` via `compareDocumentPosition`,
+ * `PoleCCCoefficient` et `PoleSAECoefficient`.
+ */
 import {GradeCoefficientPair} from "../types/GradeCoefficientPair";
 import {Parser} from "./Parser";
 import {StringParser} from "./StringParser";

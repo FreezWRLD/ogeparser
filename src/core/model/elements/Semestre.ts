@@ -1,3 +1,11 @@
+/**
+ * Base (`Semestre extends Element`, `UEList`) reconstruite par rétro-ingénierie depuis
+ * `src/Model/Types/Grades/Elements/Semestre.ts` de l'extension originale OGE Parser v5.7
+ * créée par Helix (`helix7090`, Chrome Web Store ID: pcojaianimgngpbckoecalcimfppkpcg)
+ * — voir README.md (art. L122-6-1 CPI).
+ * Étendue par Joachim (`FreezWRLD`) avec `IGradeCalculationStrategy`, `Average`,
+ * `AreAllUEsValidated`, `IsSemesterPassable` et `ECTSValidated`.
+ */
 import {Element} from "./Element";
 import {UE} from "./UE";
 import {IGradeCalculationStrategy} from "../strategies/IGradeCalculationStrategy";
@@ -21,10 +29,12 @@ export class Semestre extends Element {
         this.syncStrategy();
     }
 
-    /** Liste des UE du semestre */
+    /** Liste des UE du semestre (issu du modèle original d'Helix / helix7090) */
     public get UEList(): UE[] {
         return this.SubElements as UE[];
     }
+
+    // --- Extensions ajoutées par Joachim (FreezWRLD) : stratégie de calcul, validation & ECTS ---
 
     public get Strategy(): IGradeCalculationStrategy {
         return this.strategy;

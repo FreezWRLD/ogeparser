@@ -8,6 +8,11 @@
      table > tbody > tr.cell_BUT_RESSOURCE | tr.cell_BUT_SAE   (en-têtes de pôle)
      table > tbody > tr > td(matière + notes) + td.R(moyenne matière)
 
+   Restyle directement les cellules `td.R` (`.Green`, `.Orange`, `.Red`, `.Black`) injectées
+   par `MainPageGradeView` / `DOMElementBuilder` / `gradesStyle.css`, issus de la rétro-ingénierie
+   d'OGE Parser v5.7 créé par Helix (`helix7090`, Chrome Web Store ID: pcojaianimgngpbckoecalcimfppkpcg)
+   — voir README.md (art. L122-6-1 CPI).
+
    Les styles inline d'OGE sont écrasés avec !important, uniquement dans ce scope.
    ========================================================================== */
 
@@ -341,6 +346,8 @@ body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) thead td:first-child >
 
 /* --------------------------------------------------------------------------
    Pastille de moyenne (toutes les td.R du tableau brut)
+   Cellules `td.R` et classes `.Green` / `.Orange` / `.Red` / `.Black` héritées
+   d'OGE Parser v5.7 d'Helix (`helix7090`).
    -------------------------------------------------------------------------- */
 body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) td.R {
   --tone: #64748b;
