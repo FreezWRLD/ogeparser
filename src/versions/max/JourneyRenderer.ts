@@ -1,5 +1,12 @@
 import {escapeHtml} from "./DomUtils";
-import {BLOCKING_COMPETENCIES, BLOCKING_TOOLTIP, JourneyData, StoredTabInfo} from "./SemesterStore";
+import {JourneyData, StoredTabInfo} from "./SemesterStore";
+import {
+    INFO_COMPETENCE_TERMINALE_BUT2,
+    INFO_VALIDATION_STRICTE_BUT3,
+    REGLES_BUT_PAR_DEFAUT
+} from "../../core/model/validation/ReglesValidationBUT";
+
+const COMPETENCES_TERMINALES_BUT2 = REGLES_BUT_PAR_DEFAUT.competencesTerminalesParAnnee.get(2) ?? new Set<number>();
 
 function fmt(v: number | null): string {
     return v == null || isNaN(v) ? "–" : v.toFixed(2);
@@ -216,21 +223,25 @@ export function renderJourneySection(
         let verdictHtml = "";
         if (y.verdict) {
             const v = y.verdict;
-            const hasBlocked = y.year === 2 && y.rows.some(r => r.blocked);
+            const hasBlocked = v.aBlocage;
             const nextLabel = y.year < 3 ? `Passage en BUT ${y.year + 1}` : "Diplôme";
             const good = y.year < 3 ? v.passage : v.year;
             const vClass = v.year ? "is-ok" : (hasBlocked ? "is-blocked" : (good ? "is-warn" : "is-bad"));
             const title = v.year
                 ? "Année validée"
                 : (hasBlocked
-                    ? `${nextLabel} : Bloqué (compétence bloquante < 10)`
+                    ? `${nextLabel} : Bloqué`
                     : (good ? `${nextLabel} : conditions remplies` : `${nextLabel} : conditions non remplies`));
-            const vTooltip = hasBlocked
-                ? BLOCKING_TOOLTIP
-                : "En BUT1/BUT2, le passage requiert plus de la moitié des compétences ≥ 10 et aucune sous 8 (en BUT2, C1, C2 et C6 doivent aussi être ≥ 10).";
+            const firstReason = y.rows.find(r => r.raisonBlocage)?.raisonBlocage;
+            const vTooltip = firstReason
+                ?? (y.year >= 3
+                    ? INFO_VALIDATION_STRICTE_BUT3
+                    : (y.year === 2
+                        ? `En BUT 2, le passage requiert plus de la moitié des compétences ≥ 10, aucune sous 8, aucune compétence déjà à 8–10 en BUT 1 et les compétences terminales (C1, C2, C6) ≥ 10.`
+                        : "En BUT 1, le passage requiert plus de la moitié des compétences ≥ 10 et aucune sous 8."));
             verdictHtml = `
                 <div class="oge-year-verdict ${vClass}" title="${escapeHtml(vTooltip)}">
-                    <strong>${title}</strong>
+                    <strong>${escapeHtml(title)}</strong>
                     <span>${v.ok}/${v.total} compétences ≥ 10${v.allAbove8 ? ", aucune sous 8" : ", au moins une sous 8"}</span>
                 </div>
             `;
@@ -241,8 +252,9 @@ export function renderJourneySection(
             : `<div class="oge-yr-row is-head"><span>Compétence</span><span>S${a.n}</span><span>S${b.n}</span><span title="Moyenne annuelle (S${a.n} + S${b.n}) / 2">Année</span></div>`;
 
         const bodyRows = y.rows.map(r => {
-            const isBlockingBut2 = y.year === 2 && BLOCKING_COMPETENCIES.has(r.comp);
-            const rowTip = isBlockingBut2 ? ` title="${escapeHtml(BLOCKING_TOOLTIP)}"` : "";
+            const isBlockingBut2 = y.year === 2 && COMPETENCES_TERMINALES_BUT2.has(r.comp);
+            const tipText = r.raisonBlocage ?? (isBlockingBut2 ? INFO_COMPETENCE_TERMINALE_BUT2 : (y.year >= 3 && r.rcue !== null && r.rcue < 10 ? INFO_VALIDATION_STRICTE_BUT3 : ""));
+            const rowTip = tipText ? ` title="${escapeHtml(tipText)}"` : "";
             if (oddOnly) {
                 return `
                     <div class="oge-yr-row is-two" data-comp="${r.comp}"${rowTip}>
