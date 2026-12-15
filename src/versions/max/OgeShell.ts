@@ -1,9 +1,13 @@
+/**
+ * Enveloppe de navigation supérieure et menu latéral unifiés sur toutes les pages OGE.
+ */
 import {cleanText, escapeHtml, setHtmlContent} from "./DomUtils";
 import {OgeTheme, ThemePreference} from "./OgeTheme";
 import {SemesterStore} from "./SemesterStore";
 import {renderJourneySection} from "./JourneyRenderer";
 import {CLES_STOCKAGE, IPreferencesStockage} from "./storage/PreferencesStockage";
 
+/** Lien de navigation extrait du menu OGE natif */
 export interface ShellLink {
     label: string;
     href: string;
@@ -11,6 +15,7 @@ export interface ShellLink {
     icon: ShellIconName;
 }
 
+/** Métadonnées étudiant et navigation affichées dans l'en-tête */
 export interface ShellMetadata {
     student: string;
     photo: string | null;
@@ -39,6 +44,16 @@ const ICONS: Record<ShellIconName, string> = {
     chart: '<path d="M4 19h16"/><path d="M7 15v-4"/><path d="M12 15V7"/><path d="M17 15v-6"/>'
 };
 
+const ICONES_PAR_URL: ReadonlyArray<readonly [RegExp, ShellIconName]> = [
+    [/home/i, "home"],
+    [/planning/i, "calendar"],
+    [/dossier/i, "person"],
+    [/absence/i, "clock"],
+    [/details/i, "grid"],
+    [/bilan/i, "hex"],
+    [/resultat/i, "seal"]
+];
+
 function renderIcon(name: ShellIconName, cls: string = ""): string {
     return `<svg class="oge-ico${cls ? " " + cls : ""}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
 }
@@ -52,14 +67,8 @@ function initials(s: string): string {
 }
 
 function inferIcon(href: string): ShellIconName {
-    if (/home/i.test(href)) return "home";
-    if (/planning/i.test(href)) return "calendar";
-    if (/dossier/i.test(href)) return "person";
-    if (/absence/i.test(href)) return "clock";
-    if (/details/i.test(href)) return "grid";
-    if (/bilan/i.test(href)) return "hex";
-    if (/resultat/i.test(href)) return "seal";
-    return "grid";
+    const correspondance = ICONES_PAR_URL.find(([motif]) => motif.test(href));
+    return correspondance ? correspondance[1] : "grid";
 }
 
 function getPathKey(urlOrHref: string): string {
@@ -69,20 +78,6 @@ function getPathKey(urlOrHref: string): string {
     } catch {
         return urlOrHref.toLowerCase();
     }
-}
-
-function inferPageTitle(links: ShellLink[]): string {
-    const curPath = window.location.pathname.toLowerCase();
-    const matched = links.find(l => l.pathKey === curPath);
-    if (matched) return matched.label;
-    if (/bilanEtu/i.test(curPath)) return "Vue d'ensemble";
-    if (/detailsEtu/i.test(curPath)) return "Par matière";
-    if (/planning/i.test(curPath)) return "Emploi du temps";
-    if (/dossier/i.test(curPath)) return "Mon dossier";
-    if (/absence/i.test(curPath)) return "Assiduité";
-    if (/resultat/i.test(curPath)) return "Résultats";
-    if (/home/i.test(curPath)) return "Accueil";
-    return "OGE";
 }
 
 /**
@@ -139,32 +134,32 @@ export class OgeShell {
         return this.metadata.student || "etudiant";
     }
 
-    public static get SyncIconSvg(): string {
-        return renderIcon("refresh");
-    }
-
+    /** Définit les contrôles affichés à droite de la barre supérieure */
     public setRightControls(html: string, binder?: (container: HTMLElement) => void): void {
         this.rightHtml = html;
         this.rightBinder = binder ?? null;
         this.renderNavRight();
     }
 
+    /** Définit le fournisseur de contenu et d'événements de la modale Parcours */
     public setStatsProvider(provider: () => string, binder?: (container: HTMLElement) => void): void {
         this.statsHtmlProvider = provider;
         this.statsBinder = binder ?? null;
         if (this.isStatsOpen) this.renderStatsOverlay();
     }
 
+    /** Ferme la modale des statistiques de parcours */
     public closeStats(): void {
-        if (!this.isStatsOpen) return;
-        this.isStatsOpen = false;
-        this.renderNav();
-        this.renderStatsOverlay();
+        if (this.isStatsOpen) {
+            this.isStatsOpen = false;
+            this.renderNav();
+            this.renderStatsOverlay();
+        }
     }
 
+    /** Réanalyse les métadonnées de navigation dans la page OGE courante */
     public refreshMetadata(): void {
-        const fresh = this.collectMetadata();
-        this.metadata = fresh;
+        this.metadata = this.collectMetadata();
         this.renderNav();
         if (this.isSheetOpen) this.renderSheet();
     }
@@ -181,22 +176,24 @@ export class OgeShell {
         const seen = new Set<string>();
 
         const addLink = (label: string, rawHref: string | null) => {
-            if (!rawHref || rawHref === "#") return;
-            let abs = rawHref;
-            try {
-                abs = new URL(rawHref, document.baseURI).href;
-            } catch {
-                // keep relative
+            if (rawHref && rawHref !== "#") {
+                let abs = rawHref;
+                try {
+                    abs = new URL(rawHref, document.baseURI).href;
+                } catch {
+                    // Conserve le chemin relatif si l'URL n'est pas absolue
+                }
+                const pathKey = getPathKey(abs);
+                if (!seen.has(pathKey)) {
+                    seen.add(pathKey);
+                    links.push({
+                        label: cleanText(label).replace(/^-\s*/, ""),
+                        href: abs,
+                        pathKey,
+                        icon: inferIcon(abs)
+                    });
+                }
             }
-            const pathKey = getPathKey(abs);
-            if (seen.has(pathKey)) return;
-            seen.add(pathKey);
-            links.push({
-                label: cleanText(label).replace(/^-\s*/, ""),
-                href: abs,
-                pathKey,
-                icon: inferIcon(abs)
-            });
         };
 
         const homeLink = document.querySelector(".sidebar-logo a[href]") as HTMLAnchorElement | null;
@@ -222,7 +219,6 @@ export class OgeShell {
         };
 
         this.stockage.ecrireJson(CLES_STOCKAGE.cacheShell, meta);
-
         return meta;
     }
 
@@ -251,269 +247,270 @@ export class OgeShell {
 
     private renderNav(): void {
         const nav = document.getElementById("oge-shell-nav");
-        if (!nav) return;
+        if (nav) {
+            const name = titleCase(this.metadata.student);
+            const photo = this.metadata.photo
+                ? `<img src="${escapeHtml(this.metadata.photo)}" alt="">`
+                : "";
 
-        const name = titleCase(this.metadata.student);
-        const photo = this.metadata.photo
-            ? `<img src="${escapeHtml(this.metadata.photo)}" alt="">`
-            : "";
+            setHtmlContent(nav, `
+                <div class="oge-shell-nav-left">
+                    <button type="button" class="oge-shell-avatar-btn" id="oge-shell-menu-btn" aria-label="Ouvrir le menu" title="Menu OGE">
+                        <span class="oge-shell-avatar">${photo || escapeHtml(initials(name))}</span>
+                    </button>
+                    <button type="button" class="oge-shell-stats-btn ${this.isStatsOpen ? "is-active" : ""}" id="oge-shell-stats-btn" aria-label="Parcours et statistiques" title="Parcours & comparaisons entre semestres">
+                        ${renderIcon("chart")}
+                        <span>Stats</span>
+                    </button>
+                </div>
+                <div class="oge-shell-nav-right" id="oge-shell-nav-right"></div>
+            `);
 
-        setHtmlContent(nav, `
-            <div class="oge-shell-nav-left">
-                <button type="button" class="oge-shell-avatar-btn" id="oge-shell-menu-btn" aria-label="Ouvrir le menu" title="Menu OGE">
-                    <span class="oge-shell-avatar">${photo || escapeHtml(initials(name))}</span>
-                </button>
-                <button type="button" class="oge-shell-stats-btn ${this.isStatsOpen ? "is-active" : ""}" id="oge-shell-stats-btn" aria-label="Parcours et statistiques" title="Parcours & comparaisons entre semestres">
-                    ${renderIcon("chart")}
-                    <span>Stats</span>
-                </button>
-            </div>
-            <div class="oge-shell-nav-right" id="oge-shell-nav-right"></div>
-        `);
+            const menuBtn = document.getElementById("oge-shell-menu-btn");
+            if (menuBtn) {
+                menuBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    this.isSheetOpen = !this.isSheetOpen;
+                    this.renderSheet();
+                };
+            }
 
-        const menuBtn = document.getElementById("oge-shell-menu-btn");
-        if (menuBtn) {
-            menuBtn.onclick = (e) => {
-                e.stopPropagation();
-                this.isSheetOpen = !this.isSheetOpen;
-                this.renderSheet();
-            };
+            const statsBtn = document.getElementById("oge-shell-stats-btn");
+            if (statsBtn) {
+                statsBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    this.isStatsOpen = !this.isStatsOpen;
+                    this.renderNav();
+                    this.renderStatsOverlay();
+                };
+            }
+
+            const avatarImg = nav.querySelector(".oge-shell-avatar img") as HTMLImageElement | null;
+            if (avatarImg) {
+                avatarImg.onerror = () => {
+                    const parent = avatarImg.parentElement;
+                    avatarImg.remove();
+                    if (parent) parent.textContent = initials(name);
+                };
+            }
+
+            this.renderNavRight();
         }
-
-        const statsBtn = document.getElementById("oge-shell-stats-btn");
-        if (statsBtn) {
-            statsBtn.onclick = (e) => {
-                e.stopPropagation();
-                this.isStatsOpen = !this.isStatsOpen;
-                this.renderNav();
-                this.renderStatsOverlay();
-            };
-        }
-
-        const avatarImg = nav.querySelector(".oge-shell-avatar img") as HTMLImageElement | null;
-        if (avatarImg) {
-            avatarImg.onerror = () => {
-                const parent = avatarImg.parentElement;
-                avatarImg.remove();
-                if (parent) parent.textContent = initials(name);
-            };
-        }
-
-        this.renderNavRight();
     }
 
     private renderNavRight(): void {
         const right = document.getElementById("oge-shell-nav-right");
-        if (!right) return;
-        const resolved = OgeTheme.resolve();
-        const themeToggleHtml = `
-            <div class="oge-header-view-selector oge-header-theme-selector" role="radiogroup" aria-label="Thème" title="Basculer entre le thème clair et sombre">
-                <button type="button" role="radio" aria-checked="${resolved === "light"}" class="oge-header-view-btn ${resolved === "light" ? "is-active" : ""}" data-oge-quick-theme="light">Clair</button>
-                <button type="button" role="radio" aria-checked="${resolved === "dark"}" class="oge-header-view-btn ${resolved === "dark" ? "is-active" : ""}" data-oge-quick-theme="dark">Sombre</button>
-            </div>
-        `;
-        setHtmlContent(right, `${this.rightHtml}${themeToggleHtml}`);
-        right.querySelectorAll<HTMLElement>("[data-oge-quick-theme]").forEach(btn => {
-            btn.onclick = () => {
-                const t = btn.dataset.ogeQuickTheme;
-                if (t === "light" || t === "dark") {
-                    OgeTheme.setPreference(t);
-                }
-            };
-        });
-        if (this.rightBinder) {
-            this.rightBinder(right);
+        if (right) {
+            const resolved = OgeTheme.resolve();
+            const themeToggleHtml = `
+                <div class="oge-header-view-selector oge-header-theme-selector" role="radiogroup" aria-label="Thème" title="Basculer entre le thème clair et sombre">
+                    <button type="button" role="radio" aria-checked="${resolved === "light"}" class="oge-header-view-btn ${resolved === "light" ? "is-active" : ""}" data-oge-quick-theme="light">Clair</button>
+                    <button type="button" role="radio" aria-checked="${resolved === "dark"}" class="oge-header-view-btn ${resolved === "dark" ? "is-active" : ""}" data-oge-quick-theme="dark">Sombre</button>
+                </div>
+            `;
+            setHtmlContent(right, `${this.rightHtml}${themeToggleHtml}`);
+            right.querySelectorAll<HTMLElement>("[data-oge-quick-theme]").forEach(btn => {
+                btn.onclick = () => {
+                    const t = btn.dataset.ogeQuickTheme;
+                    if (t === "light" || t === "dark") {
+                        OgeTheme.setPreference(t);
+                    }
+                };
+            });
+            if (this.rightBinder) {
+                this.rightBinder(right);
+            }
         }
     }
 
     private renderStatsOverlay(): void {
         const slot = document.getElementById("oge-stats-overlay-slot");
-        if (!slot) return;
-        if (!this.isStatsOpen) {
-            setHtmlContent(slot, "");
-            return;
-        }
-
-        const store = this.store;
-        const bodyHtml = this.statsHtmlProvider
-            ? this.statsHtmlProvider()
-            : renderJourneySection(
-                store.computeJourney(),
-                store.Tabs,
-                store.ActiveIndex,
-                store.IsSyncing,
-                store.Tabs.some(t => !store.hasFullDetails(store.CachedSemesters[t.title]))
-            );
-
-        setHtmlContent(slot, `
-            <div class="oge-stats-overlay" id="oge-stats-overlay">
-                <div class="oge-stats-modal" role="dialog" aria-modal="true" aria-label="Parcours et comparaisons">
-                    <button type="button" class="oge-stats-close-btn" id="oge-stats-close-btn" aria-label="Fermer les statistiques">
-                        ${renderIcon("close")}
-                    </button>
-                    <div class="oge-stats-modal-body" id="oge-stats-modal-body">
-                        ${bodyHtml}
-                    </div>
-                </div>
-            </div>
-        `);
-
-        const overlay = document.getElementById("oge-stats-overlay");
-        const closeBtn = document.getElementById("oge-stats-close-btn");
-        const modalBody = document.getElementById("oge-stats-modal-body");
-
-        if (overlay) {
-            overlay.onclick = (e) => {
-                if (e.target === overlay) this.closeStats();
-            };
-        }
-        if (closeBtn) {
-            closeBtn.onclick = () => this.closeStats();
-        }
-        if (modalBody) {
-            if (this.statsBinder) {
-                this.statsBinder(modalBody);
+        if (slot) {
+            if (!this.isStatsOpen) {
+                setHtmlContent(slot, "");
             } else {
-                const syncBtn = modalBody.querySelector('[data-action="sync-missing"]') as HTMLElement | null;
-                if (syncBtn) syncBtn.onclick = () => void store.syncSilently(false);
-                modalBody.querySelectorAll<HTMLElement>('[data-action="switch-semester"]').forEach(btn => {
-                    btn.onclick = () => {
-                        const bilanLink = this.metadata.links.find(l => /bilan/i.test(l.pathKey));
-                        if (bilanLink) window.location.href = bilanLink.href;
+                const store = this.store;
+                const bodyHtml = this.statsHtmlProvider
+                    ? this.statsHtmlProvider()
+                    : renderJourneySection(
+                        store.computeJourney(),
+                        store.Tabs,
+                        store.ActiveIndex,
+                        store.IsSyncing,
+                        store.Tabs.some(t => !store.hasFullDetails(store.CachedSemesters[t.title]))
+                    );
+
+                setHtmlContent(slot, `
+                    <div class="oge-stats-overlay" id="oge-stats-overlay">
+                        <div class="oge-stats-modal" role="dialog" aria-modal="true" aria-label="Parcours et comparaisons">
+                            <button type="button" class="oge-stats-close-btn" id="oge-stats-close-btn" aria-label="Fermer les statistiques">
+                                ${renderIcon("close")}
+                            </button>
+                            <div class="oge-stats-modal-body" id="oge-stats-modal-body">
+                                ${bodyHtml}
+                            </div>
+                        </div>
+                    </div>
+                `);
+
+                const overlay = document.getElementById("oge-stats-overlay");
+                const closeBtn = document.getElementById("oge-stats-close-btn");
+                const modalBody = document.getElementById("oge-stats-modal-body");
+
+                if (overlay) {
+                    overlay.onclick = (e) => {
+                        if (e.target === overlay) this.closeStats();
                     };
-                });
+                }
+                if (closeBtn) {
+                    closeBtn.onclick = () => this.closeStats();
+                }
+                if (modalBody) {
+                    if (this.statsBinder) {
+                        this.statsBinder(modalBody);
+                    } else {
+                        const syncBtn = modalBody.querySelector('[data-action="sync-missing"]') as HTMLElement | null;
+                        if (syncBtn) syncBtn.onclick = () => void store.syncSilently(false);
+                        modalBody.querySelectorAll<HTMLElement>('[data-action="switch-semester"]').forEach(btn => {
+                            btn.onclick = () => {
+                                const bilanLink = this.metadata.links.find(l => /bilan/i.test(l.pathKey));
+                                if (bilanLink) window.location.href = bilanLink.href;
+                            };
+                        });
+                    }
+                }
             }
         }
     }
 
     private renderSheet(): void {
         const slot = document.getElementById("oge-shell-sheet-slot");
-        if (!slot) return;
+        if (slot) {
+            const name = titleCase(this.metadata.student);
+            const curPath = window.location.pathname.toLowerCase();
+            const themePref = OgeTheme.getPreference();
+            const photo = this.metadata.photo
+                ? `<img src="${escapeHtml(this.metadata.photo)}" alt="">`
+                : "";
 
-        const name = titleCase(this.metadata.student);
-        const curPath = window.location.pathname.toLowerCase();
-        const themePref = OgeTheme.getPreference();
-        const photo = this.metadata.photo
-            ? `<img src="${escapeHtml(this.metadata.photo)}" alt="">`
-            : "";
+            const navLinksHtml = this.metadata.links.map(l => {
+                const isCurrent = l.pathKey === curPath;
+                return `
+                    <a class="oge-sheet-row ${isCurrent ? "is-current" : ""}" href="${escapeHtml(l.href)}"${isCurrent ? ' aria-current="page"' : ""}>
+                        ${renderIcon(l.icon)}
+                        <span>${escapeHtml(l.label)}</span>
+                        ${isCurrent ? '<em>ici</em>' : ""}
+                    </a>
+                `;
+            }).join("");
 
-        const navLinksHtml = this.metadata.links.map(l => {
-            const isCurrent = l.pathKey === curPath;
-            return `
-                <a class="oge-sheet-row ${isCurrent ? "is-current" : ""}" href="${escapeHtml(l.href)}"${isCurrent ? ' aria-current="page"' : ""}>
-                    ${renderIcon(l.icon)}
-                    <span>${escapeHtml(l.label)}</span>
-                    ${isCurrent ? '<em>ici</em>' : ""}
-                </a>
-            `;
-        }).join("");
+            const themeModes: [ThemePreference, string][] = [
+                ["auto", "Auto"],
+                ["dark", "Sombre"],
+                ["light", "Clair"]
+            ];
 
-        const themeModes: [ThemePreference, string][] = [
-            ["auto", "Auto"],
-            ["dark", "Sombre"],
-            ["light", "Clair"]
-        ];
-
-        setHtmlContent(slot, `
-            <div class="oge-sheet-layer ${this.isSheetOpen ? "is-open" : ""}" id="oge-shell-sheet-layer">
-                <div class="oge-sheet" role="dialog" aria-modal="true" aria-label="Menu OGE" tabindex="-1">
-                    <div class="oge-sheet-grab" aria-hidden="true"></div>
-                    <div class="oge-sheet-who">
-                        <span class="oge-shell-avatar oge-shell-avatar-lg">${photo || escapeHtml(initials(name))}</span>
-                        <div class="oge-sheet-who-text">
-                            <div class="oge-sheet-who-name">${escapeHtml(name)}</div>
-                            <div class="oge-sheet-who-sub">OGE · IUT de Dijon</div>
-                        </div>
-                        <button type="button" class="oge-sheet-close-btn" id="oge-shell-close-btn" aria-label="Fermer le menu">
-                            ${renderIcon("close")}
-                        </button>
-                    </div>
-
-                    ${navLinksHtml ? `<div class="oge-sheet-group">${navLinksHtml}</div>` : ""}
-
-                    <div class="oge-sheet-group oge-sheet-group-pad">
-                        <div class="oge-sheet-setting-row">
-                            <span class="oge-sheet-setting-label">Apparence</span>
-                            <div class="oge-sheet-seg" role="radiogroup" aria-label="Apparence">
-                                ${themeModes.map(([val, label]) => `
-                                    <button type="button" role="radio" aria-checked="${themePref === val}" class="oge-sheet-seg-btn ${themePref === val ? "is-on" : ""}" data-oge-theme-pref="${val}">${label}</button>
-                                `).join("")}
+            setHtmlContent(slot, `
+                <div class="oge-sheet-layer ${this.isSheetOpen ? "is-open" : ""}" id="oge-shell-sheet-layer">
+                    <div class="oge-sheet" role="dialog" aria-modal="true" aria-label="Menu OGE" tabindex="-1">
+                        <div class="oge-sheet-grab" aria-hidden="true"></div>
+                        <div class="oge-sheet-who">
+                            <span class="oge-shell-avatar oge-shell-avatar-lg">${photo || escapeHtml(initials(name))}</span>
+                            <div class="oge-sheet-who-text">
+                                <div class="oge-sheet-who-name">${escapeHtml(name)}</div>
+                                <div class="oge-sheet-who-sub">OGE · IUT de Dijon</div>
                             </div>
-                        </div>
-                    </div>
-
-                    <div class="oge-sheet-group">
-                        <a class="oge-sheet-row" href="${EXTENSION_ISSUES_URL}" target="_blank" rel="noopener">
-                            ${renderIcon("bug")}
-                            <span>Signaler un bug (Extension)</span>
-                        </a>
-                        ${this.metadata.helpUrl ? `
-                            <a class="oge-sheet-row" href="${escapeHtml(this.metadata.helpUrl)}" target="_blank" rel="noopener">
-                                ${renderIcon("help")}
-                                <span>Signaler un bug (OGE)</span>
-                            </a>
-                        ` : ""}
-                    </div>
-
-                    ${this.metadata.hasLogout ? `
-                        <div class="oge-sheet-group">
-                            <button type="button" class="oge-sheet-row is-danger" id="oge-shell-logout-btn">
-                                ${renderIcon("power")}
-                                <span>Se déconnecter</span>
+                            <button type="button" class="oge-sheet-close-btn" id="oge-shell-close-btn" aria-label="Fermer le menu">
+                                ${renderIcon("close")}
                             </button>
                         </div>
-                    ` : ""}
+
+                        ${navLinksHtml ? `<div class="oge-sheet-group">${navLinksHtml}</div>` : ""}
+
+                        <div class="oge-sheet-group oge-sheet-group-pad">
+                            <div class="oge-sheet-setting-row">
+                                <span class="oge-sheet-setting-label">Apparence</span>
+                                <div class="oge-sheet-seg" role="radiogroup" aria-label="Apparence">
+                                    ${themeModes.map(([val, label]) => `
+                                        <button type="button" role="radio" aria-checked="${themePref === val}" class="oge-sheet-seg-btn ${themePref === val ? "is-on" : ""}" data-oge-theme-pref="${val}">${label}</button>
+                                    `).join("")}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="oge-sheet-group">
+                            <a class="oge-sheet-row" href="${EXTENSION_ISSUES_URL}" target="_blank" rel="noopener">
+                                ${renderIcon("bug")}
+                                <span>Signaler un bug (Extension)</span>
+                            </a>
+                            ${this.metadata.helpUrl ? `
+                                <a class="oge-sheet-row" href="${escapeHtml(this.metadata.helpUrl)}" target="_blank" rel="noopener">
+                                    ${renderIcon("help")}
+                                    <span>Signaler un bug (OGE)</span>
+                                </a>
+                            ` : ""}
+                        </div>
+
+                        ${this.metadata.hasLogout ? `
+                            <div class="oge-sheet-group">
+                                <button type="button" class="oge-sheet-row is-danger" id="oge-shell-logout-btn">
+                                    ${renderIcon("power")}
+                                    <span>Se déconnecter</span>
+                                </button>
+                            </div>
+                        ` : ""}
+                    </div>
                 </div>
-            </div>
-        `);
+            `);
 
-        const layer = document.getElementById("oge-shell-sheet-layer");
-        const sheet = layer?.querySelector(".oge-sheet") as HTMLElement | null;
-        const closeBtn = document.getElementById("oge-shell-close-btn");
+            const layer = document.getElementById("oge-shell-sheet-layer");
+            const sheet = layer?.querySelector(".oge-sheet") as HTMLElement | null;
+            const closeBtn = document.getElementById("oge-shell-close-btn");
 
-        if (layer) {
-            layer.onclick = (e) => {
-                if (e.target === layer) {
+            if (layer) {
+                layer.onclick = (e) => {
+                    if (e.target === layer) {
+                        this.isSheetOpen = false;
+                        this.renderSheet();
+                    }
+                };
+            }
+            if (closeBtn) {
+                closeBtn.onclick = () => {
                     this.isSheetOpen = false;
                     this.renderSheet();
-                }
-            };
-        }
-        if (closeBtn) {
-            closeBtn.onclick = () => {
-                this.isSheetOpen = false;
-                this.renderSheet();
-            };
-        }
+                };
+            }
 
-        slot.querySelectorAll<HTMLElement>("[data-oge-theme-pref]").forEach(btn => {
-            btn.onclick = () => {
-                const val = btn.dataset.ogeThemePref as ThemePreference;
-                if (val === "auto" || val === "dark" || val === "light") {
-                    OgeTheme.setPreference(val);
-                }
-            };
-        });
+            slot.querySelectorAll<HTMLElement>("[data-oge-theme-pref]").forEach(btn => {
+                btn.onclick = () => {
+                    const val = btn.dataset.ogeThemePref as ThemePreference;
+                    if (val === "auto" || val === "dark" || val === "light") {
+                        OgeTheme.setPreference(val);
+                    }
+                };
+            });
 
-        const logoutBtn = document.getElementById("oge-shell-logout-btn");
-        if (logoutBtn) {
-            logoutBtn.onclick = () => {
-                const nativeLogout = document.querySelector("a.deco") as HTMLElement | null;
-                nativeLogout?.click();
-            };
-        }
+            const logoutBtn = document.getElementById("oge-shell-logout-btn");
+            if (logoutBtn) {
+                logoutBtn.onclick = () => {
+                    const nativeLogout = document.querySelector("a.deco") as HTMLElement | null;
+                    nativeLogout?.click();
+                };
+            }
 
-        const sheetImg = slot.querySelector(".oge-shell-avatar img") as HTMLImageElement | null;
-        if (sheetImg) {
-            sheetImg.onerror = () => {
-                const parent = sheetImg.parentElement;
-                sheetImg.remove();
-                if (parent) parent.textContent = initials(name);
-            };
-        }
+            const sheetImg = slot.querySelector(".oge-shell-avatar img") as HTMLImageElement | null;
+            if (sheetImg) {
+                sheetImg.onerror = () => {
+                    const parent = sheetImg.parentElement;
+                    sheetImg.remove();
+                    if (parent) parent.textContent = initials(name);
+                };
+            }
 
-        if (this.isSheetOpen && sheet) {
-            window.setTimeout(() => sheet.focus({preventScroll: true}), 20);
+            if (this.isSheetOpen && sheet) {
+                window.setTimeout(() => sheet.focus({preventScroll: true}), 20);
+            }
         }
     }
 

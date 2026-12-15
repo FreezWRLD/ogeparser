@@ -24,7 +24,7 @@ import {MainPageGradeDisplay} from "../../core/view/MainPageGradeDisplay";
         subs.forEach(sub => {
             const raw = sub.textContent ?? "";
             const num = parseFloat(raw.replace(/[()]/g, "").replace(",", ".").trim());
-            if (!isNaN(num) && num > 0) {
+            if (Number.isFinite(num) && num > 0) {
                 const formatted = Number.isInteger(num) ? num.toString() : parseFloat(num.toFixed(2)).toString();
                 const heat = Math.min(1, Math.max(0, (num - 1) / 9)).toFixed(2);
                 sub.setAttribute("data-oge-coeff", `x${formatted}`);
