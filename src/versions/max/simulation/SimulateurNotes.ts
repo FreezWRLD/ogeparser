@@ -420,22 +420,21 @@ export class SimulateurNotes {
     }
 
     /** Modifie la note en simulation (avec remise sur 20 selon le barème saisi) */
-    public modifierNote(ed: EditingNoteState, rawGrade: number, bareme: number): void {
-        if (!Number.isFinite(rawGrade) || !Number.isFinite(bareme) || bareme <= 0) {
-            return;
-        }
-        const clampedGrade = Math.min(20, Math.max(0, (rawGrade / bareme) * 20));
-        if (ed.isCustom) {
-            this.customNotes.forEach(cn => {
-                if (ed.sharedGroupId ? cn.sharedGroupId === ed.sharedGroupId : cn.id === ed.id) {
-                    cn.grade = clampedGrade;
-                    this.editedNoteGrades.set(cn.id, clampedGrade);
-                }
-            });
-        } else if (ed.originalGrade !== null && Math.abs(clampedGrade - ed.originalGrade) < 0.005) {
-            this.editedNoteGrades.delete(ed.id);
-        } else {
-            this.editedNoteGrades.set(ed.id, clampedGrade);
+    public modifierNote(ed: EditingNoteState, rawGrade: number | null, bareme: number): void {
+        if (rawGrade !== null && Number.isFinite(rawGrade) && Number.isFinite(bareme) && bareme > 0) {
+            const clampedGrade = Math.min(20, Math.max(0, (rawGrade / bareme) * 20));
+            if (ed.isCustom) {
+                this.customNotes.forEach(cn => {
+                    if (ed.sharedGroupId ? cn.sharedGroupId === ed.sharedGroupId : cn.id === ed.id) {
+                        cn.grade = clampedGrade;
+                        this.editedNoteGrades.set(cn.id, clampedGrade);
+                    }
+                });
+            } else if (ed.originalGrade !== null && Math.abs(clampedGrade - ed.originalGrade) < 0.005) {
+                this.editedNoteGrades.delete(ed.id);
+            } else {
+                this.editedNoteGrades.set(ed.id, clampedGrade);
+            }
         }
     }
 
@@ -458,38 +457,34 @@ export class SimulateurNotes {
         let matchedCount = 0;
 
         this.semestre.UEList.forEach((ueItem, uIdx) => {
-            if (!params.repliquer) {
-                if (params.ueIndexCible !== null && uIdx !== params.ueIndexCible) {
-                    return;
-                }
-                if (params.ueIndexCible === null && matchedCount > 0) {
-                    return;
-                }
+            const skipForTarget = !params.repliquer && params.ueIndexCible !== null && uIdx !== params.ueIndexCible;
+            const skipDuplicate = !params.repliquer && params.ueIndexCible === null && matchedCount > 0;
+            if (!skipForTarget && !skipDuplicate) {
+                const saeCutoff = ueItem.SAEIndex;
+                ueItem.Ressources.forEach((rItem, rIdx) => {
+                    const rName = this.obtenirNomRessource(uIdx, rIdx, "");
+                    if (this.normaliserCleRessource(rName) === targetKey) {
+                        matchedCount++;
+                        const rPole: "ressources" | "sae" = rIdx >= saeCutoff ? "sae" : "ressources";
+                        this.customNotes.push({
+                            id: `${groupId}_ue_${uIdx}_r_${rIdx}`,
+                            ueIndex: uIdx,
+                            resIndex: rIdx,
+                            secIndex: -1,
+                            pole: rPole,
+                            resourceName: rName,
+                            sectionName: "Note Projetée",
+                            grade: clampedGrade,
+                            noteCoeff: coeff,
+                            sectionCoeff: coeff,
+                            resourceCoeff: rItem.Coefficient > 0 ? rItem.Coefficient : 1,
+                            coefficient: coeff,
+                            isCustom: true,
+                            sharedGroupId: groupId
+                        });
+                    }
+                });
             }
-            const saeCutoff = ueItem.SAEIndex;
-            ueItem.Ressources.forEach((rItem, rIdx) => {
-                const rName = this.obtenirNomRessource(uIdx, rIdx, "");
-                if (this.normaliserCleRessource(rName) === targetKey) {
-                    matchedCount++;
-                    const rPole: "ressources" | "sae" = rIdx >= saeCutoff ? "sae" : "ressources";
-                    this.customNotes.push({
-                        id: `${groupId}_ue_${uIdx}_r_${rIdx}`,
-                        ueIndex: uIdx,
-                        resIndex: rIdx,
-                        secIndex: -1,
-                        pole: rPole,
-                        resourceName: rName,
-                        sectionName: "Note Projetée",
-                        grade: clampedGrade,
-                        noteCoeff: coeff,
-                        sectionCoeff: coeff,
-                        resourceCoeff: rItem.Coefficient > 0 ? rItem.Coefficient : 1,
-                        coefficient: coeff,
-                        isCustom: true,
-                        sharedGroupId: groupId
-                    });
-                }
-            });
         });
 
         if (matchedCount === 0) {
