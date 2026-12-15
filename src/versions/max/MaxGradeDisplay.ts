@@ -27,11 +27,4 @@ export class MaxGradeDisplay extends MainPageGradeDisplay {
             this.dashboard.Update(semester);
         }
     }
-
-    public override UpdateGrades(semester: Semestre): void {
-        super.UpdateGrades(semester);
-        if (this.dashboard) {
-            this.dashboard.Update(semester);
-        }
-    }
 }

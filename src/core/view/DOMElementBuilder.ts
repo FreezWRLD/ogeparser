@@ -4,23 +4,22 @@
  * reconstruite par rétro-ingénierie depuis `src/View/DOMElementBuilder.ts` de l'extension originale
  * OGE Parser v5.7 créée par Helix (`helix7090`, Chrome Web Store ID: pcojaianimgngpbckoecalcimfppkpcg)
  * — voir README.md (art. L122-6-1 CPI).
- * Extensions par Joachim (`FreezWRLD`) : `UpdateResultCell`, `CreateGradeElement`, `data-oge-*` et `textContent`.
+ * Extensions par Joachim (`FreezWRLD`) : `UpdateResultCell`, `data-oge-*`, `textContent` et `number | null`.
  */
-import {GradeCoefficientPair} from "../model/types/GradeCoefficientPair";
 
 /**
- * Créateur et gestionnaire des éléments HTML injectés pour les résultats OGE
+ * Créateur et gestionnaire des éléments HTML injectés pour les résultats OGE.
  */
 export class DOMElementBuilder {
     private static readonly CLASS_NAME = "R";
     private static readonly CAN_BE_ORANGE = true;
 
     /**
-     * Crée une cellule HTML <td> contenant le résultat
-     * @param result Résultat numérique de la moyenne
-     * @param cellType Identifiant optionnel du type de cellule pour mise à jour dynamique
+     * Crée une cellule HTML `<td>` contenant le résultat.
+     * @param result Résultat numérique de la moyenne, ou `null` si indisponible
+     * @param cellType Identifiant optionnel du type de cellule
      */
-    public static CreateResultCell(result: number, cellType: string = "result"): HTMLTableCellElement {
+    public static CreateResultCell(result: number | null, cellType: string = "result"): HTMLTableCellElement {
         const color = this.GetColor(result);
         const cell = this.CreateTableCell(result, [this.CLASS_NAME, color]);
         cell.setAttribute("data-oge-cell", "true");
@@ -29,35 +28,27 @@ export class DOMElementBuilder {
     }
 
     /**
-     * Met à jour une cellule existante en place
+     * Met à jour une cellule existante en place.
      */
-    public static UpdateResultCell(cell: HTMLTableCellElement, result: number): void {
-        const text = (!isNaN(result) && result >= 0) ? result.toFixed(2) : "\u00A0N/A\u00A0";
+    public static UpdateResultCell(cell: HTMLTableCellElement, result: number | null): void {
+        const text = (result !== null && Number.isFinite(result) && result >= 0)
+            ? result.toFixed(2)
+            : "\u00A0N/A\u00A0";
         cell.textContent = text;
 
-        // Mise à jour de la couleur
         cell.classList.remove("Green", "Orange", "Red", "Black");
         cell.classList.add(this.GetColor(result));
     }
 
-    /**
-     * Crée une note avec son coefficient pour l'ajouter à la section
-     */
-    public static CreateGradeElement(grade: GradeCoefficientPair): HTMLSpanElement {
-        const child = document.createElement("span");
-        child.textContent = grade.grade.toString();
-        return child;
-    }
-
-    private static CreateTableCell(value: number | string, classesToAdd: string[]): HTMLTableCellElement {
+    private static CreateTableCell(value: number | string | null, classesToAdd: string[]): HTMLTableCellElement {
         const child = document.createElement("td");
         let text: string = "\u00A0N/A\u00A0";
 
         if (typeof value === "number") {
-            if (!isNaN(value) && value >= 0) {
+            if (Number.isFinite(value) && value >= 0) {
                 text = value.toFixed(2);
             }
-        } else {
+        } else if (typeof value === "string") {
             text = value;
         }
 
@@ -72,17 +63,20 @@ export class DOMElementBuilder {
         });
     }
 
-    public static GetColor(grade: number): string {
+    /**
+     * Détermine la classe CSS sémantique (`Green`, `Orange`, `Red`, `Black`) selon la note.
+     *
+     * @param grade Moyenne ou note sur 20, ou `null` si absente.
+     */
+    public static GetColor(grade: number | null): string {
         let color = "Black";
-        if (!isNaN(grade)) {
+        if (grade !== null && Number.isFinite(grade)) {
             if (grade >= 10) {
                 color = "Green";
+            } else if (this.CAN_BE_ORANGE && grade >= 8) {
+                color = "Orange";
             } else {
-                if (this.CAN_BE_ORANGE && grade >= 8) {
-                    color = "Orange";
-                } else {
-                    color = "Red";
-                }
+                color = "Red";
             }
         }
         return color;

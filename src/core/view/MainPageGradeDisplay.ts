@@ -4,25 +4,37 @@
  * `src/View/GradeDisplay/MainPage/MainPageGradeDisplay.ts` de l'extension originale OGE Parser v5.7
  * créée par Helix (`helix7090`, Chrome Web Store ID: pcojaianimgngpbckoecalcimfppkpcg)
  * — voir README.md (art. L122-6-1 CPI).
- * Sécurisée via `replaceChildren` et étendue avec `UpdateGrades` par Joachim (`FreezWRLD`).
+ * Sécurisée via `replaceChildren` et adaptée avec l'injection de `IViewParser` par Joachim (`FreezWRLD`).
  */
 import {Semestre} from "../model/elements/Semestre";
 import {GradeDisplay} from "./GradeDisplay";
+import {IViewParser} from "../model/parsing/IViewParser";
+import {Parser} from "../model/parsing/Parser";
 import {ViewParser} from "../model/parsing/ViewParser";
 import {MainPageGradeView} from "./MainPageGradeView";
 
 /**
- * Affichage des résultats sur la page principale OGE
+ * Affichage des résultats sur la page principale OGE.
  */
 export class MainPageGradeDisplay implements GradeDisplay {
     private readonly GRADE_WARNING_BASE_ID: string = "mainBilanForm:bilanAvantJuryMobilePanel1";
-    private readonly GRADE_WARNING_DATE_FORMAT: RegExp = new RegExp(/\d{1,2} .+ 20\d\d/);
+    private readonly GRADE_WARNING_DATE_FORMAT: RegExp = /\d{1,2} .+ 20\d\d/;
     private readonly GRADE_WARNING_PATH: number[] = [0, 0, 1];
+    private readonly creerViewParser: () => IViewParser;
+
+    /**
+     * Crée le gestionnaire d'affichage principal en recevant une fabrique d'analyseur de vue.
+     *
+     * @param creerViewParser Fabrique fournissant un `IViewParser` frais à chaque rendu.
+     */
+    public constructor(creerViewParser: () => IViewParser = () => new ViewParser()) {
+        this.creerViewParser = creerViewParser;
+    }
 
     public DisplayWarning(): void {
         const warningDiv: HTMLElement | null = document.getElementById(this.GRADE_WARNING_BASE_ID);
 
-        let semesterEndDate: string | undefined = undefined;
+        let semesterEndDate: string | undefined;
         if (warningDiv && warningDiv.textContent != null) {
             const base = warningDiv.textContent.replace(/\n/g, "").trim();
             semesterEndDate = base.match(this.GRADE_WARNING_DATE_FORMAT)?.[0];
@@ -30,7 +42,7 @@ export class MainPageGradeDisplay implements GradeDisplay {
 
         if (warningDiv) {
             try {
-                const target = ViewParser.GetChild(warningDiv, this.GRADE_WARNING_PATH);
+                const target = Parser.GetChild(warningDiv, this.GRADE_WARNING_PATH);
                 const boldVraies = document.createElement("b");
                 boldVraies.textContent = "vraies";
                 const boldDisclaimer = document.createElement("b");
@@ -50,14 +62,9 @@ export class MainPageGradeDisplay implements GradeDisplay {
     }
 
     public DisplayGrades(semester: Semestre): void {
-        if (!ViewParser.Instance.AreGradesShown) {
-            MainPageGradeView.AddGradeResultsToPage(semester);
-        }
-    }
-
-    public UpdateGrades(semester: Semestre): void {
-        if (!ViewParser.Instance.AreGradesShown) {
-            MainPageGradeView.UpdateGradeResultsOnPage(semester);
+        const viewParser = this.creerViewParser();
+        if (!viewParser.AreGradesShown) {
+            MainPageGradeView.AddGradeResultsToPage(semester, viewParser);
         }
     }
 }

@@ -11,7 +11,8 @@ import {Section} from "../../core/model/elements/Section";
 import {Semestre} from "../../core/model/elements/Semestre";
 import {UE} from "../../core/model/elements/UE";
 import {StringParser} from "../../core/model/parsing/StringParser";
-import {FixedCalculationStrategy} from "../../core/model/strategies/FixedCalculationStrategy";
+import {IUECalculationStrategy} from "../../core/model/strategies/IUECalculationStrategy";
+import {StrategieCalculPolesBUT} from "../../core/model/strategies/StrategieCalculPolesBUT";
 import {cleanText, inferCompetencyNumber, simplifyUEName} from "./DomUtils";
 import {OgeShell} from "./OgeShell";
 
@@ -165,7 +166,7 @@ export class SemesterStore {
     private activeIndex: number = 0;
     private syncing: boolean = false;
     private listeners: Set<() => void> = new Set();
-    private readonly strategy = new FixedCalculationStrategy();
+    private readonly strategy: IUECalculationStrategy = new StrategieCalculPolesBUT();
 
     private constructor() {
         this.loadFromStorage();
@@ -383,7 +384,7 @@ export class SemesterStore {
                 resources
             });
 
-            const computed = !isNaN(ueModel.Average) ? Math.round((ueModel.Average + 1e-9) * 100) / 100 : null;
+            const computed = ueModel.Average !== null ? Math.round((ueModel.Average + 1e-9) * 100) / 100 : null;
             return {
                 code,
                 sem: semNum,
@@ -429,9 +430,11 @@ export class SemesterStore {
                 r.sections.map(sec =>
                     new Section(
                         sec.coef,
-                        sec.notes.map(n => new Note({grade: n.grade, coefficient: n.coefficient}))
+                        sec.notes.map(n => new Note({grade: n.grade, coefficient: n.coefficient})),
+                        sec.name
                     )
-                )
+                ),
+                r.name
             )
         );
         return new UE(u.coef, resModels, u.saeIndex, u.name, this.strategy, u.poleCCCoeff, u.poleSAECoeff);
@@ -468,7 +471,7 @@ export class SemesterStore {
         if (parsedSemester) {
             let count = 0;
             parsedSemester.UEList.forEach((ue, idx) => {
-                if (stored.ues[idx] && stored.ues[idx].value == null && !isNaN(ue.Average)) {
+                if (stored.ues[idx] && stored.ues[idx].value == null && ue.Average !== null) {
                     stored.ues[idx].value = Math.round((ue.Average + 1e-9) * 100) / 100;
                 }
                 ue.Ressources.forEach(r => {
@@ -645,8 +648,8 @@ export class SemesterStore {
 
     public computeJourney(overrideActive?: {
         key: string;
-        ueAverages: number[];
-        semesterAvg: number;
+        ueAverages: (number | null)[];
+        semesterAvg: number | null;
     }): JourneyData {
         const effectiveCache: Record<string, StoredSemester> = {};
         Object.entries(this.cache).forEach(([k, v]) => {
@@ -657,12 +660,12 @@ export class SemesterStore {
             const base = effectiveCache[overrideActive.key];
             effectiveCache[overrideActive.key] = {
                 ...base,
-                average: !isNaN(overrideActive.semesterAvg) ? overrideActive.semesterAvg : base.average,
+                average: overrideActive.semesterAvg !== null ? overrideActive.semesterAvg : base.average,
                 ues: base.ues.map((u, idx) => {
                     const simVal = overrideActive.ueAverages[idx];
                     return {
                         ...u,
-                        value: simVal != null && !isNaN(simVal) ? simVal : u.value
+                        value: simVal != null && Number.isFinite(simVal) ? simVal : u.value
                     };
                 })
             };

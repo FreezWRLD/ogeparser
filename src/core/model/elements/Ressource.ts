@@ -8,12 +8,21 @@ import {Section} from "./Section";
 
 /** Représente une Ressource ou une SAÉ */
 export class Ressource extends Element {
+    private readonly nom: string;
+
     /**
      * Constructeur par défaut d'une Ressource
      * @param coefficient Coefficient de la ressource
      * @param sections Sections composant cette ressource
+     * @param nom Intitulé de la ressource dans OGE
      */
-    public constructor(coefficient: number, sections: Section[]) {
+    public constructor(coefficient: number, sections: Section[], nom: string = "") {
         super(coefficient, sections);
+        this.nom = nom;
+    }
+
+    /** Intitulé de la ressource ou SAÉ */
+    public get Nom(): string {
+        return this.nom;
     }
 }

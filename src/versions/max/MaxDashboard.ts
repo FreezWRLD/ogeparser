@@ -1,10 +1,12 @@
 import {Semestre} from "../../core/model/elements/Semestre";
 import {UE} from "../../core/model/elements/UE";
+import {Ressource} from "../../core/model/elements/Ressource";
 import {Section} from "../../core/model/elements/Section";
 import {Note} from "../../core/model/elements/Note";
+import {calculerMoyennePonderee} from "../../core/model/math/MoyennePonderee";
 import {DOMElementBuilder} from "../../core/view/DOMElementBuilder";
-import {FixedCalculationStrategy} from "../../core/model/strategies/FixedCalculationStrategy";
-import {GradeParser} from "../../core/model/parsing/GradeParser";
+import {IUECalculationStrategy} from "../../core/model/strategies/IUECalculationStrategy";
+import {StrategieCalculPolesBUT} from "../../core/model/strategies/StrategieCalculPolesBUT";
 import {formatCoeff, inferCompetencyNumber, setHtmlContent, simplifyUEName} from "./DomUtils";
 import {OgeTheme} from "./OgeTheme";
 import {OgeShell} from "./OgeShell";
@@ -19,14 +21,14 @@ export interface NoteItem {
     pole: "ressources" | "sae";
     resourceName: string;
     sectionName: string;
-    grade: number;
+    grade: number | null;
     noteCoeff: number;
     sectionCoeff: number;
     resourceCoeff: number;
     coefficient: number;
     isCustom?: boolean;
     sharedGroupId?: string;
-    originalGrade?: number;
+    originalGrade?: number | null;
 }
 
 export type ViewMode = "max" | "raw" | "basic";
@@ -37,13 +39,13 @@ export type ViewMode = "max" | "raw" | "basic";
  *
  * Dépend directement du socle rétro-ingéniéré d'OGE Parser v5.7 créé par Helix (`helix7090`,
  * Chrome Web Store ID: pcojaianimgngpbckoecalcimfppkpcg) : `Semestre`, `UE`, `Section`,
- * `Note`, `GradeParser` et `DOMElementBuilder` — voir README.md (art. L122-6-1 CPI).
+ * `Note` et `DOMElementBuilder` — voir README.md (art. L122-6-1 CPI).
  */
 export class MaxDashboard {
     private readonly ROOT_ID = "oge-max-root";
     private readonly SELECTED_SEM_KEY = "oge_selected_sem_key_v1";
     private semester: Semestre;
-    private readonly strategy: FixedCalculationStrategy;
+    private readonly strategy: IUECalculationStrategy;
     private readonly store: SemesterStore;
     private selectedTabIndex: number | null = null;
     private cachedResourceNames: string[][] | null = null;
@@ -63,8 +65,8 @@ export class MaxDashboard {
     private editingNote: {
         id: string;
         label: string;
-        originalGrade: number;
-        currentGrade: number;
+        originalGrade: number | null;
+        currentGrade: number | null;
         isCustom: boolean;
         sharedGroupId?: string;
     } | null = null;
@@ -77,7 +79,7 @@ export class MaxDashboard {
 
     public constructor(semester: Semestre) {
         this.semester = semester;
-        this.strategy = new FixedCalculationStrategy();
+        this.strategy = new StrategieCalculPolesBUT();
 
         // Récupère la préférence enregistrée (par défaut 'max')
         if (typeof localStorage !== "undefined") {
@@ -290,7 +292,7 @@ export class MaxDashboard {
                 const noteElements = sec.SubElements as Note[];
                 const validNotesTotalCoeff = noteElements.reduce((acc, n) => {
                     const nc = n.Coefficient > 0 ? n.Coefficient : 1.0;
-                    return !isNaN(n.Average) ? acc + nc : acc;
+                    return n.Average !== null ? acc + nc : acc;
                 }, 0);
 
                 noteElements.forEach((note, noteIdx) => {
@@ -330,9 +332,9 @@ export class MaxDashboard {
      * (`UE` -> `Ressource` -> `Section` -> `Note`) issue d'OGE Parser v5.7 d'Helix (`helix7090`).
      */
     private computeUESimulatedStats(ueIndex: number, ue: UE): {
-        average: number;
-        ccAverage: number;
-        saeAverage: number;
+        average: number | null;
+        ccAverage: number | null;
+        saeAverage: number | null;
     } {
         const allNotes = this.extractNotesForUE(ueIndex, ue);
         const hasModifications = allNotes.some(
@@ -348,34 +350,34 @@ export class MaxDashboard {
         }
 
         const saeCutoff = ue.SAEIndex;
-        const ccResourceItems: { average: number; coefficient: number }[] = [];
-        const saeResourceItems: { average: number; coefficient: number }[] = [];
+        const ccResourceItems: { moyenne: number | null; coefficient: number }[] = [];
+        const saeResourceItems: { moyenne: number | null; coefficient: number }[] = [];
 
         ue.Ressources.forEach((res, resIdx) => {
             const isSAE = resIdx >= saeCutoff;
             const sections = res.SubElements as Section[];
-            const sectionItems: { average: number; coefficient: number }[] = [];
+            const sectionItems: { moyenne: number | null; coefficient: number }[] = [];
 
             sections.forEach((sec, secIdx) => {
                 const secNotes = allNotes.filter(
                     n => !n.isCustom && n.resIndex === resIdx && n.secIndex === secIdx && !this.disabledNoteIds.has(n.id)
                 );
-                const secAvg = this.strategy.calculateSectionAverage(
-                    secNotes.map(n => ({ grade: n.grade, coefficient: n.noteCoeff }))
+                const secAvg = calculerMoyennePonderee(
+                    secNotes.map(n => ({ moyenne: n.grade, coefficient: n.noteCoeff }))
                 );
-                if (!isNaN(secAvg)) {
-                    sectionItems.push({ average: secAvg, coefficient: sec.Coefficient });
+                if (secAvg !== null) {
+                    sectionItems.push({ moyenne: secAvg, coefficient: sec.Coefficient });
                 }
             });
 
-            const resAvg = this.strategy.calculateResourceAverage([
+            const resAvg = calculerMoyennePonderee([
                 ...sectionItems,
                 ...allNotes
                     .filter(n => n.isCustom && n.resIndex === resIdx && !this.disabledNoteIds.has(n.id))
-                    .map(cn => ({ average: cn.grade, coefficient: cn.coefficient }))
+                    .map(cn => ({ moyenne: cn.grade, coefficient: cn.coefficient }))
             ]);
-            if (!isNaN(resAvg)) {
-                const item = { average: resAvg, coefficient: res.Coefficient };
+            if (resAvg !== null) {
+                const item = { moyenne: resAvg, coefficient: res.Coefficient };
                 if (isSAE) saeResourceItems.push(item);
                 else ccResourceItems.push(item);
             }
@@ -384,50 +386,37 @@ export class MaxDashboard {
         // Notes projetées ajoutées au niveau du pôle (sans ressource cible)
         const poleCustomNotes = allNotes.filter(n => n.isCustom && n.resIndex === -1 && !this.disabledNoteIds.has(n.id));
         poleCustomNotes.forEach(cn => {
-            if (!isNaN(cn.grade) && cn.coefficient > 0) {
-                const item = { average: cn.grade, coefficient: cn.coefficient };
+            if (cn.grade !== null && cn.coefficient > 0) {
+                const item = { moyenne: cn.grade, coefficient: cn.coefficient };
                 if (cn.pole === "sae") saeResourceItems.push(item);
                 else ccResourceItems.push(item);
             }
         });
 
-        const avgCC = this.computeWeightedItemsAverage(ccResourceItems);
-        const avgSAE = this.computeWeightedItemsAverage(saeResourceItems);
+        const avgCC = calculerMoyennePonderee(ccResourceItems);
+        const avgSAE = calculerMoyennePonderee(saeResourceItems);
 
         return {
-            average: this.strategy.calculateUEAverage({
-                resources: [...ccResourceItems, ...saeResourceItems],
-                ccAverage: avgCC,
-                saeAverage: avgSAE,
-                poleCCCoeff: ue.Details.PoleCCCoeff,
-                poleSAECoeff: ue.Details.PoleSAECoeff
+            average: this.strategy.calculerMoyenneUE({
+                ressources: [...ccResourceItems, ...saeResourceItems],
+                moyenneCC: avgCC,
+                moyenneSAE: avgSAE,
+                coeffPoleCC: ue.Details.PoleCCCoeff,
+                coeffPoleSAE: ue.Details.PoleSAECoeff
             }),
             ccAverage: avgCC,
             saeAverage: avgSAE
         };
     }
 
-    private computeWeightedItemsAverage(items: { average: number; coefficient: number }[]): number {
-        if (items.length === 0) return NaN;
-        let sum = 0;
-        let totalCoeff = 0;
-        items.forEach(item => {
-            if (!isNaN(item.average) && item.coefficient > 0) {
-                sum += item.average * item.coefficient;
-                totalCoeff += item.coefficient;
-            }
-        });
-        return totalCoeff > 0 ? sum / totalCoeff : NaN;
-    }
-
     private computeGlobalStats(): {
-        semesterAvg: number;
-        originalAvg: number;
+        semesterAvg: number | null;
+        originalAvg: number | null;
         isSimulated: boolean;
         diffSemester: number;
-        ueAverages: number[];
-        ccAverages: number[];
-        saeAverages: number[];
+        ueAverages: (number | null)[];
+        ccAverages: (number | null)[];
+        saeAverages: (number | null)[];
     } {
         const originalAvg = this.semester.Average;
         const ueStats = this.semester.UEList.map((ue, idx) => this.computeUESimulatedStats(idx, ue));
@@ -436,13 +425,13 @@ export class MaxDashboard {
         const saeAverages = ueStats.map(s => s.saeAverage);
 
         const simItems = this.semester.UEList.map((ue, idx) => ({
-            average: ueAverages[idx],
+            moyenne: ueAverages[idx],
             coefficient: ue.Coefficient
         }));
 
-        const semesterAvg = this.strategy.calculateSemesterAverage(simItems);
+        const semesterAvg = calculerMoyennePonderee(simItems);
         const isSimulated = this.disabledNoteIds.size > 0 || this.editedNoteGrades.size > 0 || this.customNotes.length > 0;
-        const diffSemester = !isNaN(originalAvg) && !isNaN(semesterAvg) ? semesterAvg - originalAvg : 0;
+        const diffSemester = originalAvg !== null && semesterAvg !== null ? semesterAvg - originalAvg : 0;
 
         return {
             semesterAvg,
@@ -461,9 +450,9 @@ export class MaxDashboard {
 
         const stats = this.computeGlobalStats();
         const avg = stats.semesterAvg;
-        const avgDisplay = !isNaN(avg) ? avg.toFixed(2) : "N/A";
+        const avgDisplay = avg !== null ? avg.toFixed(2) : "N/A";
         // Réutilise DOMElementBuilder.GetColor (convention Green/Orange/Red/Black d'OGE Parser v5.7 d'Helix / helix7090) pour l'ensemble du dashboard
-        const avgColor = !isNaN(avg) ? DOMElementBuilder.GetColor(avg) : "Black";
+        const avgColor = DOMElementBuilder.GetColor(avg);
 
         const storeTabs = this.store.Tabs;
         const activeTabIdx = this.selectedTabIndex ?? this.store.ActiveIndex;
@@ -498,19 +487,19 @@ export class MaxDashboard {
                 if (!BLOCKING_COMPETENCIES.has(compNum)) return;
                 const s4Val = stats.ueAverages[idx];
                 const s3Val = s3Stored?.ues.find(u => u.comp === compNum)?.value ?? null;
-                const annual = s3Val != null && !isNaN(s4Val) ? (s3Val + s4Val) / 2 : s4Val;
-                if (!isNaN(annual) && annual < 10) {
+                const annual = s3Val != null && s4Val !== null ? (s3Val + s4Val) / 2 : s4Val;
+                if (annual !== null && annual < 10) {
                     blockedUEIndices.add(idx);
                 }
             });
         }
         const hasBlockedUE = blockedUEIndices.size > 0;
 
-        const validCount = stats.ueAverages.filter(u => !isNaN(u) && u >= 10).length;
+        const validCount = stats.ueAverages.filter((u): u is number => u !== null && u >= 10).length;
         const totalUE = this.semester.UEList.length;
 
         const allValidated = validCount === totalUE && !hasBlockedUE;
-        const isPassable = !hasBlockedUE && !isNaN(avg) && avg >= 10 && stats.ueAverages.every(u => isNaN(u) || u >= 8);
+        const isPassable = !hasBlockedUE && avg !== null && avg >= 10 && stats.ueAverages.every(u => u === null || u >= 8);
 
         const statusLabel = hasBlockedUE
             ? "Bloqué"
@@ -593,9 +582,9 @@ export class MaxDashboard {
                             <div class="oge-ue-rect-list" aria-label="Statut des UEs">
                                 ${this.semester.UEList.map((ue, idx) => {
                                     const uAvg = stats.ueAverages[idx];
-                                    const uColor = blockedUEIndices.has(idx) ? "Violet" : (!isNaN(uAvg) ? DOMElementBuilder.GetColor(uAvg) : "Black");
+                                    const uColor = blockedUEIndices.has(idx) ? "Violet" : DOMElementBuilder.GetColor(uAvg);
                                     const shortName = this.simplifyUEName(ue.Name, idx);
-                                    const label = `${shortName} : ${!isNaN(uAvg) ? uAvg.toFixed(2) : "N/A"}`;
+                                    const label = `${shortName} : ${uAvg !== null ? uAvg.toFixed(2) : "N/A"}`;
                                     return `<button type="button" class="oge-ue-rect ${uColor}" data-action="jump-to-ue" data-ue-index="${idx}" title="${label.replace(/"/g, "&quot;")}" aria-label="${label.replace(/"/g, "&quot;")}"></button>`;
                                 }).join("")}
                             </div>
@@ -618,15 +607,17 @@ export class MaxDashboard {
                             const isExpanded = this.expandedUEIndex === idx;
                             const uAvg = stats.ueAverages[idx];
                             const isBlockedUE = blockedUEIndices.has(idx);
-                            const uColor = isBlockedUE ? "Violet" : (!isNaN(uAvg) ? DOMElementBuilder.GetColor(uAvg) : "Black");
+                            const uColor = isBlockedUE ? "Violet" : DOMElementBuilder.GetColor(uAvg);
                             const ccAvg = stats.ccAverages[idx];
                             const saeAvg = stats.saeAverages[idx];
                             const fullUEName = ue.Name || `UE ${idx + 1}`;
                             const shortUEName = this.simplifyUEName(ue.Name, idx);
-                            const pct = !isNaN(uAvg) ? Math.min(100, Math.max(0, (uAvg / 20) * 100)) : 0;
+                            const pct = uAvg !== null ? Math.min(100, Math.max(0, (uAvg / 20) * 100)) : 0;
                             const fillColor = isBlockedUE
                                 ? "#a855f7"
-                                : (uAvg >= 10 ? "var(--oge-color-valid)" : (uAvg >= 8 ? "var(--oge-color-warning)" : "var(--oge-color-danger)"));
+                                : (uAvg !== null && uAvg >= 10
+                                    ? "var(--oge-color-valid)"
+                                    : (uAvg !== null && uAvg >= 8 ? "var(--oge-color-warning)" : "var(--oge-color-danger)"));
 
                             const compNum = inferCompetencyNumber(fullUEName, idx);
                             const isBlockingBut2 = (activeSemNum === 3 || activeSemNum === 4) && BLOCKING_COMPETENCIES.has(compNum);
@@ -644,14 +635,14 @@ export class MaxDashboard {
                                                     ${isBlockedUE ? `<span class="oge-ue-blocked-tag" title="${BLOCKING_TOOLTIP.replace(/"/g, "&quot;")}">Bloqué</span>` : ""}
                                                 </div>
                                                 <div class="oge-ue-frames">
-                                                    <span class="oge-ue-stat-box" title="Moyenne du pôle Ressources (coeff ${ue.Details.PoleCCCoeff ?? 60})">Ressources <b>${!isNaN(ccAvg) ? ccAvg.toFixed(2) : "N/A"}</b></span>
-                                                    <span class="oge-ue-stat-box" title="Moyenne du pôle SAÉ (coeff ${ue.Details.PoleSAECoeff ?? 40})">SAÉ <b>${!isNaN(saeAvg) ? saeAvg.toFixed(2) : "N/A"}</b></span>
+                                                    <span class="oge-ue-stat-box" title="Moyenne du pôle Ressources (coeff ${ue.Details.PoleCCCoeff ?? 60})">Ressources <b>${ccAvg !== null ? ccAvg.toFixed(2) : "N/A"}</b></span>
+                                                    <span class="oge-ue-stat-box" title="Moyenne du pôle SAÉ (coeff ${ue.Details.PoleSAECoeff ?? 40})">SAÉ <b>${saeAvg !== null ? saeAvg.toFixed(2) : "N/A"}</b></span>
                                                 </div>
                                             </div>
 
                                             <div class="oge-ue-score-group">
                                                 <span class="oge-ue-badge ${uColor}" title="${isBlockedUE ? BLOCKING_TOOLTIP.replace(/"/g, "&quot;") : "Moyenne de la compétence"}">
-                                                    ${!isNaN(uAvg) ? uAvg.toFixed(2) : "N/A"}
+                                                    ${uAvg !== null ? uAvg.toFixed(2) : "N/A"}
                                                 </span>
                                             </div>
                                         </div>
@@ -798,38 +789,22 @@ export class MaxDashboard {
         return this.stripTrailingCoeff(name).toLowerCase();
     }
 
-    // Invoque directement GradeParser.Instance.GetResources issu de la rétro-ingénierie d'OGE Parser v5.7 d'Helix (helix7090)
+    // Lit l'intitulé encapsulé dans le modèle Ressource (issu d'OGE Parser v5.7 d'Helix / helix7090)
     private getResourceDisplayName(ueIdx: number, resIdx: number, fallback: string): string {
         const cached = this.cachedResourceNames?.[ueIdx]?.[resIdx];
         if (cached) return cached;
-        try {
-            const trEl = (GradeParser.Instance as any).GetResources?.(ueIdx)?.[resIdx];
-            const labelEl = trEl?.querySelector("td:first-child > div:first-child")
-                || trEl?.querySelector("td:first-child")
-                || trEl?.cells?.[0];
-            if (labelEl?.textContent) {
-                const text = labelEl.textContent.trim().replace(/\s+/g, " ");
-                if (text) return text;
-            }
-        } catch (_) {}
-        return fallback;
+        const res: Ressource | undefined = this.semester.UEList[ueIdx]?.Ressources[resIdx];
+        const nom = res?.Nom?.trim();
+        return nom || fallback;
     }
 
-    // Invoque directement GradeParser.Instance.GetSections issu de la rétro-ingénierie d'OGE Parser v5.7 d'Helix (helix7090)
+    // Lit l'intitulé encapsulé dans le modèle Section (issu d'OGE Parser v5.7 d'Helix / helix7090)
     private getSectionDisplayName(ueIdx: number, resIdx: number, secIdx: number, fallback: string): string {
         const cached = this.cachedSectionNames?.[ueIdx]?.[resIdx]?.[secIdx];
         if (cached) return cached;
-        try {
-            const secEl = (GradeParser.Instance as any).GetSections?.(ueIdx, resIdx)?.[secIdx];
-            if (secEl?.textContent) {
-                const raw = secEl.textContent.trim();
-                const bracketIdx = raw.indexOf("[");
-                if (bracketIdx > 0) {
-                    return raw.slice(0, bracketIdx).trim();
-                }
-            }
-        } catch (_) {}
-        return fallback;
+        const sec = this.semester.UEList[ueIdx]?.Ressources[resIdx]?.SubElements[secIdx] as Section | undefined;
+        const nom = sec?.Nom?.trim();
+        return nom || fallback;
     }
 
     private renderPoleResources(poleNotes: NoteItem[], ue: UE, ueIdx: number, pole: "ressources" | "sae"): string {
@@ -849,38 +824,38 @@ export class MaxDashboard {
             const resCoeff = resIdx >= 0 && ue.Ressources[resIdx]
                 ? ue.Ressources[resIdx].Coefficient
                 : groupNotes[0].resourceCoeff;
-            let resAvg = NaN;
+            let resAvg: number | null = null;
 
             if (resIdx >= 0 && ue.Ressources[resIdx]) {
                 const sections = ue.Ressources[resIdx].SubElements as Section[];
-                const secItems: { average: number; coefficient: number }[] = [];
+                const secItems: { moyenne: number | null; coefficient: number }[] = [];
                 sections.forEach((sec, secIdx) => {
                     const secNotes = groupNotes.filter(
                         n => !n.isCustom && n.secIndex === secIdx && !this.disabledNoteIds.has(n.id)
                     );
-                    const secAvg = this.strategy.calculateSectionAverage(
-                        secNotes.map(n => ({ grade: n.grade, coefficient: n.noteCoeff }))
+                    const secAvg = calculerMoyennePonderee(
+                        secNotes.map(n => ({ moyenne: n.grade, coefficient: n.noteCoeff }))
                     );
-                    if (!isNaN(secAvg)) {
-                        secItems.push({ average: secAvg, coefficient: sec.Coefficient });
+                    if (secAvg !== null) {
+                        secItems.push({ moyenne: secAvg, coefficient: sec.Coefficient });
                     }
                 });
                 const customInRes = groupNotes.filter(n => n.isCustom && !this.disabledNoteIds.has(n.id));
                 customInRes.forEach(cn => {
-                    if (!isNaN(cn.grade) && cn.coefficient > 0) {
-                        secItems.push({ average: cn.grade, coefficient: cn.coefficient });
+                    if (cn.grade !== null && cn.coefficient > 0) {
+                        secItems.push({ moyenne: cn.grade, coefficient: cn.coefficient });
                     }
                 });
-                resAvg = this.strategy.calculateResourceAverage(secItems);
+                resAvg = calculerMoyennePonderee(secItems);
             } else {
                 const enabledCustom = groupNotes.filter(n => !this.disabledNoteIds.has(n.id));
-                resAvg = this.computeWeightedItemsAverage(
-                    enabledCustom.map(n => ({ average: n.grade, coefficient: n.coefficient }))
+                resAvg = calculerMoyennePonderee(
+                    enabledCustom.map(n => ({ moyenne: n.grade, coefficient: n.coefficient }))
                 );
             }
 
-            const avgColor = !isNaN(resAvg) ? DOMElementBuilder.GetColor(resAvg) : "Black";
-            const avgText = !isNaN(resAvg) ? resAvg.toFixed(2) : "N/A";
+            const avgColor = DOMElementBuilder.GetColor(resAvg);
+            const avgText = resAvg !== null ? resAvg.toFixed(2) : "N/A";
 
             const displayTitle = this.formatResourceTitle(cleanTitle);
             const resHeat = Math.min(1, Math.max(0, Math.floor(resCoeff / 10) / 6)).toFixed(2);
@@ -935,11 +910,11 @@ export class MaxDashboard {
             }
 
             const activeNotes = typeNotes.filter(n => !this.disabledNoteIds.has(n.id));
-            const groupAvg = this.computeWeightedItemsAverage(
-                activeNotes.map(n => ({ average: n.grade, coefficient: n.coefficient }))
+            const groupAvg = calculerMoyennePonderee(
+                activeNotes.map(n => ({ moyenne: n.grade, coefficient: n.coefficient }))
             );
-            const groupAvgColor = !isNaN(groupAvg) ? DOMElementBuilder.GetColor(groupAvg) : "Black";
-            const groupAvgText = !isNaN(groupAvg) ? groupAvg.toFixed(2) : "N/A";
+            const groupAvgColor = DOMElementBuilder.GetColor(groupAvg);
+            const groupAvgText = groupAvg !== null ? groupAvg.toFixed(2) : "N/A";
             const totalCoeff = typeNotes.reduce((acc, n) => acc + (n.coefficient > 0 ? n.coefficient : 0), 0);
             const groupHeat = Math.min(1, Math.max(0, (totalCoeff - 1) / 9)).toFixed(2);
 
@@ -969,7 +944,7 @@ export class MaxDashboard {
     }
 
     private renderNoteActions(n: NoteItem): string {
-        const color = !isNaN(n.grade) ? DOMElementBuilder.GetColor(n.grade) : "Black";
+        const color = DOMElementBuilder.GetColor(n.grade);
         const heat = Math.min(1, Math.max(0, (n.coefficient - 1) / 9)).toFixed(2);
         return `
             <button class="oge-note-edit-btn" data-action="edit-note" data-note-id="${n.id}" data-ue-index="${n.ueIndex}" type="button" title="Modifier cette note (simulation)" aria-label="Modifier cette note">
@@ -979,7 +954,7 @@ export class MaxDashboard {
                 </svg>
             </button>
             <span class="oge-note-grade-val ${color}">
-                ${!isNaN(n.grade) ? n.grade.toFixed(2) : "N/A"}
+                ${n.grade !== null ? n.grade.toFixed(2) : "N/A"}
             </span>
             <span class="oge-chip-coeff" style="--coeff-heat: ${heat};">x${this.formatCoeff(n.coefficient)}</span>
             ${n.isCustom ? `
@@ -1030,8 +1005,8 @@ export class MaxDashboard {
     private renderAddNoteModal(): string {
         if (this.editingNote) {
             const ed = this.editingNote;
-            const defaultGrade = !isNaN(ed.currentGrade) ? parseFloat(ed.currentGrade.toFixed(2)) : 12;
-            const origLabel = !ed.isCustom && !isNaN(ed.originalGrade) && this.editedNoteGrades.has(ed.id)
+            const defaultGrade = ed.currentGrade !== null ? parseFloat(ed.currentGrade.toFixed(2)) : 12;
+            const origLabel = !ed.isCustom && ed.originalGrade != null && this.editedNoteGrades.has(ed.id)
                 ? ` · Originale : ${ed.originalGrade.toFixed(2)}/20`
                 : "";
 
@@ -1447,7 +1422,7 @@ export class MaxDashboard {
                                 this.editedNoteGrades.set(cn.id, clampedGrade);
                             }
                         });
-                    } else if (!isNaN(ed.originalGrade) && Math.abs(clampedGrade - ed.originalGrade) < 0.005) {
+                    } else if (ed.originalGrade != null && Math.abs(clampedGrade - ed.originalGrade) < 0.005) {
                         this.editedNoteGrades.delete(ed.id);
                     } else {
                         this.editedNoteGrades.set(ed.id, clampedGrade);
@@ -1556,11 +1531,11 @@ export class MaxDashboard {
         const stats = this.computeGlobalStats();
         const avg = stats.semesterAvg;
         let summary = `Bilan Semestre OGE Parser Max\n`;
-        summary += `Moyenne générale : ${!isNaN(avg) ? avg.toFixed(2) : "N/A"}/20 ${stats.isSimulated ? `(Simulée : ${stats.diffSemester >= 0 ? `+${stats.diffSemester.toFixed(2)}` : stats.diffSemester.toFixed(2)})` : ""}\n\n`;
+        summary += `Moyenne générale : ${avg !== null ? avg.toFixed(2) : "N/A"}/20 ${stats.isSimulated ? `(Simulée : ${stats.diffSemester >= 0 ? `+${stats.diffSemester.toFixed(2)}` : stats.diffSemester.toFixed(2)})` : ""}\n\n`;
 
         this.semester.UEList.forEach((ue, i) => {
             const uAvg = stats.ueAverages[i];
-            summary += `- ${ue.Name || `UE ${i + 1}`} : ${!isNaN(uAvg) ? uAvg.toFixed(2) : "N/A"}/20\n`;
+            summary += `- ${ue.Name || `UE ${i + 1}`} : ${uAvg !== null ? uAvg.toFixed(2) : "N/A"}/20\n`;
         });
 
         return summary;

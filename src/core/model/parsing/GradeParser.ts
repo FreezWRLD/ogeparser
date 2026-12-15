@@ -1,38 +1,34 @@
 /**
- * Singleton et méthodes (`Instance`, `Reset`, `GetGrades`, `RessourceCount`, `SectionCount`,
- * `SaeIndex`, `UECoefficient`, `RessourceCoefficient`, `SectionCoefficient`, `UEName`,
- * `GetResources`, `GetSections`) reconstruits par rétro-ingénierie depuis
- * `src/Model/LogicLayer/Parsing/GradeParser.ts` de l'extension originale OGE Parser v5.7
- * créée par Helix (`helix7090`, Chrome Web Store ID: pcojaianimgngpbckoecalcimfppkpcg)
- * — voir README.md (art. L122-6-1 CPI).
- * Ajouts/fiabilisations par Joachim (`FreezWRLD`) : `SaeIndex` via `compareDocumentPosition`,
- * `PoleCCCoefficient` et `PoleSAECoefficient`.
+ * Méthodes (`GetGrades`, `RessourceCount`, `SectionCount`, `SaeIndex`, `UECoefficient`,
+ * `RessourceCoefficient`, `SectionCoefficient`, `UEName`, `GetResources`, `GetSections`)
+ * reconstruites par rétro-ingénierie depuis `src/Model/LogicLayer/Parsing/GradeParser.ts`
+ * de l'extension originale OGE Parser v5.7 créée par Helix (`helix7090`,
+ * Chrome Web Store ID: pcojaianimgngpbckoecalcimfppkpcg) — voir README.md (art. L122-6-1 CPI).
+ *
+ * Ajouts et refactorisation par Joachim (`FreezWRLD`) : suppression du singleton,
+ * suppression de la dépendance à `ViewParser`, implémentation de `IGradeParser` avec
+ * `RessourceName` / `SectionName`, `PoleCCCoefficient` et `PoleSAECoefficient`.
  */
 import {GradeCoefficientPair} from "../types/GradeCoefficientPair";
+import {IGradeParser} from "./IGradeParser";
 import {Parser} from "./Parser";
 import {StringParser} from "./StringParser";
-import {ViewParser} from "./ViewParser";
 
 /**
- * Analyseur syntaxique du relevé de notes OGE
+ * Analyseur syntaxique du relevé de notes OGE.
  */
-export class GradeParser extends Parser {
-    private static instance: GradeParser;
-
-    private constructor() {
-        super();
-    }
-
-    public static get Instance(): GradeParser {
-        return this.instance || (this.instance = new this());
-    }
-
-    public static Reset(): void {
-        this.instance = new this();
+export class GradeParser extends Parser implements IGradeParser {
+    /**
+     * Crée un analyseur de notes pour une racine DOM donnée.
+     *
+     * @param racine Nœud parent contenant les tables de relevé de notes OGE.
+     */
+    public constructor(racine?: ParentNode) {
+        super(racine);
     }
 
     /**
-     * Parse et renvoie les notes et coefficients d'une section
+     * Parse et renvoie les notes et coefficients d'une section.
      */
     public GetGrades(ue: number, res: number, sect: number): GradeCoefficientPair[] {
         const sectionEl = this.GetSections(ue, res)[sect];
@@ -52,8 +48,7 @@ export class GradeParser extends Parser {
     /** Index de séparation à partir duquel commencent les SAÉ dans l'UE */
     public SaeIndex(ue: number): number {
         const resources = this.GetResources(ue);
-        const poleSaeTr = (this.Tables[ue]?.querySelector("tbody > tr.cell_BUT_SAE") as HTMLElement | null)
-            ?? ViewParser.Instance.GetPoleSaeElement(ue);
+        const poleSaeTr = this.GetPoleSaeElement(ue);
         if (!poleSaeTr) return -1;
 
         const idx = resources.findIndex(tr => Boolean(poleSaeTr.compareDocumentPosition(tr) & Node.DOCUMENT_POSITION_FOLLOWING));
@@ -81,7 +76,7 @@ export class GradeParser extends Parser {
 
     /** Coefficient du Pôle Ressource (CC) */
     public PoleCCCoefficient(ue: number): number {
-        const el = ViewParser.Instance.GetPoleCCElement(ue);
+        const el = this.GetPoleCCElement(ue);
         const text = el?.textContent ?? "";
         const coeff = StringParser.ClearCoefficient(text);
         return coeff > 0 ? coeff : 60;
@@ -89,7 +84,7 @@ export class GradeParser extends Parser {
 
     /** Coefficient du Pôle SAÉ */
     public PoleSAECoefficient(ue: number): number {
-        const el = ViewParser.Instance.GetPoleSaeElement(ue);
+        const el = this.GetPoleSaeElement(ue);
         const text = el?.textContent ?? "";
         const coeff = StringParser.ClearCoefficient(text);
         return coeff > 0 ? coeff : 40;
@@ -103,6 +98,22 @@ export class GradeParser extends Parser {
             ?.textContent
             ?.replace(/\n */g, "")
             ?? `UE ${ue + 1}`;
+    }
+
+    /** Intitulé d'une ressource ou SAÉ */
+    public RessourceName(ue: number, res: number): string {
+        const trEl = this.GetResources(ue)[res];
+        const labelEl = trEl?.querySelector("td:first-child > div:first-child")
+            ?? trEl?.querySelector("td:first-child");
+        return labelEl?.textContent?.trim().replace(/\s+/g, " ") ?? "";
+    }
+
+    /** Intitulé d'une section d'évaluation */
+    public SectionName(ue: number, res: number, sect: number): string {
+        const secEl = this.GetSections(ue, res)[sect];
+        const raw = secEl?.textContent?.trim() ?? "";
+        const bracketIdx = raw.indexOf("[");
+        return bracketIdx > 0 ? raw.slice(0, bracketIdx).trim() : "";
     }
 
     private GetResources(ue: number): HTMLElement[] {

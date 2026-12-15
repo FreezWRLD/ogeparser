@@ -8,7 +8,7 @@ import {GradeCoefficientPair} from "../types/GradeCoefficientPair";
 
 /** Représente une Note */
 export class Note extends Element {
-    private readonly grade: number;
+    private readonly grade: number | null;
 
     /**
      * Constructeur par défaut d'une Note
@@ -16,10 +16,11 @@ export class Note extends Element {
      */
     public constructor(grade: GradeCoefficientPair) {
         super(grade.coefficient, []);
-        this.grade = grade.grade;
+        this.grade = Number.isFinite(grade.grade) ? grade.grade : null;
     }
 
-    public get Average(): number {
+    /** Valeur de la note sur 20, ou `null` si invalide */
+    public override get Average(): number | null {
         return this.grade;
     }
 }

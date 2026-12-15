@@ -1,4 +1,4 @@
-import {FixedCalculationStrategy} from "../../core/model/strategies/FixedCalculationStrategy";
+import {calculerMoyennePonderee} from "../../core/model/math/MoyennePonderee";
 // Réutilise DOMElementBuilder.GetColor (classification Green/Orange/Red/Black) issu d'OGE Parser v5.7 d'Helix (helix7090) — voir README.md (art. L122-6-1 CPI).
 import {DOMElementBuilder} from "../../core/view/DOMElementBuilder";
 import {escapeHtml, inferCompetencyNumber, setHtmlContent} from "./DomUtils";
@@ -34,9 +34,9 @@ interface DetailEvalRow {
     dateText: string;
     dateMs: number;
     label: string;
-    rawGrade: number;
+    rawGrade: number | null;
     bareme: number;
-    gradeOn20: number;
+    gradeOn20: number | null;
     coeff: number;
     rank: string;
     rankTone: RankTone;
@@ -46,13 +46,13 @@ interface DetailEvalRow {
 interface DetailSection {
     title: string;
     coeff: number;
-    average: number;
+    average: number | null;
     rows: DetailEvalRow[];
 }
 
 interface DetailPanelData {
     subjectTitle: string;
-    average: number;
+    average: number | null;
     sections: DetailSection[];
 }
 
@@ -63,7 +63,6 @@ interface DetailPanelData {
 export class DetailsPageView {
     private static instance: DetailsPageView | null = null;
     private readonly ROOT_ID = "oge-details-root";
-    private readonly strategy = new FixedCalculationStrategy();
 
     private currentViewMode: DetailsViewMode = "max";
     private selectedLinkId: string = "";
@@ -289,9 +288,11 @@ export class DetailsPageView {
                 const label = tds[1]?.textContent?.replace(/\s+/g, " ").trim() ?? "";
                 const gradeCellText = tds[2]?.textContent?.replace(/\s+/g, " ").trim() ?? "";
                 const gradeMatch = gradeCellText.match(/(\d+(?:[.,]\d+)?)\s*(?:\/\s*(\d+(?:[.,]\d+)?))?/);
-                const rawGrade = gradeMatch ? parseFloat(gradeMatch[1].replace(",", ".")) : NaN;
-                const bareme = gradeMatch && gradeMatch[2] ? parseFloat(gradeMatch[2].replace(",", ".")) : 20;
-                const gradeOn20 = !isNaN(rawGrade) && bareme > 0 ? (rawGrade / bareme) * 20 : NaN;
+                const parsedRaw = gradeMatch ? parseFloat(gradeMatch[1].replace(",", ".")) : null;
+                const rawGrade = parsedRaw !== null && Number.isFinite(parsedRaw) ? parsedRaw : null;
+                const parsedBareme = gradeMatch && gradeMatch[2] ? parseFloat(gradeMatch[2].replace(",", ".")) : 20;
+                const bareme = Number.isFinite(parsedBareme) && parsedBareme > 0 ? parsedBareme : 20;
+                const gradeOn20 = rawGrade !== null ? (rawGrade / bareme) * 20 : null;
 
                 const coefText = tds[3]?.textContent?.replace(/\s+/g, " ").trim() ?? "";
                 const coefMatch = coefText.match(/(\d+(?:[.,]\d+)?)/);
@@ -312,19 +313,19 @@ export class DetailsPageView {
                     rawGrade,
                     bareme,
                     gradeOn20,
-                    coeff: !isNaN(rowCoeff) && rowCoeff > 0 ? rowCoeff : 1,
+                    coeff: Number.isFinite(rowCoeff) && rowCoeff > 0 ? rowCoeff : 1,
                     rank: rankRaw,
                     rankTone,
                     isNew: isExplicitNew
                 });
             });
 
-            const secAvg = this.strategy.calculateSectionAverage(
-                rows.map((r) => ({grade: r.gradeOn20, coefficient: r.coeff}))
+            const secAvg = calculerMoyennePonderee(
+                rows.map((r) => ({moyenne: r.gradeOn20, coefficient: r.coeff}))
             );
             sections.push({
                 title,
-                coeff: !isNaN(coeff) && coeff > 0 ? coeff : 1,
+                coeff: Number.isFinite(coeff) && coeff > 0 ? coeff : 1,
                 average: secAvg,
                 rows
             });
@@ -339,8 +340,8 @@ export class DetailsPageView {
             });
         }
 
-        const subjectAvg = this.strategy.calculateResourceAverage(
-            sections.map((s) => ({average: s.average, coefficient: s.coeff}))
+        const subjectAvg = calculerMoyennePonderee(
+            sections.map((s) => ({moyenne: s.average, coefficient: s.coeff}))
         );
 
         return {subjectTitle, average: subjectAvg, sections};
@@ -380,8 +381,8 @@ export class DetailsPageView {
             isActive: li.classList.contains("ui-state-active")
         }));
 
-        const avgColor = detail && !isNaN(detail.average) ? DOMElementBuilder.GetColor(detail.average) : "Black";
-        const avgText = detail && !isNaN(detail.average) ? detail.average.toFixed(2) : "N/A";
+        const avgColor = detail && detail.average !== null ? DOMElementBuilder.GetColor(detail.average) : "Black";
+        const avgText = detail && detail.average !== null ? detail.average.toFixed(2) : "N/A";
 
         this.setHtmlContent(root, `
             <div class="oge-dashboard oge-details-shell">
@@ -464,8 +465,8 @@ export class DetailsPageView {
                                     ${detail.sections.length > 0 ? `
                                         <div class="oge-details-sections">
                                             ${detail.sections.map((sec) => {
-                                                const sColor = !isNaN(sec.average) ? DOMElementBuilder.GetColor(sec.average) : "Black";
-                                                const sAvg = !isNaN(sec.average) ? sec.average.toFixed(2) : "N/A";
+                                                const sColor = sec.average !== null ? DOMElementBuilder.GetColor(sec.average) : "Black";
+                                                const sAvg = sec.average !== null ? sec.average.toFixed(2) : "N/A";
                                                 return `
                                                     <div class="oge-details-section">
                                                         <div class="oge-details-section-head">
@@ -477,9 +478,9 @@ export class DetailsPageView {
                                                         </div>
                                                         <div class="oge-details-eval-list">
                                                             ${sec.rows.map((r) => {
-                                                                const gColor = !isNaN(r.gradeOn20) ? DOMElementBuilder.GetColor(r.gradeOn20) : "Black";
-                                                                const gText = !isNaN(r.rawGrade) ? r.rawGrade.toFixed(2) : "N/A";
-                                                                const showBareme = r.bareme !== 20 && !isNaN(r.rawGrade);
+                                                                const gColor = r.gradeOn20 !== null ? DOMElementBuilder.GetColor(r.gradeOn20) : "Black";
+                                                                const gText = r.rawGrade !== null ? r.rawGrade.toFixed(2) : "N/A";
+                                                                const showBareme = r.bareme !== 20 && r.rawGrade !== null;
                                                                 return `
                                                                     <div class="oge-details-eval-row ${r.isNew ? "is-new-eval" : ""}">
                                                                         <div class="oge-details-eval-left">

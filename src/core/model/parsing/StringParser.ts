@@ -17,9 +17,9 @@ export class StringParser {
     private static readonly STANDARDIZED_SCORE_BASE: number = 20;
 
     /**
-     * Nettoie et extrait le coefficient sous forme de nombre
+     * Nettoie et extrait le coefficient sous forme de nombre.
      * @param coefficientText Texte à nettoyer (ex: "(10.50)", "(60.0)", "Pôle Ressource (60.0)")
-     * @returns Coefficient sous forme de number
+     * @returns Coefficient sous forme de nombre (`0` si absent ou invalide)
      */
     public static ClearCoefficient(coefficientText: string): number {
         if (!coefficientText) return 0;
@@ -34,7 +34,7 @@ export class StringParser {
     }
 
     /**
-     * Récupère les notes d'une section avec leur coefficient
+     * Récupère les notes d'une section avec leur coefficient.
      * @param sectionText Texte de la section à analyser (ex: "TP [ 17.00/20.0 (1.0) 18.50/20.0 (1.0) ] (1.0)")
      * @returns Tableau d'objets contenant les notes normalisées sur 20 et leur coefficient
      */
@@ -42,8 +42,8 @@ export class StringParser {
         if (!sectionText) return [];
 
         // Recherche des crochets même à travers plusieurs lignes de DOM
-        const start = sectionText.indexOf('[');
-        const end = sectionText.lastIndexOf(']');
+        const start = sectionText.indexOf("[");
+        const end = sectionText.lastIndexOf("]");
         if (start === -1 || end === -1 || end <= start) return [];
 
         const insideBrackets = sectionText.slice(start + 1, end).trim();
@@ -51,7 +51,7 @@ export class StringParser {
     }
 
     /**
-     * Parse les couples Note/Coefficient à l'intérieur du bloc entre crochets
+     * Parse les couples Note/Coefficient à l'intérieur du bloc entre crochets.
      */
     private static GetGradeCoefficientPairs(insideText: string): GradeCoefficientPair[] {
         const pairs: GradeCoefficientPair[] = [];
@@ -62,14 +62,14 @@ export class StringParser {
 
         let match: RegExpExecArray | null;
         while ((match = regex.exec(insideText)) !== null) {
-            const rawScore = parseFloat(match[1].replace(',', '.'));
-            const baseScore = parseFloat(match[2].replace(',', '.'));
-            const coef = match[3] ? parseFloat(match[3].replace(/[()]/g, '').replace(',', '.').trim()) : 1;
+            const rawScore = parseFloat(match[1].replace(",", "."));
+            const baseScore = parseFloat(match[2].replace(",", "."));
+            const coef = match[3] ? parseFloat(match[3].replace(/[()]/g, "").replace(",", ".").trim()) : 1;
 
-            if (!isNaN(rawScore) && !isNaN(baseScore) && baseScore > 0) {
+            if (Number.isFinite(rawScore) && Number.isFinite(baseScore) && baseScore > 0) {
                 pairs.push({
                     grade: (rawScore / baseScore) * this.STANDARDIZED_SCORE_BASE,
-                    coefficient: (!isNaN(coef) && coef > 0) ? coef : 1
+                    coefficient: (Number.isFinite(coef) && coef > 0) ? coef : 1
                 });
             }
         }
@@ -85,7 +85,7 @@ export class StringParser {
                 const split = n.split("(");
                 if (split.length === 1) split.push("-1");
                 const norm = this.NormalizeGrade(split[0]);
-                if (!isNaN(norm)) {
+                if (norm !== null) {
                     pairs.push({
                         grade: norm,
                         coefficient: this.ClearCoefficient(split[1])
@@ -98,19 +98,19 @@ export class StringParser {
     }
 
     /**
-     * Normalise une note en la rapportant sur 20
+     * Normalise une note en la rapportant sur 20.
      * @param baseGrade Note à normaliser (ex: "10/20" ou "5/10" ou "14,5/20")
-     * @returns Note normalisée sur 20
+     * @returns Note normalisée sur 20, ou `null` si le format est invalide
      */
-    public static NormalizeGrade(baseGrade: string): number {
-        if (!baseGrade) return NaN;
+    public static NormalizeGrade(baseGrade: string): number | null {
+        if (!baseGrade) return null;
         const normalized = baseGrade.replace(",", ".").trim();
         const split: string[] = normalized.split(this.GRADE_SPLIT_CHAR);
-        if (split.length < 2) return NaN;
+        if (split.length < 2) return null;
 
         const val = parseFloat(split[0]);
         const base = parseFloat(split[1]);
-        if (isNaN(val) || isNaN(base) || base === 0) return NaN;
+        if (!Number.isFinite(val) || !Number.isFinite(base) || base <= 0) return null;
 
         return (val / base) * this.STANDARDIZED_SCORE_BASE;
     }
