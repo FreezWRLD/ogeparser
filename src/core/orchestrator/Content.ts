@@ -1,3 +1,10 @@
+/**
+ * Classe `Content` et flux `Setup` / `ProcessSemester` / `Display` reconstruits par rétro-ingénierie
+ * depuis `src/Content.ts` de l'extension originale OGE Parser v5.7 créée par Helix (`helix7090`,
+ * Chrome Web Store ID: pcojaianimgngpbckoecalcimfppkpcg) — voir README.md (art. L122-6-1 CPI).
+ * Étendu par Joachim (`FreezWRLD`) avec `SetupWithAjaxObserver`, `SwitchStrategy` et l'injection
+ * de dépendances par constructeur (en remplacement de `src/DependencyInjector.ts` d'Helix).
+ */
 import {GradeParser} from "../model/parsing/GradeParser";
 import {Semestre} from "../model/elements/Semestre";
 import {SemesterFactory} from "../model/factories/SemesterFactory";

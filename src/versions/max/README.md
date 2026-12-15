@@ -29,3 +29,9 @@ npm run dist:max      # Génère aussi les archives .zip dans dist/
 - **Firefox (officiel)** : installer depuis [Mozilla Add-ons](https://addons.mozilla.org/firefox/addon/oge_parser/) ou depuis une [Release GitHub](https://github.com/FreezWRLD/ogeparser/releases/latest).
 - **Chrome / Edge / Brave** : charger le dossier `dist/max/chrome` (ou le `.zip` décompressé depuis les Releases GitHub) dans `chrome://extensions/` (Mode développeur).
 - **Firefox (local / dev)** : charger `dist/max/firefox/manifest.json` depuis `about:debugging#/runtime/this-firefox`.
+
+## Origine & Crédits
+- **Auteur du projet original** : **Helix (`helix7090`)**, créateur de l'extension Chrome originale **OGE Parser (v5.7)** (`pcojaianimgngpbckoecalcimfppkpcg`).
+- La version **Max** s'appuie directement sur le socle `src/core/` (modèle métier, parseurs DOM et chaînes, stratégie historique `OriginCalculationStrategy`, échelle de couleurs `Green`/`Orange`/`Red`/`Black` et affichage natif dans `MainPageGradeDisplay`/`MainPageGradeView`) issu de la rétro-ingénierie de l'extension d'Helix (`helix7090`), ainsi que sur les classes `td.R` et les sélecteurs OGE réutilisés dans `MaxDashboard`, `SemesterStore`, `DetailsPageView`, `rawTableGlass.css` et `maxStyle.css`.
+- Pour l'inventaire complet des éléments dérivés et la mention juridique relative au Code de la propriété intellectuelle (art. L121-1, L122-6 et L122-6-1 CPI), voir le [`README.md` racine](../../../README.md#credits-et-propriete-intellectuelle).
+

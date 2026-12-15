@@ -1,3 +1,9 @@
+/**
+ * Reconstruit par rétro-ingénierie depuis `src/Model/LogicLayer/Factories/SemesterFactory.ts`
+ * de l'extension originale OGE Parser v5.7 créée par Helix (`helix7090`,
+ * Chrome Web Store ID: pcojaianimgngpbckoecalcimfppkpcg) — voir README.md (art. L122-6-1 CPI).
+ * Étendu par Joachim (`FreezWRLD`) avec l'injection de `IGradeCalculationStrategy` et des coefficients de pôles.
+ */
 import {Note} from "../elements/Note";
 import {Ressource} from "../elements/Ressource";
 import {Section} from "../elements/Section";

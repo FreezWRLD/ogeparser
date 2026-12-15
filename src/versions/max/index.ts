@@ -1,3 +1,9 @@
+/**
+ * Point d'entrée de la version Max.
+ * Sur `bilanEtu.xhtml`, s'appuie directement sur `Content` et `MaxGradeDisplay` (héritant de
+ * `MainPageGradeDisplay`), issus de la rétro-ingénierie d'OGE Parser v5.7 créé par Helix (`helix7090`,
+ * Chrome Web Store ID: pcojaianimgngpbckoecalcimfppkpcg) — voir README.md (art. L122-6-1 CPI).
+ */
 import {Content} from "../../core/orchestrator/Content";
 import {FixedCalculationStrategy} from "../../core/model/strategies/FixedCalculationStrategy";
 import {MaxGradeDisplay} from "./MaxGradeDisplay";
@@ -40,6 +46,7 @@ import {SemesterStore} from "./SemesterStore";
         }
 
         if (window.location.pathname.includes("bilanEtu.xhtml") || document.getElementById("mainBilanForm")) {
+            // Utilise directement Content et MaxGradeDisplay (héritant de MainPageGradeDisplay), issus d'Helix (helix7090)
             const content = new Content(new FixedCalculationStrategy(), new MaxGradeDisplay());
             Content.SetupWithAjaxObserver(content);
             return;

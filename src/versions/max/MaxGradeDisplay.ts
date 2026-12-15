@@ -5,7 +5,11 @@ import {MaxDashboard} from "./MaxDashboard";
 /**
  * Affichage des résultats pour la version Max :
  * Intègre le Dashboard Apple directement dans la page OGE
- * (Sans popup séparée, sans bannière superflue)
+ * (Sans popup séparée, sans bannière superflue).
+ *
+ * Hérite directement de `MainPageGradeDisplay` et consomme le modèle `Semestre` issus de la
+ * rétro-ingénierie d'OGE Parser v5.7 créé par Helix (`helix7090`, Chrome Web Store ID:
+ * pcojaianimgngpbckoecalcimfppkpcg) — voir README.md (art. L122-6-1 CPI).
  */
 export class MaxGradeDisplay extends MainPageGradeDisplay {
     private dashboard: MaxDashboard | null = null;

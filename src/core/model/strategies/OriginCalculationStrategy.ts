@@ -1,3 +1,9 @@
+/**
+ * Reproduit directement l'algorithme de moyenne pondérée brute d'OGE Parser v5.7
+ * créé par Helix (`helix7090`, Chrome Web Store ID: pcojaianimgngpbckoecalcimfppkpcg,
+ * issu de `Element.GetAverage`) et dépend directement du type `GradeCoefficientPair`
+ * — voir README.md (art. L122-6-1 CPI).
+ */
 import {GradeCoefficientPair} from "../types/GradeCoefficientPair";
 import {IGradeCalculationStrategy, ItemAverage, UECalculationParams} from "./IGradeCalculationStrategy";
 

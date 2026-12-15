@@ -30,8 +30,13 @@
     "parser",
     "simulator"
   ],
-  "author": "",
-  "license": "MIT",
+  "author": "Joachim (FreezWRLD)",
+  "contributors": [
+    {
+      "name": "Helix (helix7090) — Auteur original d'OGE Parser v5.7 (base rétro-ingéniérée dans src/core/)"
+    }
+  ],
+  "license": "SEE LICENSE IN README.md",
   "devDependencies": {
     "copy-webpack-plugin": "^12.0.2",
     "ts-loader": "^9.5.2",

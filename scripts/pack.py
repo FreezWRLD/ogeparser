@@ -1,3 +1,6 @@
+# Script d'empaquetage de OGE Parser (.zip, .user.js, updates.json).
+# Les bundles générés incluent `src/core/`, reconstruit par rétro-ingénierie à partir
+# de l'extension originale OGE Parser v5.7 d'Helix (`helix7090`) — voir README.md (art. L122-6-1 CPI).
 import json
 import os
 import re
@@ -66,7 +69,7 @@ def pack_userscript(version):
         f"// @namespace    {REPO_URL}\n"
         f"// @version      {manifest['version']}\n"
         f"// @description  {manifest['description']}\n"
-        "// @author       Joachim ft helix7090\n"
+        "// @author       Joachim (FreezWRLD) — basé sur OGE Parser v5.7 par Helix (helix7090)\n"
         f"{match_lines}\n"
         f"// @updateURL    {download_url}\n"
         f"// @downloadURL  {download_url}\n"

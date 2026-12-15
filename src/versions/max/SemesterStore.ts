@@ -1,3 +1,10 @@
+/**
+ * Stockage local multi-semestres et reconstruction de modèles pour la vue Parcours.
+ * Dépend directement des entités (`Note`, `Ressource`, `Section`, `Semestre`, `UE`),
+ * de `StringParser` et des sélecteurs DOM OGE issus de la rétro-ingénierie d'OGE Parser v5.7
+ * créé par Helix (`helix7090`, Chrome Web Store ID: pcojaianimgngpbckoecalcimfppkpcg)
+ * — voir README.md (art. L122-6-1 CPI).
+ */
 import {Note} from "../../core/model/elements/Note";
 import {Ressource} from "../../core/model/elements/Ressource";
 import {Section} from "../../core/model/elements/Section";
@@ -261,6 +268,13 @@ export class SemesterStore {
         return {tabs, activeIndex: active ? active.index : 0, tabMenuId, viewState};
     }
 
+    /**
+     * Parse le formulaire OGE pour extraire les UEs, ressources, sections et notes d'un semestre.
+     * Réutilise directement les sélecteurs DOM de `Parser.ts` (`thead > tr > td > div`,
+     * `.cell_BUT_RESSOURCE~tr:not(.cell_BUT_SAE)`, filtre `"Pasdenotesaisie"`,
+     * `div > span:nth-child(2)`, `sub:last-child`) ainsi que `StringParser` issus d'OGE Parser v5.7
+     * d'Helix (`helix7090`) — voir README.md (art. L122-6-1 CPI).
+     */
     public parseFormElement(formEl: ParentNode, tabs?: StoredTabInfo[], activeTab?: StoredTabInfo | null): StoredSemester {
         const tables = Array.from(formEl.querySelectorAll("table"));
         const noticeEl = formEl.querySelector(".blocRemarque");
@@ -407,6 +421,7 @@ export class SemesterStore {
         };
     }
 
+    /** Reconstruit une `UE` via les entités `Ressource`/`Section`/`Note`/`UE` issues d'OGE Parser v5.7 d'Helix (`helix7090`). */
     private buildUEModel(u: StoredUE): UE {
         const resModels = u.resources.map(r =>
             new Ressource(
@@ -422,6 +437,7 @@ export class SemesterStore {
         return new UE(u.coef, resModels, u.saeIndex, u.name, this.strategy, u.poleCCCoeff, u.poleSAECoeff);
     }
 
+    /** Reconstruit l'arbre `Semestre` via le modèle métier issu d'OGE Parser v5.7 d'Helix (`helix7090`). */
     public reconstructSemester(stored: StoredSemester): ReconstructedSemester {
         const ueModels = stored.ues.map(u => this.buildUEModel(u));
         const semester = new Semestre(ueModels, this.strategy);

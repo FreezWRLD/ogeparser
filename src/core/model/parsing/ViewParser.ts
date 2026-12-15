@@ -1,3 +1,11 @@
+/**
+ * Singleton et accesseurs DOM bindés (`GetUEElement`, `GetPoleCCElement`, `GetPoleSaeElement`,
+ * `GetCCGradeElements`, `GetSAEGradeElements`, `GetPoleElements`) reconstruits par rétro-ingénierie
+ * depuis `src/Model/LogicLayer/Parsing/ViewParser.ts` de l'extension originale OGE Parser v5.7
+ * créée par Helix (`helix7090`, Chrome Web Store ID: pcojaianimgngpbckoecalcimfppkpcg)
+ * — voir README.md (art. L122-6-1 CPI).
+ * Ajouts par Joachim (`FreezWRLD`) : `Reset()` et sélecteurs directs `.cell_BUT_RESSOURCE` / `.cell_BUT_SAE`.
+ */
 import {Parser} from "./Parser";
 
 /**

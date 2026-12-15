@@ -34,6 +34,10 @@ export type ViewMode = "max" | "raw" | "basic";
 /**
  * Dashboard Max - Calque pleine page au-dessus de tout
  * avec barre unifiée OgeShell, stockage local des semestres et comparaisons parcours.
+ *
+ * Dépend directement du socle rétro-ingéniéré d'OGE Parser v5.7 créé par Helix (`helix7090`,
+ * Chrome Web Store ID: pcojaianimgngpbckoecalcimfppkpcg) : `Semestre`, `UE`, `Section`,
+ * `Note`, `GradeParser` et `DOMElementBuilder` — voir README.md (art. L122-6-1 CPI).
  */
 export class MaxDashboard {
     private readonly ROOT_ID = "oge-max-root";
@@ -112,6 +116,7 @@ export class MaxDashboard {
         this.customNotes = [];
     }
 
+    // Réutilise l'ID #mainBilanForm:bilanAvantJuryMobilePanel1 et la regex de date de MainPageGradeDisplay.ts (Helix / helix7090)
     private readJuryDateFromDom(): string | null {
         const juryPanel = document.getElementById("mainBilanForm:bilanAvantJuryMobilePanel1");
         const juryDateMatch = juryPanel?.textContent?.replace(/\s+/g, " ").match(/\d{1,2}\s+\S+\s+20\d\d/);
@@ -258,7 +263,8 @@ export class MaxDashboard {
     }
 
     /**
-     * Extrait les notes réelles de l'UE dans l'ordre chronologique exact d'ajout sur OGE
+     * Extrait les notes réelles de l'UE dans l'ordre chronologique exact d'ajout sur OGE.
+     * Parcourt la hiérarchie `UE` / `Ressource` / `Section` / `Note` issue d'OGE Parser v5.7 d'Helix (`helix7090`).
      */
     private extractNotesForUE(ueIndex: number, ue: UE): NoteItem[] {
         const notes: NoteItem[] = [];
@@ -321,7 +327,7 @@ export class MaxDashboard {
 
     /**
      * Calcule la moyenne simulée d'une UE et ses pôles en respectant la hiérarchie OGE
-     * (Notes -> Sections -> Ressources -> Pôles -> UE)
+     * (`UE` -> `Ressource` -> `Section` -> `Note`) issue d'OGE Parser v5.7 d'Helix (`helix7090`).
      */
     private computeUESimulatedStats(ueIndex: number, ue: UE): {
         average: number;
@@ -456,6 +462,7 @@ export class MaxDashboard {
         const stats = this.computeGlobalStats();
         const avg = stats.semesterAvg;
         const avgDisplay = !isNaN(avg) ? avg.toFixed(2) : "N/A";
+        // Réutilise DOMElementBuilder.GetColor (convention Green/Orange/Red/Black d'OGE Parser v5.7 d'Helix / helix7090) pour l'ensemble du dashboard
         const avgColor = !isNaN(avg) ? DOMElementBuilder.GetColor(avg) : "Black";
 
         const storeTabs = this.store.Tabs;
@@ -673,7 +680,7 @@ export class MaxDashboard {
                     ` : ""}
                 </div>
             </div>
-            <div class="oge-credit-footer">OGE Parser - By Joachim ft helix7090</div>
+            <div class="oge-credit-footer">OGE Parser — Projet original par Helix (helix7090) · Développé par Joachim (FreezWRLD)</div>
         `);
 
         this.renderFloatingLayer();
@@ -721,7 +728,7 @@ export class MaxDashboard {
             footer = document.createElement("div");
             footer.id = "oge-origin-footer";
             footer.className = "oge-origin-credit-footer";
-            footer.textContent = "OGE Parser - By Joachim ft helix7090";
+            footer.textContent = "OGE Parser — Projet original par Helix (helix7090) · Développé par Joachim (FreezWRLD)";
             formEl.appendChild(footer);
         }
     }
@@ -791,6 +798,7 @@ export class MaxDashboard {
         return this.stripTrailingCoeff(name).toLowerCase();
     }
 
+    // Invoque directement GradeParser.Instance.GetResources issu de la rétro-ingénierie d'OGE Parser v5.7 d'Helix (helix7090)
     private getResourceDisplayName(ueIdx: number, resIdx: number, fallback: string): string {
         const cached = this.cachedResourceNames?.[ueIdx]?.[resIdx];
         if (cached) return cached;
@@ -807,6 +815,7 @@ export class MaxDashboard {
         return fallback;
     }
 
+    // Invoque directement GradeParser.Instance.GetSections issu de la rétro-ingénierie d'OGE Parser v5.7 d'Helix (helix7090)
     private getSectionDisplayName(ueIdx: number, resIdx: number, secIdx: number, fallback: string): string {
         const cached = this.cachedSectionNames?.[ueIdx]?.[resIdx]?.[secIdx];
         if (cached) return cached;

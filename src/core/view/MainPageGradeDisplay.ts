@@ -1,3 +1,11 @@
+/**
+ * Classe (`GRADE_WARNING_BASE_ID`, `GRADE_WARNING_DATE_FORMAT`, `GRADE_WARNING_PATH`, texte
+ * d'avertissement de `DisplayWarning` et `DisplayGrades`) reconstruite par rétro-ingénierie depuis
+ * `src/View/GradeDisplay/MainPage/MainPageGradeDisplay.ts` de l'extension originale OGE Parser v5.7
+ * créée par Helix (`helix7090`, Chrome Web Store ID: pcojaianimgngpbckoecalcimfppkpcg)
+ * — voir README.md (art. L122-6-1 CPI).
+ * Sécurisée via `replaceChildren` et étendue avec `UpdateGrades` par Joachim (`FreezWRLD`).
+ */
 import {Semestre} from "../model/elements/Semestre";
 import {GradeDisplay} from "./GradeDisplay";
 import {ViewParser} from "../model/parsing/ViewParser";

@@ -2,6 +2,8 @@
    OGE PARSER MAX - STYLES DE L'INTERFACE DIRECTE (APPLE DESIGN SYSTEM)
    Calque pleine page au-dessus de tout (zéro artéfact)
    Respect strict de DRY & Modern Web Guidance
+   Dépend des classes de couleur (`.Green`/`.Orange`/`.Red`/`.Black`) et des
+   cellules `td.R` héritées d'OGE Parser v5.7 d'Helix (`helix7090`) — voir README.md (art. L122-6-1 CPI).
    ========================================================================== */
 
 :root {
@@ -3469,6 +3471,7 @@ body.oge-show-basic-tables.oge-theme-dark #mainBilanForm .ui-tabmenu .ui-tabmenu
   color: #38bdf8 !important;
 }
 
+/* Thème sombre appliqué aux tables natives et aux cellules td.R (.Green/.Orange/.Red/.Black) issues d'OGE Parser v5.7 d'Helix (helix7090) */
 body.oge-show-basic-tables.oge-theme-dark #mainBilanForm [id$="bilanAvantJuryMobilePanel1"] .ui-panel-content,
 body.oge-show-basic-tables.oge-theme-dark #mainBilanForm [id$="bilanAvantJuryMobilePanel1"] .blocRemarque {
   background: #1e293b !important;

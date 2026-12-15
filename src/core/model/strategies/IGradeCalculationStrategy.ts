@@ -1,3 +1,9 @@
+/**
+ * Interface ajoutée par Joachim (`FreezWRLD`), dépendant directement du type `GradeCoefficientPair`
+ * et de la hiérarchie de calcul (`Section` / `Ressource` / `UE` / `Semestre`) issus de la
+ * rétro-ingénierie d'OGE Parser v5.7 créé par Helix (`helix7090`, Chrome Web Store ID:
+ * pcojaianimgngpbckoecalcimfppkpcg) — voir README.md (art. L122-6-1 CPI).
+ */
 import {GradeCoefficientPair} from "../types/GradeCoefficientPair";
 
 export interface ItemAverage {

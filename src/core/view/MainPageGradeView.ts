@@ -1,3 +1,11 @@
+/**
+ * Classe (`CELL_INSERTION_INDEX`, `AddGradeResultsToPage`, `AddGradeResultToPage`,
+ * `AddMultipleResults`, `AddSingleResults`, `AddCell`) reconstruite par rétro-ingénierie depuis
+ * `src/View/GradeDisplay/MainPage/MainPageGradeView.ts` de l'extension originale OGE Parser v5.7
+ * créée par Helix (`helix7090`, Chrome Web Store ID: pcojaianimgngpbckoecalcimfppkpcg)
+ * — voir README.md (art. L122-6-1 CPI).
+ * Étendue par Joachim (`FreezWRLD`) avec `UpdateGradeResultsOnPage`, `UpdateGradeResultOnPage` et `data-oge-cell`.
+ */
 import {ViewParser} from "../model/parsing/ViewParser";
 import {Semestre} from "../model/elements/Semestre";
 import {UEDetails} from "../model/types/UEDetails";

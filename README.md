@@ -12,6 +12,11 @@
   <p>
     <strong>Projet non officiel réalisé par des étudiants de l'IUT de Dijon.</strong>
   </p>
+  <p>
+    Basé sur le projet original <strong>OGE Parser (v5.7)</strong> créé par
+    <strong>Helix (<code>helix7090</code>)</strong> — voir
+    <a href="#credits-et-propriete-intellectuelle">Crédits &amp; propriété intellectuelle</a>.
+  </p>
 
   <!-- Boutons principaux (liens externes) -->
   <p>
@@ -43,6 +48,7 @@
   <p>
     <a href="#installation-universelle"><img src="https://img.shields.io/badge/Installer_l'extension-555?style=flat-square" alt="Installer l'extension" /></a>
     <a href="#les-3-extensions"><img src="https://img.shields.io/badge/Les_3_extensions-555?style=flat-square" alt="Les 3 extensions" /></a>
+    <a href="#credits-et-propriete-intellectuelle"><img src="https://img.shields.io/badge/Cr%C3%A9dits_%26_Origine-555?style=flat-square" alt="Crédits et origine" /></a>
     <a href="#developpement"><img src="https://img.shields.io/badge/Architecture_%26_Build-555?style=flat-square" alt="Architecture et compilation" /></a>
   </p>
 </div>
@@ -70,6 +76,7 @@
   - [PC & Android : Firefox / Zen / Waterfox](#pc--android--firefox--zen--waterfox)
   - [Apple : Safari (macOS, iOS, iPadOS)](#apple--safari-macos-ios-ipados)
 - [Les 3 versions disponibles](#les-3-extensions)
+- [Crédits, origine du projet & propriété intellectuelle](#credits-et-propriete-intellectuelle)
 - [Architecture du projet](#developpement)
 - [Compilation et empaquetage](#compilation-et-empaquetage)
 
@@ -152,6 +159,51 @@ Fonctionne sur **Chrome, Edge, Brave, Firefox, Safari (macOS/iOS)** et **Android
 | **Basic** | Tableau OGE natif avec moyennes calculées en bout de ligne | [Documentation Basic](src/versions/basic/README.md) |
 
 </details>
+
+---
+
+<a id="credits-et-propriete-intellectuelle"></a>
+## Crédits, origine du projet & propriété intellectuelle
+
+### Projet original & auteur
+
+Ce dépôt repose initialement sur la rétro-ingénierie de l'extension Chrome originale **OGE Parser (`v5.7`)**, conçue et développée par **Helix (`helix7090`)** :
+
+- **Auteur original** : **Helix (`helix7090`)**
+- **Extension originale** : **OGE Parser** (`v5.7`)
+- **Identifiant Chrome Web Store** : [`pcojaianimgngpbckoecalcimfppkpcg`](https://chromewebstore.google.com/detail/pcojaianimgngpbckoecalcimfppkpcg)
+
+### Inventaire des éléments issus directement de la rétro-ingénierie
+
+Les modules suivants proviennent directement du package original d'Helix (`extracted_crx.zip` / `Model/ContentScript.bundle.js.map`) ou en dépendent directement :
+
+| Élément du dépôt | Origine dans OGE Parser v5.7 (`helix7090`) / Dépendance directe |
+| :--- | :--- |
+| Modèle métier (`src/core/model/elements/` : `Element.ts`, `Note.ts`, `Ressource.ts`, `Section.ts`, `Semestre.ts`, `UE.ts`) | Reconstruit depuis `src/Model/Types/Grades/` d'Helix (`Element`, `Note`, `Ressource`, `Section`, `Semestre`, `UE`) |
+| Types de données (`src/core/model/types/` : `GradeCoefficientPair.ts`, `UEDetails.ts`) | Reconstruits depuis `src/Model/Types/Grades/` d'Helix (`GradeCoefficientPair`, `UEDetails`) |
+| Fabrique (`src/core/model/factories/SemesterFactory.ts`) | Reconstruite depuis `src/Model/LogicLayer/Factories/SemesterFactory.ts` d'Helix |
+| Parseurs DOM & chaînes (`src/core/model/parsing/` : `Parser.ts`, `GradeParser.ts`, `ViewParser.ts`, `StringParser.ts`) | Reconstruits depuis `src/Model/LogicLayer/Parsing/` d'Helix (sélecteurs OGE, extraction des notes/coefficients et fallback historique) |
+| Stratégie historique (`src/core/model/strategies/OriginCalculationStrategy.ts`) | Reproduit directement la formule de calcul originelle v5.7 d'Helix (`Element.GetAverage`) |
+| Interfaces/stratégies dépendantes (`src/core/model/strategies/IGradeCalculationStrategy.ts`, `FixedCalculationStrategy.ts`) | Dépendent directement du type `GradeCoefficientPair` et de la hiérarchie de calcul issus d'Helix |
+| Orchestration (`src/core/orchestrator/Content.ts`) | Reconstruite depuis `src/Content.ts` d'Helix (remplace également `DependencyInjector.ts`) |
+| Vue & styles natifs (`src/core/view/` : `GradeDisplay.ts`, `DOMElementBuilder.ts`, `MainPageGradeDisplay.ts`, `MainPageGradeView.ts`, `styles/gradesStyle.css`) | Reconstruits depuis `src/View/` d'Helix (`GradeDisplay`, `DOMElementBuilder`, `MainPageGradeDisplay`, `MainPageGradeView`, `gradesStyle.css`, classes `td.R`, `Green`/`Orange`/`Red`/`Black`) |
+| Versions & modules dépendants (`src/versions/basic/index.ts`, `src/versions/origin/index.ts`, `src/versions/max/index.ts`, `MaxGradeDisplay.ts`, `MaxDashboard.ts`, `SemesterStore.ts`, `DetailsPageView.ts`, `rawTableGlass.css`, `maxStyle.css`, `webpack.config.js`) | Consomment directement `Content`, les entités, parseurs, sélecteurs OGE, cellules `td.R`, classes de couleur `DOMElementBuilder.GetColor` et l'arborescence de bundle issus d'Helix |
+| Ressources tierces et archives | `OGE-Parser-Logo.png`, `assets/OGE-Parser-Logo.png` et `extracted_crx.zip` proviennent directement du package original d'Helix (`helix7090`) ; `assets/IUT.png` provient de Wikimedia Commons (`File:Logo_Université_Bourgogne_Europe.svg`) |
+
+### Contributions ajoutées dans ce dépôt (`FreezWRLD`)
+
+Les ajouts développés par **Joachim (`FreezWRLD`)** au-dessus de ce socle comprennent :
+- le portage Firefox Manifest V3, Userscripts, Safari macOS et le workflow CI/CD ;
+- la stratégie de calcul BUT 60/40 (`FixedCalculationStrategy.ts`) ;
+- l'observation des rechargements AJAX PrimeFaces ;
+- le thème glassmorphisme `Origin` (`rawTableGlass.css`) ;
+- le tableau de bord `Max`, le simulateur de notes multi-UE, `SemesterStore.ts`, `JourneyRenderer.ts`, `OgeShell.ts`, `OgeTheme.ts`, `DetailsPageView.ts` et `AbsencesPageView.ts`.
+
+### Mention juridique — Code de la propriété intellectuelle (art. L121-1, L122-6 et L122-6-1 CPI)
+
+- **Droit à la paternité (art. L121-1 CPI)** : conformément au droit moral de l'auteur, **Helix (`helix7090`)** est explicitement crédité en tant qu'auteur du logiciel original **OGE Parser (v5.7)** sur lequel repose le socle `src/core/` et ses composants dépendants.
+- **Limites légales de la rétro-ingénierie (art. L122-6 et L122-6-1 IV CPI)** : en droit français, la décompilation et la rétro-ingénierie d'un programme d'ordinateur sans l'autorisation du titulaire des droits ne sont autorisées par l'article L122-6-1 IV du CPI que dans la stricte mesure où elles sont indispensables pour obtenir les informations nécessaires à l'**interopérabilité** d'un logiciel créé de façon indépendante. Elles ne permettent ni de reproduire, ni d'adapter, ni de redistribuer un programme dont l'expression est substantiellement similaire à l'original sans autorisation préalable.
+- **Droits d'auteur & statut de licence** : l'ensemble des droits patrimoniaux et moraux sur le socle issu d'**OGE Parser v5.7** appartient exclusivement à **Helix (`helix7090`)**. Aucune licence libre (telle que la licence MIT) n'est revendiquée sur les éléments appartenant à Helix sans son accord exprès. La réutilisation ou la redistribution de cette base dérivée demeure soumise à l'autorisation de l'auteur original ; ce projet étudiant à but non lucratif sera mis en conformité ou retiré sans délai sur simple demande de **Helix (`helix7090`)**.
 
 ---
 

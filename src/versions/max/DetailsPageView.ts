@@ -1,4 +1,5 @@
 import {FixedCalculationStrategy} from "../../core/model/strategies/FixedCalculationStrategy";
+// Réutilise DOMElementBuilder.GetColor (classification Green/Orange/Red/Black) issu d'OGE Parser v5.7 d'Helix (helix7090) — voir README.md (art. L122-6-1 CPI).
 import {DOMElementBuilder} from "../../core/view/DOMElementBuilder";
 import {escapeHtml, inferCompetencyNumber, setHtmlContent} from "./DomUtils";
 import {OgeShell} from "./OgeShell";
@@ -514,7 +515,7 @@ export class DetailsPageView {
                     </div>
                 </div>
             </div>
-            <div class="oge-credit-footer">OGE Parser - By Joachim ft helix7090</div>
+            <div class="oge-credit-footer">OGE Parser — Projet original par Helix (helix7090) · Développé par Joachim (FreezWRLD)</div>
         `);
 
         this.bindEvents(root);
