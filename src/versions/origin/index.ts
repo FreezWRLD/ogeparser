@@ -4,6 +4,10 @@
  * depuis OGE Parser v5.7 d'Helix (`helix7090`, Chrome Web Store ID: pcojaianimgngpbckoecalcimfppkpcg),
  * et s'appuie sur les sélecteurs OGE `.cell_BUT_RESSOURCE` / `.cell_BUT_SAE` ainsi que sur les
  * cellules `td.R` (`.Green`/`.Orange`/`.Red`/`.Black`) — voir README.md (art. L122-6-1 CPI).
+ *
+ * Note métier : le thème Origin utilise la stratégie officielle `StrategieCalculPolesBUT`
+ * (pondération des pôles BUT) et non l'ancienne méthode directe `StrategieCalculDirectRessources`
+ * qui suppose l'égalité entre somme des coefficients des ressources et coefficient du pôle.
  */
 import {Content} from "../../core/orchestrator/Content";
 import {StrategieCalculPolesBUT} from "../../core/model/strategies/StrategieCalculPolesBUT";

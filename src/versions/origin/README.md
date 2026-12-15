@@ -1,6 +1,6 @@
 # OGE Parser — Origin (`v5.8.0`)
 
-Version restylisée du tableau OGE en **glassmorphisme** : réorganise visuellement le tableau natif sans tableau de bord séparé.
+Version restylisée du tableau OGE en **glassmorphisme** : réorganise visuellement le tableau natif sans tableau de bord séparé, tout en appliquant la pondération officielle par pôles BUT (`StrategieCalculPolesBUT`, plus fiable en cas de ressource neutralisée ou sans note que l'ancienne formule directe par ressources `StrategieCalculDirectRessources`).
 
 ## Fonctionnalités
 - Cartes en verre dépoli par UE avec fond dégradé.
