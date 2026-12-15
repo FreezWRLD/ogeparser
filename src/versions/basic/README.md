@@ -21,6 +21,6 @@ npm run dist:basic    # Génère aussi les archives .zip dans dist/
 
 ## Origine & Crédits
 - **Auteur du projet original** : **Helix (`helix7090`)**, créateur de l'extension Chrome originale **OGE Parser (v5.7)** (`pcojaianimgngpbckoecalcimfppkpcg`).
-- La version **Basic** est le portage direct du socle d'OGE Parser v5.7 reconstruit par rétro-ingénierie dans [`src/core/`](../../core/), adapté pour intégrer la pondération officielle BUT (`FixedCalculationStrategy`), l'observation AJAX PrimeFaces et la compatibilité Firefox Manifest V3.
+- La version **Basic** est le portage direct du socle d'OGE Parser v5.7 reconstruit par rétro-ingénierie dans [`src/core/`](../../core/), adapté pour intégrer la pondération officielle BUT (`StrategieCalculPolesBUT`), l'observation AJAX PrimeFaces et la compatibilité Firefox Manifest V3.
 - Pour l'inventaire complet des éléments dérivés et la mention relative au Code de la propriété intellectuelle (art. L121-1, L122-6 et L122-6-1 CPI), voir la section [Crédits, origine du projet & propriété intellectuelle](../../../README.md#credits-et-propriete-intellectuelle) du `README.md` racine.
 

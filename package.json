@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "node scripts/dev.js",
     "typecheck": "tsc --noEmit",
+    "test": "tsc -p tsconfig.test.json && node --test \".test-dist/tests/**/*.test.js\"",
     "build": "webpack",
     "build:basic": "webpack --env version=basic",
     "build:origin": "webpack --env version=origin",
