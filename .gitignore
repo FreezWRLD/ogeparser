@@ -1,5 +1,6 @@
 node_modules/
 dist/
+.test-dist/
 extracted_crx/
 *.crx
 .DS_Store
