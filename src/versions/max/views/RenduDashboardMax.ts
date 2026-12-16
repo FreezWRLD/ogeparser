@@ -172,9 +172,8 @@ export class RenduDashboardMax {
                         </div>
 
                         <div class="oge-hero-poles-subtitle">
-                            <span class="oge-hero-pole-item" title="Moyenne globale de toutes les ressources du semestre">Moyenne des ressources : <b class="${globalCCColor}">${globalCCDisplay}</b></span>
-                            <span class="oge-hero-pole-sep" aria-hidden="true">·</span>
-                            <span class="oge-hero-pole-item" title="Moyenne globale de toutes les SAÉ du semestre">Moyenne des SAÉ : <b class="${globalSAEColor}">${globalSAEDisplay}</b></span>
+                            <span class="oge-hero-pole-item" title="Moyenne globale de l'ensemble des ressources du semestre (hors SAÉ)">Ressources : <b class="${globalCCColor}">${globalCCDisplay}</b></span>
+                            <span class="oge-hero-pole-item" title="Moyenne globale de l'ensemble des SAÉ du semestre">SAÉ : <b class="${globalSAEColor}">${globalSAEDisplay}</b></span>
                         </div>
 
                         <div class="oge-hero-meta">

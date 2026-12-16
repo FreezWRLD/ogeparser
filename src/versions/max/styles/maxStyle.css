@@ -136,34 +136,6 @@ body.oge-theme-light .oge-shell-nav {
 }
 
 .oge-shell-nav-left,
-.oge-shell-semester-controls {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-  max-width: 100%;
-  flex: 0 1 auto;
-}
-
-.oge-shell-semester-controls:empty {
-  display: none;
-}
-
-.oge-header-semester-selector {
-  max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.oge-header-semester-selector::-webkit-scrollbar {
-  display: none;
-}
-
-.oge-header-semester-btn {
-  padding: 4px 9px;
-  font-variant-numeric: tabular-nums;
-}
-
 .oge-shell-nav-right {
   pointer-events: auto;
 }
@@ -362,6 +334,27 @@ body:has(#mainBilanForm).oge-shell-active .ui-widget-overlay {
   min-width: 0;
   max-width: 100%;
   flex: 0 1 auto;
+}
+
+@media (min-width: 861px) {
+  .oge-shell-nav {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    column-gap: 12px;
+  }
+
+  .oge-shell-nav-left {
+    justify-self: start;
+  }
+
+  .oge-shell-semester-controls {
+    justify-self: center;
+  }
+
+  .oge-shell-nav-right {
+    justify-self: end;
+  }
 }
 
 .oge-shell-semester-controls:empty {
@@ -809,35 +802,7 @@ body.oge-theme-light .oge-sheet-row.is-current {
     justify-content: center;
   }
 
-  .oge-shell-semester-controls {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-  max-width: 100%;
-  flex: 0 1 auto;
-}
-
-.oge-shell-semester-controls:empty {
-  display: none;
-}
-
-.oge-header-semester-selector {
-  max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.oge-header-semester-selector::-webkit-scrollbar {
-  display: none;
-}
-
-.oge-header-semester-btn {
-  padding: 4px 9px;
-  font-variant-numeric: tabular-nums;
-}
-
-.oge-shell-nav-right {
+  .oge-shell-nav-right {
     gap: 4px;
   }
 
@@ -857,35 +822,7 @@ body.oge-theme-light .oge-sheet-row.is-current {
     row-gap: 6px;
   }
 
-  .oge-shell-semester-controls {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-  max-width: 100%;
-  flex: 0 1 auto;
-}
-
-.oge-shell-semester-controls:empty {
-  display: none;
-}
-
-.oge-header-semester-selector {
-  max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.oge-header-semester-selector::-webkit-scrollbar {
-  display: none;
-}
-
-.oge-header-semester-btn {
-  padding: 4px 9px;
-  font-variant-numeric: tabular-nums;
-}
-
-.oge-shell-nav-right {
+  .oge-shell-nav-right {
     flex: 1 1 auto;
     flex-wrap: wrap;
   }
@@ -1149,6 +1086,10 @@ body.oge-theme-light .oge-hero-status.is-blocked {
   font-size: 14.5px;
   font-weight: 600;
   color: var(--oge-text-secondary);
+}
+
+.oge-hero-pole-item {
+  cursor: help;
 }
 
 .oge-hero-pole-item b {
