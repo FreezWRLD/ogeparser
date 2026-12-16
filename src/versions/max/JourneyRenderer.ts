@@ -12,6 +12,7 @@ import {
 } from "../../core/model/validation/ReglesValidationBUT";
 import {escapeHtml} from "./DomUtils";
 import {JourneyData, JourneySlot, StoredTabInfo} from "./SemesterStore";
+import {PointCompetenceRadar, rendreContenuRadarCompetences} from "./views/SchemaRadarCompetences";
 
 const COMPETENCES_TERMINALES_BUT2 = REGLES_BUT_PAR_DEFAUT.competencesTerminalesParAnnee.get(2) ?? new Set<number>();
 
@@ -200,6 +201,38 @@ export function renderJourneySection(
         </div>
     ` : "";
 
+    const radarSlot = (selectedSem !== null
+        ? journey.slots.find(sl => sl.n === selectedSem && sl.sem && sl.sem.ues.length > 0)
+        : undefined)
+        ?? [...journey.slots].reverse().find(sl => sl.sem && sl.sem.ues.length > 0);
+
+    let radarHtml = "";
+    if (radarSlot?.sem) {
+        const yearNum = Math.ceil(radarSlot.n / 2);
+        const yearRows = journey.years.find(y => y.year === yearNum)?.rows ?? [];
+        const blockedByComp = new Map(yearRows.map(r => [r.comp, r.blocked]));
+        const pointsRadar: PointCompetenceRadar[] = radarSlot.sem.ues.map(u => ({
+            numero: u.comp,
+            libelle: u.short || `C${u.comp}`,
+            moyenne: u.value,
+            estBloquee: blockedByComp.get(u.comp) ?? false
+        }));
+        const radarBody = rendreContenuRadarCompetences(pointsRadar);
+        if (radarBody) {
+            radarHtml = `
+                <div class="oge-journey-panel">
+                    <div class="oge-journey-panel-head">
+                        <h3>Profil de compétences <span>S${radarSlot.n}</span></h3>
+                        <span class="oge-radar-subtitle">Repères 10/20 et 8/20</span>
+                    </div>
+                    <div class="oge-radar-content">
+                        ${radarBody}
+                    </div>
+                </div>
+            `;
+        }
+    }
+
     const compsHtml = journey.comps.length > 0 ? `
         <div class="oge-journey-panel">
             <div class="oge-journey-panel-head">
@@ -314,6 +347,7 @@ export function renderJourneySection(
                 ` : ""}
             </div>
             <div class="oge-timeline" role="group" aria-label="Frise des semestres S1 à S6">${timelineHtml}</div>
+            ${radarHtml}
             ${chartHtml}
             ${compsHtml}
             ${yearsHtml}

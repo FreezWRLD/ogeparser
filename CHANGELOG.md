@@ -10,7 +10,7 @@ Toutes les évolutions notables de **OGE Parser (Max)** sont documentées ici.
   - Repérage automatique des nouvelles évaluations publiées entre deux visites sur `bilanEtu.xhtml` et `detailsEtu.xhtml`, avec sauvegarde par étudiant et par semestre.
   - Bandeau récapitulatif en haut du bilan avec raccourci vers l'UE concernée, pastilles de compteur sur les cartes UE, badge sur les notes concernées et boutons individuels **Vu** / **Tout marquer comme vu** (faisant aussi disparaître les badges natifs OGE après acquittement).
 - **Schéma radar des compétences (`#9`)** :
-  - Panneau repliable **Profil de compétences** affichant un graphique polygonal/hexagonal SVG des moyennes de compétences par rapport au seuil de validation (`10/20`) et au plancher (`8/20`), avec légende explicite et repli automatique en barres sous 3 compétences.
+  - Panneau **Profil de compétences** intégré dans la fenêtre **Stats** (*Parcours & comparaisons*), affichant un graphique polygonal/hexagonal SVG des moyennes de compétences du semestre face au seuil de validation (`10/20`) et au plancher (`8/20`), avec légende explicite et repli automatique en barres sous 3 compétences.
 - **Séparation stricte mode Bilan / mode Simulation (`#5`)** :
   - Le tableau de bord affiche désormais par défaut les données officielles strictes (sans aucune simulation active).
   - Entrée explicite dans le **Mode simulation** via le bouton flottant `+`, avec barre d'outils dédiée (`+ Ajouter une note`, `Réinitialiser`, `Quitter la simulation`) et compteur différencié entre notes officielles et simulées.

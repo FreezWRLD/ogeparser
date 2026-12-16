@@ -101,7 +101,6 @@
   - `v7.3.0` **Règles BUT avancées & statut Bloqué (BUT 2)** : détection du statut `Bloqué` (violet) sur `C1`, `C2`, `C6` lorsque `(S3 + S4) / 2 < 10`, gestion des dettes BUT 1 → BUT 2, validation stricte ≥ 10 en BUT 3, lueurs colorées et tooltips explicatifs.
   - `v10.0.0` **Distinction et alignement Ressources / SAÉ** : alignement des pôles Ressources et SAÉ sur une même ligne dans chaque carte UE avec badges et codes couleur différenciés.
   - `v10.0.0` **Sélecteurs de semestres compacts** : onglets normalisés (`S1`..`S6` avec désambiguïsation et libellé complet au survol) intégrés dans le dashboard, `detailsEtu.xhtml` et `absencesEtu.xhtml`.
-  - `v10.0.0` **Schéma radar des compétences** : panneau repliable affichant un graphique polygonal/hexagonal des moyennes de compétences face aux seuils (`10/20` et `8/20`), avec repli en barres sous 3 compétences.
   - `v10.0.0` **Notifications & acquittement des nouvelles notes** : détection persistante des nouvelles notes entre deux visites, bandeau récapitulatif avec lien vers l'UE, pastilles par UE et boutons **Vu** / **Tout marquer comme vu** (synchronisés entre `bilanEtu.xhtml` et `detailsEtu.xhtml`).
   - `v10.0.0` **Fiabilisation du parsing SAÉ & dates** : extraction robuste des moyennes et coefficients SAÉ (même avec balises imbriquées ou ressources neutralisées à coeff 0) et filtrage des dates et mentions programmées (`note programmée`, `à venir`).
 - **Simulateur de notes** :
@@ -112,6 +111,7 @@
 - **Synchronisation silencieuse & Statistiques** :
   - `v7.3.0` **Synchronisation automatique en arrière-plan** : préchargement silencieux de tous les semestres dès l'ouverture d'OGE (sans logo de chargement PrimeFaces), changement de semestre sans latence et mémorisation du dernier semestre sélectionné.
   - `v7.3.0` **Panneau Stats — Parcours & comparaisons** : bouton **Stats** en haut à gauche ouvrant la timeline S1–S6, le graphique d'évolution, les courbes par compétence et les bilans annuels RCUE.
+  - `v10.0.0` **Schéma radar des compétences (dans Stats)** : graphique polygonal/hexagonal des moyennes de compétences du semestre face aux seuils (`10/20` et `8/20`), avec repli en barres sous 3 compétences.
 - **Autres pages OGE & Interface unifiée** :
   - `v7.2.0` **Vue Par matière (`detailsEtu.xhtml`)** : navigation latérale par UE/pôle, repérage des nouvelles notes et fiches détaillées (ancrées au défilement depuis `v7.3.0`, avec acquittement `Vu` depuis `v10.0.0`).
   - `v7.3.0` **Enveloppe unifiée sur tout OGE (`/oge/*`)** : menu latéral moderne accessible sur toutes les pages, bascule rapide **Clair / Sombre** en haut à droite et liens de signalement de bugs (Extension + OGE).

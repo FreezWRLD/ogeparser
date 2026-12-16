@@ -91,7 +91,29 @@ test("RenduDashboardMax & JourneyRenderer : expose landmarks main/h1, ARIA et li
 
     const journeyHtml = renderJourneySection(
         {
-            slots: [{n: 3, sem: null, tab: null, state: "missing"}],
+            slots: [{
+                n: 3,
+                sem: {
+                    key: "S3",
+                    semester: 3,
+                    year: "2026/2027",
+                    state: "ongoing",
+                    juryDate: null,
+                    average: 14.5,
+                    promo: 12.0,
+                    validated: 3,
+                    total: 3,
+                    notesCount: 10,
+                    fetchedAt: "2026-12-16T00:00:00Z",
+                    ues: [
+                        {code: "UE3.1", sem: 3, comp: 1, name: "UE 3.1 Réaliser", short: "Réaliser", coef: 1, poleCCCoeff: 60, poleSAECoeff: 40, saeIndex: 1, value: 15.0, promo: 12.0, resources: []},
+                        {code: "UE3.2", sem: 3, comp: 2, name: "UE 3.2 Optimiser", short: "Optimiser", coef: 1, poleCCCoeff: 60, poleSAECoeff: 40, saeIndex: 1, value: 13.0, promo: 11.5, resources: []},
+                        {code: "UE3.3", sem: 3, comp: 3, name: "UE 3.3 Administrer", short: "Administrer", coef: 1, poleCCCoeff: 60, poleSAECoeff: 40, saeIndex: 1, value: 14.0, promo: 12.2, resources: []}
+                    ]
+                },
+                tab: null,
+                state: "ongoing"
+            }],
             comps: [],
             years: [],
             overall: [null, null, 14.5, null, null, null],
@@ -104,4 +126,8 @@ test("RenduDashboardMax & JourneyRenderer : expose landmarks main/h1, ARIA et li
     );
     assert.equal(journeyHtml.includes('role="list"'), false);
     assert.ok(journeyHtml.includes('role="group" aria-label="Frise des semestres S1 à S6"'));
+    assert.ok(journeyHtml.includes("oge-radar-svg"));
+    assert.ok(journeyHtml.includes("oge-radar-threshold-10"));
+    assert.ok(journeyHtml.includes("oge-radar-threshold-8"));
+    assert.ok(journeyHtml.includes("Profil de compétences"));
 });

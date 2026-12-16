@@ -84,13 +84,10 @@ function rendreRepliBarres(points: readonly PointCompetenceRadar[]): string {
 }
 
 /**
- * Génère le panneau repliable contenant le schéma hexagonal/radar des compétences
- * et la légende de lecture par rapport aux seuils de 10/20 et 8/20.
+ * Génère uniquement le contenu interne du schéma radar (SVG polygonal ou barres + légende),
+ * réutilisable dans la vue Statistiques / Parcours sans dupliquer le rendu.
  */
-export function rendreSchemaRadarCompetences(
-    points: readonly PointCompetenceRadar[],
-    ouvert: boolean
-): string {
+export function rendreContenuRadarCompetences(points: readonly PointCompetenceRadar[]): string {
     if (points.length === 0) {
         return "";
     }
@@ -165,6 +162,21 @@ export function rendreSchemaRadarCompetences(
         </div>
     `;
 
+    return `${bodyHtml}${legendHtml}`;
+}
+
+/**
+ * Génère le panneau repliable contenant le schéma hexagonal/radar des compétences
+ * et la légende de lecture par rapport aux seuils de 10/20 et 8/20.
+ */
+export function rendreSchemaRadarCompetences(
+    points: readonly PointCompetenceRadar[],
+    ouvert: boolean
+): string {
+    if (points.length === 0) {
+        return "";
+    }
+
     return `
         <section class="oge-radar-panel ${ouvert ? "is-open" : ""}" aria-label="Schéma récapitulatif des compétences">
             <button type="button" id="oge-toggle-radar" class="oge-radar-toggle" aria-expanded="${ouvert}" aria-controls="oge-radar-content">
@@ -176,8 +188,7 @@ export function rendreSchemaRadarCompetences(
             </button>
             ${ouvert ? `
                 <div class="oge-radar-content" id="oge-radar-content">
-                    ${bodyHtml}
-                    ${legendHtml}
+                    ${rendreContenuRadarCompetences(points)}
                 </div>
             ` : ""}
         </section>

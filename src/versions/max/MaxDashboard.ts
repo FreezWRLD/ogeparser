@@ -67,7 +67,6 @@ export class MaxDashboard {
     private expandedUEIndex: number | null = null;
     private poleViewMode: "all" | "ressources" | "sae" = "all";
     private isSimulationMode: boolean = false;
-    private isRadarOpen: boolean = true;
     private isAddModalOpen: boolean = false;
     private addFormResource: string = "";
     private addFormUEIndex: number | null = null;
@@ -93,10 +92,6 @@ export class MaxDashboard {
         const saved = this.preferences.lireTexte(CLES_STOCKAGE.vueDashboard);
         if (saved === "raw" || saved === "max" || saved === "basic") {
             this.currentViewMode = saved;
-        }
-        const savedRadar = this.preferences.lireTexte(CLES_STOCKAGE.radarOuvert);
-        if (savedRadar === "0") {
-            this.isRadarOpen = false;
         }
 
         this.init();
@@ -386,7 +381,6 @@ export class MaxDashboard {
             poleViewMode: this.poleViewMode,
             juryDate,
             isSimulationMode: this.isSimulationMode,
-            radarOuvert: this.isRadarOpen,
             nouvellesNotes,
             empreintesParNoteId,
             empreintesNouvelles
@@ -616,15 +610,6 @@ export class MaxDashboard {
                 this.switchToSemesterTab(tabIdx);
             };
         });
-
-        const toggleRadarBtn = document.getElementById("oge-toggle-radar");
-        if (toggleRadarBtn) {
-            toggleRadarBtn.onclick = () => {
-                this.isRadarOpen = !this.isRadarOpen;
-                this.preferences.ecrireTexte(CLES_STOCKAGE.radarOuvert, this.isRadarOpen ? "1" : "0");
-                this.render();
-            };
-        }
 
         root.querySelectorAll<HTMLElement>('[data-action="mark-note-seen"]').forEach(btn => {
             btn.onclick = (e) => {

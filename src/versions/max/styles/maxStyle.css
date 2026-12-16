@@ -4542,6 +4542,10 @@ body.oge-theme-light .oge-details-rank.tone-Red { color: #9f1239; border-color: 
   gap: 10px;
 }
 
+.oge-journey-panel .oge-radar-content {
+  padding: 4px 0 2px;
+}
+
 .oge-radar-svg-wrap {
   width: 100%;
   max-width: 420px;
