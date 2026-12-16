@@ -19,13 +19,13 @@ Toutes les évolutions notables de **OGE Parser (Max)** sont documentées ici.
 - **Sélecteurs de semestres déplacés dans la barre supérieure (`#7`)** :
   - Onglets compacts normalisés (`S1`..`S6`, désambiguïsés en cas de doublons avec libellé complet au survol) intégrés dans la barre de contrôle en haut de l'écran sur `bilanEtu.xhtml` et `detailsEtu.xhtml`, et simplifiés sur `absencesEtu.xhtml`.
 - **Architecture, règles métier BUT & tests (`#17`, `#18`, `#19`, `#21`)** :
-  - Refonte SOLID (SRP, DIP, OCP, suppression des singletons), remplacement complet de `NaN` par `number | null`, règles métier BUT configurables (`EvaluateurValidationBUT`, `ReglesValidationBUT` : RCUE, dette BUT 1 → BUT 2, compétences terminales BUT 2, validation stricte ≥ 10 en BUT 3, ECTS configurables) et ajout d'une suite de **39 tests unitaires** (`node:test`).
+  - Refonte SOLID (SRP, DIP, OCP, suppression des singletons), remplacement complet de `NaN` par `number | null`, règles métier BUT configurables (`EvaluateurValidationBUT`, `ReglesValidationBUT` : RCUE, dette BUT 1 → BUT 2, compétences terminales BUT 2, validation stricte ≥ 10 en BUT 3, ECTS configurables) et ajout d'une suite de **40 tests unitaires** (`node:test`).
 - **Documentation & transparence (`#15`, `#16`)** :
   - Ajout des crédits explicites à **Helix (`helix7090`)**, auteur original d'OGE Parser v5.7, mention du statut de projet étudiant non officiel de l'IUT de Dijon et bouton **Chrome Web Store** dans le README.
 
 ### Corrections & Sécurité
 
-- **Parsing SAÉ, coefficients et dates (`#12`, `#13`)** : extraction fiable des moyennes et coefficients SAÉ (y compris avec `<span>` inséré avant le coefficient ou ressource neutralisée à coefficient `0`), et filtrage des dates et mentions programmées (`note programmée`, `à venir`) lors du parsing des notes.
+- **Parsing SAÉ, coefficients et dates (`#12`, `#13`)** : extraction fiable des moyennes et coefficients ressources/SAÉ limitée au bloc titre (`td:first-child > div:first-child`) afin de ne jamais lire une note de section (`<span>5.80</span>`, `<span>18.50</span>`…) comme coefficient, préservation des coefficients `0` explicites, filtrage des dates et mentions programmées (`note programmée`, `à venir`) et renouvellement du cache local (`oge_semesters_v3`) pour recalculer proprement tous les semestres.
 - **Boutons de mode en thème clair (`#14`)** : conservation des boutons **Max / Origin / Basic** lors du basculement vers le mode clair et adoption propre des nœuds DOM via `importNode`.
 - **Barre supérieure sur mobile (`#4`)** : suppression des superpositions de boutons sur petits écrans.
 - **Accessibilité WCAG AA (`#10`)** : amélioration des contrastes en modes Clair/Sombre, ajout d'attributs ARIA (`role`, `aria-expanded`, `aria-pressed`, `aria-label`) et visibilité du focus clavier.

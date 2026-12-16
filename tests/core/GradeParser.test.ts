@@ -321,3 +321,62 @@ test("Parser : extrait encore les SAÉ quand l'en-tête .cell_BUT_RESSOURCE est 
     const ue = new SemesterFactory(parser, new StrategieCalculPolesBUT()).GetSemester().UEList[0];
     assert.ok(Math.abs((ue.GlobalSAEAverage ?? 0) - 17.5) < 1e-6);
 });
+
+test("GradeParser : ignore les <span> de notes dans les sections lors de l'extraction du coefficient ressource/SAÉ", () => {
+    const doc = el("div", [
+        el("table", [
+            el("thead", [
+                el("tr", [el("td", [el("div", ["UE 3.4 Gérer ", el("span", {text: "(10)"})])])])
+            ]),
+            el("tbody", [
+                el("tr", {className: "cell_BUT_RESSOURCE"}, [
+                    el("td", [el("span", [el("span", {text: "Pôle Ressources (60.0)"})])])
+                ]),
+                el("tr", [
+                    el("td", [
+                        el("div", [
+                            el("span", {text: "R3.01 - Développement Web"}),
+                            el("span", {text: "(15.0)"})
+                        ]),
+                        el("div", ["TD [ ", el("span", {text: "9.25"}), "/20.0 (1.0) ] ", el("sub", {text: "(1.0)"})]),
+                        el("div", ["TP [ ", el("span", {text: "17.00"}), "/20.0 (0.5) ", el("span", {text: "18.50"}), "/20.0 (0.5) ] ", el("sub", {text: "(1.0)"})])
+                    ])
+                ]),
+                el("tr", [
+                    el("td", [
+                        el("div", [
+                            el("span", {text: "R3.07 - SQL"}),
+                            el("span", {text: "(15.0)"})
+                        ]),
+                        el("div", ["TD1 [ ", el("span", {text: "18.00"}), "/20.0 (1.0) ] ", el("sub", {text: "(1.0)"})]),
+                        el("div", ["TD2 [ ", el("span", {text: "0.00"}), "/20.0 (1.0) ] ", el("sub", {text: "(1.0)"})])
+                    ])
+                ]),
+                el("tr", {className: "cell_BUT_SAE"}, [
+                    el("td", [el("span", [el("span", {text: "Pôle SAÉ (40.0)"})])])
+                ]),
+                el("tr", [
+                    el("td", [
+                        el("div", [
+                            el("span", {text: "S3.1 - Développement d'une application"}),
+                            el("span", {text: "(40.0)"})
+                        ]),
+                        el("div", ["Sprint 0 [ ", el("span", {text: "12.80"}), "/20.0 (1.0) ] ", el("sub", {text: "(1.0)"})]),
+                        el("div", ["Sprint 1 [ ", el("span", {text: "10.73"}), "/20.0 (2.0) ] ", el("sub", {text: "(2.0)"})]),
+                        el("div", ["Sprint 2 [ ", el("span", {text: "5.80"}), "/20.0 (3.0) ] ", el("sub", {text: "(3.0)"})])
+                    ])
+                ])
+            ])
+        ])
+    ]);
+
+    const parser = new GradeParser(doc as unknown as ParentNode);
+    assert.equal(parser.RessourceCoefficient(0, 0), 15);
+    assert.equal(parser.RessourceCoefficient(0, 1), 15);
+    assert.equal(parser.RessourceCoefficient(0, 2), 40);
+
+    const ue = new SemesterFactory(parser, new StrategieCalculPolesBUT()).GetSemester().UEList[0];
+    assert.ok(Math.abs((ue.GlobalCCAverage ?? 0) - 11.25) < 1e-6);
+    assert.ok(Math.abs((ue.GlobalSAEAverage ?? 0) - 8.61) < 1e-6);
+    assert.ok(Math.abs((ue.Average ?? 0) - (11.25 * 0.6 + 8.61 * 0.4)) < 1e-6);
+});

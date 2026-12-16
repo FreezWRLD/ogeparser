@@ -9,8 +9,8 @@ export const CLES_STOCKAGE = {
     vueDashboard: "oge_selected_view",
     ongletSemestre: "oge_selected_sem_key_v1",
     vueDetails: "oge_details_view",
-    cacheSemestresPrefix: "oge_semesters_v2:",
-    syncSession: "oge_session_bg_synced_v2",
+    cacheSemestresPrefix: "oge_semesters_v3:",
+    syncSession: "oge_session_bg_synced_v3",
     cacheShell: "oge_shell_cache_v1",
     notesVuesPrefix: "oge_seen_notes_v1:"
 } as const;

@@ -64,8 +64,9 @@ export class GradeParser extends Parser implements IGradeParser {
     }
 
     /**
-     * Extrait le coefficient d'une ressource ou SAÉ depuis ses `<span>` en résistant
-     * aux badges intercalés (ex. « note programmée ») tout en préservant les `0` explicites.
+     * Extrait le coefficient d'une ressource ou SAÉ depuis son bloc titre (`td:first-child > div:first-child`)
+     * en résistant aux badges intercalés (ex. « note programmée ») tout en préservant les `0` explicites,
+     * et sans jamais lire les notes contenues dans les sections d'évaluation suivantes.
      *
      * @param conteneur Élément parent de la ligne ressource ou SAÉ.
      * @param selecteurPrincipal Sélecteur historique OGE (`div > span:nth-child(2)`).
@@ -76,32 +77,53 @@ export class GradeParser extends Parser implements IGradeParser {
     ): number {
         if (!conteneur) return 0;
 
-        const spansDiv = Array.from(conteneur.querySelectorAll("div > span") ?? []);
-        const spans = spansDiv.length > 0 ? spansDiv : Array.from(conteneur.querySelectorAll("span") ?? []);
+        const premierDiv = conteneur.querySelector("td:first-child > div:first-child")
+            ?? conteneur.querySelector("div:first-child");
+        const conteneurTitre =
+            (premierDiv?.querySelector("div:first-child") ?? premierDiv)
+            ?? conteneur.querySelector("td:first-child")
+            ?? conteneur;
 
-        const motifCoeffStrict = /^\s*(?:coeff(?:\.|icient)?\s*:?\s*)?\(\s*\d+(?:[.,]\d+)?\s*\)\s*$/i;
-        const motifNombrePur = /^\s*(?:coeff(?:\.|icient)?\s*:?\s*)?\(?\s*\d+(?:[.,]\d+)?\s*\)?\s*$/i;
+        const spans = Array.from(conteneurTitre.querySelectorAll("span") ?? []);
+        const motifCoeffAvecParens = /^\s*(?:coeff(?:\.|icient)?\s*:?\s*)?\(\s*\d+(?:[.,]\d+)?\s*\)\s*$/i;
+        const motifNombrePur = /^\s*(?:coeff(?:\.|icient)?\s*:?\s*)?\d+(?:[.,]\d+)?\s*$/i;
 
-        for (let i = spans.length - 1; i >= 0; i--) {
+        // 1. Priorité aux spans >= 1 du titre contenant un coefficient entre parenthèses ex. "(40.0)", "(0)"
+        for (let i = spans.length - 1; i >= 1; i--) {
             const txt = spans[i]?.textContent ?? "";
-            if (i === 0 ? motifCoeffStrict.test(txt) : motifNombrePur.test(txt)) {
+            if (motifCoeffAvecParens.test(txt)) {
                 return StringParser.ClearCoefficient(txt);
             }
         }
 
-        const principal = conteneur.querySelector(selecteurPrincipal);
+        // 2. Fallback si le premier span contient lui-même "(coeff)"
+        if (spans.length > 0 && motifCoeffAvecParens.test(spans[0]?.textContent ?? "")) {
+            return StringParser.ClearCoefficient(spans[0]?.textContent ?? "");
+        }
+
+        // 3. Sélecteur historique limité au bloc titre
+        const principal = conteneurTitre.querySelector("span:nth-child(2)")
+            ?? (conteneurTitre === conteneur ? conteneur.querySelector(selecteurPrincipal) : null);
         if (principal) {
             const txtPrincipal = StringParser.NettoyerDatesEtHoraires(principal.textContent ?? "");
-            if (/\d/.test(txtPrincipal)) {
+            if (motifCoeffAvecParens.test(txtPrincipal) || motifNombrePur.test(txtPrincipal)) {
                 return StringParser.ClearCoefficient(txtPrincipal);
             }
         }
 
+        // 4. Spans >= 1 du bloc titre contenant un nombre pur
         for (let i = spans.length - 1; i >= 1; i--) {
             const txt = StringParser.NettoyerDatesEtHoraires(spans[i]?.textContent ?? "");
-            if (/\d/.test(txt)) {
+            if (motifNombrePur.test(txt)) {
                 return StringParser.ClearCoefficient(txt);
             }
+        }
+
+        // 5. Dernier recours : "(nombre)" en fin de texte du bloc titre
+        const brutTitre = StringParser.NettoyerDatesEtHoraires(conteneurTitre.textContent ?? "");
+        const matchFin = brutTitre.match(/\(\s*(\d+(?:[.,]\d+)?)\s*\)\s*$/);
+        if (matchFin) {
+            return parseFloat(matchFin[1].replace(",", "."));
         }
 
         return 0;

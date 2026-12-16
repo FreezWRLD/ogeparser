@@ -142,7 +142,7 @@ export class SemesterStore {
 
     private saveToStorage(): void {
         this.stockage.ecrireJson(this.getStorageKey(), {
-            v: 2,
+            v: 3,
             tabs: this.tabs,
             sems: this.cache
         });
