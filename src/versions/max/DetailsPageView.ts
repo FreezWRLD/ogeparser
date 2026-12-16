@@ -1,4 +1,5 @@
 import {calculerMoyennePonderee} from "../../core/model/math/MoyennePonderee";
+import {StringParser} from "../../core/model/parsing/StringParser";
 // Réutilise DOMElementBuilder.GetColor (classification Green/Orange/Red/Black) issu d'OGE Parser v5.7 d'Helix (helix7090) — voir README.md (art. L122-6-1 CPI).
 import {DOMElementBuilder} from "../../core/view/DOMElementBuilder";
 import {escapeHtml, inferCompetencyNumber, setHtmlContent} from "./DomUtils";
@@ -42,6 +43,8 @@ interface DetailEvalRow {
     rank: string;
     rankTone: RankTone;
     isNew: boolean;
+    isScheduled: boolean;
+    scheduledDate: string | null;
 }
 
 interface DetailSection {
@@ -301,11 +304,9 @@ export class DetailsPageView {
 
                 const label = tds[1]?.textContent?.replace(/\s+/g, " ").trim() ?? "";
                 const gradeCellText = tds[2]?.textContent?.replace(/\s+/g, " ").trim() ?? "";
-                const gradeMatch = gradeCellText.match(/(\d+(?:[.,]\d+)?)\s*(?:\/\s*(\d+(?:[.,]\d+)?))?/);
-                const parsedRaw = gradeMatch ? parseFloat(gradeMatch[1].replace(",", ".")) : null;
-                const rawGrade = parsedRaw !== null && Number.isFinite(parsedRaw) ? parsedRaw : null;
-                const parsedBareme = gradeMatch && gradeMatch[2] ? parseFloat(gradeMatch[2].replace(",", ".")) : 20;
-                const bareme = Number.isFinite(parsedBareme) && parsedBareme > 0 ? parsedBareme : 20;
+                const detailNote = StringParser.ExtraireNoteCelluleDetail(gradeCellText);
+                const rawGrade = detailNote.noteBrute;
+                const bareme = detailNote.bareme;
                 const gradeOn20 = rawGrade !== null ? (rawGrade / bareme) * 20 : null;
 
                 const coefText = tds[3]?.textContent?.replace(/\s+/g, " ").trim() ?? "";
@@ -318,7 +319,7 @@ export class DetailsPageView {
                 const rankTone = this.detectRankTone(rankSpan);
 
                 const rowHtmlText = tr.textContent ?? "";
-                const isExplicitNew = /nouvelle\s+note|nouveau/i.test(rowHtmlText);
+                const isExplicitNew = !detailNote.estProgrammee && /nouvelle\s+note|nouveau/i.test(rowHtmlText);
 
                 rows.push({
                     dateText,
@@ -330,7 +331,9 @@ export class DetailsPageView {
                     coeff: Number.isFinite(rowCoeff) && rowCoeff > 0 ? rowCoeff : 1,
                     rank: rankRaw,
                     rankTone,
-                    isNew: isExplicitNew
+                    isNew: isExplicitNew,
+                    isScheduled: detailNote.estProgrammee,
+                    scheduledDate: detailNote.datePublication
                 });
             });
 
@@ -495,12 +498,14 @@ export class DetailsPageView {
                                                                 const gColor = r.gradeOn20 !== null ? DOMElementBuilder.GetColor(r.gradeOn20) : "Black";
                                                                 const gText = r.rawGrade !== null ? r.rawGrade.toFixed(2) : "N/A";
                                                                 const showBareme = r.bareme !== 20 && r.rawGrade !== null;
+                                                                const scheduledLabel = r.scheduledDate ? `Programmée (${r.scheduledDate})` : "Programmée";
                                                                 return `
                                                                     <div class="oge-details-eval-row ${r.isNew ? "is-new-eval" : ""}">
                                                                         <div class="oge-details-eval-left">
                                                                             <div class="oge-details-eval-title-row">
                                                                                 <span class="oge-details-eval-label">${this.escapeHtml(r.label || "Évaluation")}</span>
                                                                                 ${r.isNew ? `<span class="oge-new-badge">Nouvelle</span>` : ""}
+                                                                                ${r.isScheduled ? `<span class="oge-scheduled-badge">${this.escapeHtml(scheduledLabel)}</span>` : ""}
                                                                             </div>
                                                                             ${r.dateText ? `<span class="oge-details-eval-date">${this.escapeHtml(r.dateText)}</span>` : ""}
                                                                         </div>

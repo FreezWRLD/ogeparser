@@ -5,9 +5,25 @@
  * `src/Model/LogicLayer/Parsing/StringParser.ts` de l'extension originale OGE Parser v5.7
  * créée par Helix (`helix7090`, Chrome Web Store ID: pcojaianimgngpbckoecalcimfppkpcg)
  * — voir README.md (art. L122-6-1 CPI).
- * Parsing multiligne par expression régulière ajouté ultérieurement par Joachim (`FreezWRLD`).
+ *
+ * Extensions par Joachim (`FreezWRLD`) : parsing multiligne par expression régulière,
+ * filtrage des dates et notes programmées (`NettoyerDatesEtHoraires`, `ExtraireNoteCelluleDetail`).
  */
 import {GradeCoefficientPair} from "../types/GradeCoefficientPair";
+
+/** Résultat normalisé de l'analyse d'une cellule de note dans la vue détaillée. */
+export interface NoteCelluleDetail {
+    readonly noteBrute: number | null;
+    readonly bareme: number;
+    readonly estProgrammee: boolean;
+    readonly datePublication: string | null;
+}
+
+const MOTIF_DATE_COMPLETE = /\b\d{1,2}\s*\/\s*\d{1,2}\s*\/\s*\d{2,4}\b/g;
+const MOTIF_DATE_ISO = /\b\d{4}\s*[-/]\s*\d{1,2}\s*[-/]\s*\d{1,2}\b/g;
+const MOTIF_DATE_CONTEXTUELLE = /(?:^|[\s(])(?:le|du|au|pour\s+le|[àa]\s+partir\s+du|visible(?:\s+le)?|publi[ée]e?(?:\s+le)?|diffus[ée]e?(?:\s+le)?|programm[ée]e?(?:\s+(?:le|pour\s+le))?)\s+\d{1,2}\s*\/\s*\d{1,2}\b/gi;
+const MOTIF_HORAIRE = /\b\d{1,2}\s*[:hH]\s*\d{2}\b/g;
+const MOTIF_STATUT_SANS_NOTE = /\b(programm[ée]e?|visible|diffus[ée]e?|publi[ée]e?|disponible|en\s+attente|non\s+saisie|abs(?:ent)?|def(?:aillant)?|disp(?:ens[ée]e?)?|n\/?a)\b/i;
 
 /**
  * Analyseur de chaînes de caractères pour les notes et coefficients OGE.
@@ -15,6 +31,76 @@ import {GradeCoefficientPair} from "../types/GradeCoefficientPair";
 export class StringParser {
     private static readonly GRADE_SPLIT_CHAR: string = "/";
     private static readonly STANDARDIZED_SCORE_BASE: number = 20;
+
+    /**
+     * Supprime les dates (`JJ/MM/AAAA`, mentions `Visible le 15/12`, etc.) et horaires
+     * afin qu'ils ne soient jamais interprétés comme des notes fractionnaires (`15/12` -> `25/20`).
+     *
+     * @param texte Texte brut issu du DOM OGE.
+     */
+    public static NettoyerDatesEtHoraires(texte: string): string {
+        if (!texte) {
+            return "";
+        }
+        return texte
+            .replace(MOTIF_DATE_COMPLETE, " ")
+            .replace(MOTIF_DATE_ISO, " ")
+            .replace(MOTIF_DATE_CONTEXTUELLE, " ")
+            .replace(MOTIF_HORAIRE, " ")
+            .replace(/\s+/g, " ")
+            .trim();
+    }
+
+    /**
+     * Extrait la note et l'état de programmation éventuel d'une cellule de la page Détail (`detailsEtu.xhtml`).
+     * Écarte explicitement les dates de diffusion (`15/12/2026`, `Note programmée le ...`) afin de
+     * ne jamais transformer `15/12` en `25.00/20`.
+     *
+     * @param texteCellule Contenu textuel de la colonne Note.
+     */
+    public static ExtraireNoteCelluleDetail(texteCellule: string): NoteCelluleDetail {
+        const texte = (texteCellule ?? "").replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
+        const dateMatch = texte.match(/\b(\d{1,2}\s*\/\s*\d{1,2}\s*\/\s*\d{2,4})\b/);
+        const datePublication = dateMatch ? dateMatch[1].replace(/\s+/g, "") : null;
+        const estProgrammee = Boolean(
+            datePublication !== null
+            || /\b(programm[ée]e?|visible|diffus[ée]e?|publi[ée]e?|disponible|en\s+attente)\b/i.test(texte)
+        );
+        const aStatutSansNote = MOTIF_STATUT_SANS_NOTE.test(texte);
+
+        const texteNettoye = this.NettoyerDatesEtHoraires(texte);
+        const fractionMatch = texteNettoye.match(/(?<![\d/])(\d+(?:[.,]\d+)?)\s*\/\s*(\d+(?:[.,]\d+)?)(?!\s*\/\s*\d)/);
+
+        if (fractionMatch) {
+            const noteBrute = parseFloat(fractionMatch[1].replace(",", "."));
+            const baremeParsed = parseFloat(fractionMatch[2].replace(",", "."));
+            const bareme = Number.isFinite(baremeParsed) && baremeParsed > 0 ? baremeParsed : 20;
+            return {
+                noteBrute: Number.isFinite(noteBrute) && noteBrute >= 0 ? noteBrute : null,
+                bareme,
+                estProgrammee: false,
+                datePublication
+            };
+        }
+
+        if (aStatutSansNote || datePublication !== null) {
+            return {
+                noteBrute: null,
+                bareme: 20,
+                estProgrammee,
+                datePublication
+            };
+        }
+
+        const nombreMatch = texteNettoye.match(/(\d+(?:[.,]\d+)?)/);
+        const parsed = nombreMatch ? parseFloat(nombreMatch[1].replace(",", ".")) : null;
+        return {
+            noteBrute: parsed !== null && Number.isFinite(parsed) && parsed >= 0 ? parsed : null,
+            bareme: 20,
+            estProgrammee: false,
+            datePublication: null
+        };
+    }
 
     /**
      * Nettoie et extrait le coefficient sous forme de nombre.
@@ -55,18 +141,19 @@ export class StringParser {
      */
     private static GetGradeCoefficientPairs(insideText: string): GradeCoefficientPair[] {
         const pairs: GradeCoefficientPair[] = [];
-        if (!insideText) return pairs;
+        const texteNettoye = this.NettoyerDatesEtHoraires(insideText);
+        if (!texteNettoye) return pairs;
 
-        // Expression régulière robuste supportant multilignes, virgules/points, et coefficients optionnels
-        const regex = /([0-9]+(?:[.,][0-9]+)?)\s*\/\s*([0-9]+(?:[.,][0-9]+)?)(?:\s*\(([^)]+)\))?/g;
+        // Expression régulière robuste supportant multilignes, virgules/points, frontières strictes et coefficients optionnels
+        const regex = /(?<![\d/])([0-9]+(?:[.,][0-9]+)?)\s*\/\s*([0-9]+(?:[.,][0-9]+)?)(?!\s*\/\s*\d)(?:\s*\(([^)]+)\))?/g;
 
         let match: RegExpExecArray | null;
-        while ((match = regex.exec(insideText)) !== null) {
+        while ((match = regex.exec(texteNettoye)) !== null) {
             const rawScore = parseFloat(match[1].replace(",", "."));
             const baseScore = parseFloat(match[2].replace(",", "."));
             const coef = match[3] ? parseFloat(match[3].replace(/[()]/g, "").replace(",", ".").trim()) : 1;
 
-            if (Number.isFinite(rawScore) && Number.isFinite(baseScore) && baseScore > 0) {
+            if (Number.isFinite(rawScore) && rawScore >= 0 && Number.isFinite(baseScore) && baseScore > 0) {
                 pairs.push({
                     grade: (rawScore / baseScore) * this.STANDARDIZED_SCORE_BASE,
                     coefficient: (Number.isFinite(coef) && coef > 0) ? coef : 1
@@ -76,8 +163,8 @@ export class StringParser {
 
         // Fallback historique repris directement d'OGE Parser v5.7 d'Helix (`helix7090`)
         // si la regex ne trouve rien (ex: structure inhabituelle)
-        if (pairs.length === 0 && insideText.includes(this.GRADE_SPLIT_CHAR)) {
-            const cleanText = insideText.replace(/\s/g, "");
+        if (pairs.length === 0 && texteNettoye.includes(this.GRADE_SPLIT_CHAR)) {
+            const cleanText = texteNettoye.replace(/\s/g, "");
             const notes = cleanText.split(")");
             notes.pop();
 
@@ -100,17 +187,20 @@ export class StringParser {
     /**
      * Normalise une note en la rapportant sur 20.
      * @param baseGrade Note à normaliser (ex: "10/20" ou "5/10" ou "14,5/20")
-     * @returns Note normalisée sur 20, ou `null` si le format est invalide
+     * @returns Note normalisée sur 20, ou `null` si le format est invalide ou correspond à une date
      */
     public static NormalizeGrade(baseGrade: string): number | null {
         if (!baseGrade) return null;
         const normalized = baseGrade.replace(",", ".").trim();
+        if (/\b\d{1,2}\s*\/\s*\d{1,2}\s*\/\s*\d{2,4}\b/.test(normalized) || MOTIF_STATUT_SANS_NOTE.test(normalized)) {
+            return null;
+        }
         const split: string[] = normalized.split(this.GRADE_SPLIT_CHAR);
-        if (split.length < 2) return null;
+        if (split.length !== 2) return null;
 
         const val = parseFloat(split[0]);
         const base = parseFloat(split[1]);
-        if (!Number.isFinite(val) || !Number.isFinite(base) || base <= 0) return null;
+        if (!Number.isFinite(val) || val < 0 || !Number.isFinite(base) || base <= 0) return null;
 
         return (val / base) * this.STANDARDIZED_SCORE_BASE;
     }
