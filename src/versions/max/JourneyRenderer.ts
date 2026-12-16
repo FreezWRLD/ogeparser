@@ -175,9 +175,10 @@ export function renderJourneySection(
         const attrs = sl.tab
             ? `data-action="switch-semester" data-tab-index="${sl.tab.index}"`
             : "disabled";
+        const nodeLabel = `Semestre ${sl.n} : ${valText || "à venir"} (${subText})`;
 
         return `
-            <button type="button" class="oge-tl-node is-${sl.state} ${isSelected ? "is-sel" : ""} ${tone}" ${attrs}>
+            <button type="button" class="oge-tl-node is-${sl.state} ${isSelected ? "is-sel" : ""} ${tone}" ${attrs} aria-label="${escapeHtml(nodeLabel)}">
                 <span class="oge-tl-dot"></span>
                 <span class="oge-tl-s">S${sl.n}</span>
                 <span class="oge-tl-v">${valText}</span>
@@ -312,7 +313,7 @@ export function renderJourneySection(
                     </button>
                 ` : ""}
             </div>
-            <div class="oge-timeline" role="list">${timelineHtml}</div>
+            <div class="oge-timeline" role="group" aria-label="Frise des semestres S1 à S6">${timelineHtml}</div>
             ${chartHtml}
             ${compsHtml}
             ${yearsHtml}

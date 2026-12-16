@@ -235,7 +235,7 @@ export class OgeShell {
         }
 
         setHtmlContent(root, `
-            <header class="oge-shell-nav" id="oge-shell-nav"></header>
+            <header class="oge-shell-nav" id="oge-shell-nav" aria-label="Navigation OGE"></header>
             <div class="oge-shell-sheet-slot" id="oge-shell-sheet-slot"></div>
             <div class="oge-stats-overlay-slot" id="oge-stats-overlay-slot"></div>
         `);
@@ -256,10 +256,10 @@ export class OgeShell {
 
             setHtmlContent(nav, `
                 <div class="oge-shell-nav-left">
-                    <button type="button" class="oge-shell-avatar-btn" id="oge-shell-menu-btn" aria-label="Ouvrir le menu" title="Menu OGE">
+                    <button type="button" class="oge-shell-avatar-btn" id="oge-shell-menu-btn" aria-label="Ouvrir le menu" aria-expanded="${this.isSheetOpen}" title="Menu OGE">
                         <span class="oge-shell-avatar">${photo || escapeHtml(initials(name))}</span>
                     </button>
-                    <button type="button" class="oge-shell-stats-btn ${this.isStatsOpen ? "is-active" : ""}" id="oge-shell-stats-btn" aria-label="Parcours et statistiques" title="Parcours & comparaisons entre semestres">
+                    <button type="button" class="oge-shell-stats-btn ${this.isStatsOpen ? "is-active" : ""}" id="oge-shell-stats-btn" aria-label="Parcours et statistiques" aria-pressed="${this.isStatsOpen}" title="Parcours & comparaisons entre semestres">
                         ${renderIcon("chart")}
                         <span class="oge-shell-stats-label">Stats</span>
                     </button>
@@ -275,6 +275,7 @@ export class OgeShell {
                 menuBtn.onclick = (e) => {
                     e.stopPropagation();
                     this.isSheetOpen = !this.isSheetOpen;
+                    menuBtn.setAttribute("aria-expanded", String(this.isSheetOpen));
                     this.renderSheet();
                 };
             }
@@ -421,6 +422,10 @@ export class OgeShell {
     }
 
     private renderSheet(): void {
+        const menuBtn = document.getElementById("oge-shell-menu-btn");
+        if (menuBtn) {
+            menuBtn.setAttribute("aria-expanded", String(this.isSheetOpen));
+        }
         const slot = document.getElementById("oge-shell-sheet-slot");
         if (slot) {
             const name = titleCase(this.metadata.student);

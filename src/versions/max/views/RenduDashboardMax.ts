@@ -49,14 +49,14 @@ export class RenduDashboardMax {
      */
     public rendreControlesEntete(currentViewMode: ViewMode): string {
         return `
-            <div class="oge-header-view-selector">
-                <button id="oge-view-btn-max" class="oge-header-view-btn ${currentViewMode === "max" ? "is-active" : ""}" type="button">
+            <div class="oge-header-view-selector" role="group" aria-label="Mode d'affichage">
+                <button id="oge-view-btn-max" class="oge-header-view-btn ${currentViewMode === "max" ? "is-active" : ""}" type="button" aria-pressed="${currentViewMode === "max"}">
                     <span>Max</span>
                 </button>
-                <button id="oge-view-btn-raw" class="oge-header-view-btn ${currentViewMode === "raw" ? "is-active" : ""}" type="button">
+                <button id="oge-view-btn-raw" class="oge-header-view-btn ${currentViewMode === "raw" ? "is-active" : ""}" type="button" aria-pressed="${currentViewMode === "raw"}">
                     <span>Origin</span>
                 </button>
-                <button id="oge-view-btn-basic" class="oge-header-view-btn ${currentViewMode === "basic" ? "is-active" : ""}" type="button">
+                <button id="oge-view-btn-basic" class="oge-header-view-btn ${currentViewMode === "basic" ? "is-active" : ""}" type="button" aria-pressed="${currentViewMode === "basic"}">
                     <span>Basic</span>
                 </button>
             </div>
@@ -90,7 +90,8 @@ export class RenduDashboardMax {
         const publishedNotesCount = simulateur.compterNotesPubliees();
 
         return `
-            <div class="oge-dashboard">
+            <main class="oge-dashboard" aria-label="Tableau de bord des notes">
+                <h1 class="oge-sr-only">Bilan des notes OGE</h1>
                 <div class="oge-dashboard-body">
                     <div class="oge-hero-card">
                         <div class="oge-hero-top-row">
@@ -123,7 +124,7 @@ export class RenduDashboardMax {
                                     : `<span title="Nombre de compétences validées (≥ 10/20) sur ce semestre">Compétences ≥ 10 : <b>${evalSem.nombreValidees} / ${evalSem.nombreTotal}</b></span>`}
                                 <span title="Nombre total d'évaluations publiées dans ce semestre">Notes publiées : <b>${publishedNotesCount}</b></span>
                             </div>
-                            <div class="oge-ue-rect-list" aria-label="Statut des UEs">
+                            <div class="oge-ue-rect-list" role="group" aria-label="Statut des UE">
                                 ${simulateur.Semestre.UEList.map((ue, idx) => {
                                     const uAvg = stats.ueAverages[idx];
                                     const compNum = inferCompetencyNumber(ue.Name || "", idx);
@@ -137,9 +138,9 @@ export class RenduDashboardMax {
                     </div>
 
                     ${tabs.length > 0 ? `
-                        <div class="oge-semester-tabs">
+                        <div class="oge-semester-tabs" role="tablist" aria-label="Semestres">
                             ${tabs.map(t => `
-                                <button type="button" class="oge-semester-tab ${t.isActive ? "is-active" : ""}" data-action="switch-semester" data-tab-index="${t.index}">
+                                <button type="button" role="tab" aria-selected="${t.isActive}" class="oge-semester-tab ${t.isActive ? "is-active" : ""}" data-action="switch-semester" data-tab-index="${t.index}">
                                     ${escapeHtml(t.label)}
                                 </button>
                             `).join("")}
@@ -173,7 +174,7 @@ export class RenduDashboardMax {
 
                             return `
                                 <div class="oge-ue-card ${isExpanded ? "is-expanded" : ""} ${isBlockedUE ? "is-blocked" : ""}" data-ue-index="${idx}" data-comp="${compNum}">
-                                    <div class="oge-ue-header" data-action="toggle-ue" data-ue-index="${idx}" title="Cliquer pour afficher ou masquer les notes">
+                                    <div class="oge-ue-header" data-action="toggle-ue" data-ue-index="${idx}" role="button" tabindex="0" aria-expanded="${isExpanded}" aria-label="${escapeHtml(`${shortUEName} : ${uAvg !== null ? uAvg.toFixed(2) : "N/A"}`)}" title="Cliquer pour afficher ou masquer les notes">
                                         <div class="oge-ue-header-top">
                                             <div class="oge-ue-title-group">
                                                 <div class="oge-ue-name-row">
@@ -195,7 +196,7 @@ export class RenduDashboardMax {
                                             </div>
                                         </div>
 
-                                        <div class="oge-ue-progress-track">
+                                        <div class="oge-ue-progress-track" aria-hidden="true">
                                             <div class="oge-ue-progress-fill" style="width: ${pct}%; background: ${fillColor};"></div>
                                         </div>
                                     </div>
@@ -215,7 +216,7 @@ export class RenduDashboardMax {
                         <span class="oge-footer-note">Les vraies moyennes et classements ne seront visibles qu'à partir du <b>${escapeHtml(juryDate)}</b></span>
                     ` : ""}
                 </div>
-            </div>
+            </main>
             <div class="oge-credit-footer">OGE Parser — Projet original par Helix (helix7090) · Développé par Joachim (FreezWRLD)</div>
         `;
     }
@@ -255,13 +256,13 @@ export class RenduDashboardMax {
         return `
             <div class="oge-ue-unfolded">
                 <div class="oge-semester-tabs oge-pole-switch" role="tablist" aria-label="Affichage des pôles">
-                    <button type="button" class="oge-semester-tab ${poleViewMode === "all" ? "is-active" : ""}" data-action="switch-pole" data-pole="all">
+                    <button type="button" role="tab" aria-selected="${poleViewMode === "all"}" class="oge-semester-tab ${poleViewMode === "all" ? "is-active" : ""}" data-action="switch-pole" data-pole="all">
                         Tout
                     </button>
-                    <button type="button" class="oge-semester-tab ${poleViewMode === "ressources" ? "is-active" : ""}" data-action="switch-pole" data-pole="ressources">
+                    <button type="button" role="tab" aria-selected="${poleViewMode === "ressources"}" class="oge-semester-tab ${poleViewMode === "ressources" ? "is-active" : ""}" data-action="switch-pole" data-pole="ressources">
                         Ressources (${resNotes.length})
                     </button>
-                    <button type="button" class="oge-semester-tab ${poleViewMode === "sae" ? "is-active" : ""}" data-action="switch-pole" data-pole="sae">
+                    <button type="button" role="tab" aria-selected="${poleViewMode === "sae"}" class="oge-semester-tab ${poleViewMode === "sae" ? "is-active" : ""}" data-action="switch-pole" data-pole="sae">
                         SAÉ (${saeNotes.length})
                     </button>
                 </div>
@@ -422,7 +423,7 @@ export class RenduDashboardMax {
             </span>
             <span class="oge-chip-coeff" style="--coeff-heat: ${heat};">x${formatCoeff(n.coefficient)}</span>
             ${n.isCustom ? `
-                <button class="oge-note-remove-btn" data-action="remove-custom-note" data-note-id="${safeNoteId}" type="button" title="Supprimer">✕</button>
+                <button class="oge-note-remove-btn" data-action="remove-custom-note" data-note-id="${safeNoteId}" type="button" title="Supprimer cette note simulée" aria-label="Supprimer cette note simulée">✕</button>
             ` : ""}
         `;
     }
@@ -475,9 +476,9 @@ export class RenduDashboardMax {
                                 <label class="oge-add-label" for="oge-input-grade">Note simulée</label>
                                 <div class="oge-bareme-group">
                                     <div class="oge-stepper">
-                                        <button type="button" class="oge-stepper-btn" data-step-target="oge-input-grade" data-step="-0.5">-</button>
+                                        <button type="button" class="oge-stepper-btn" data-step-target="oge-input-grade" data-step="-0.5" aria-label="Diminuer la note">-</button>
                                         <input type="number" step="0.25" min="0" value="${defaultGrade}" class="oge-add-input" id="oge-input-grade" />
-                                        <button type="button" class="oge-stepper-btn" data-step-target="oge-input-grade" data-step="0.5">+</button>
+                                        <button type="button" class="oge-stepper-btn" data-step-target="oge-input-grade" data-step="0.5" aria-label="Augmenter la note">+</button>
                                     </div>
                                     <span class="oge-bareme-slash">/</span>
                                     <input type="number" step="1" min="1" value="20" class="oge-add-input oge-bareme-input" id="oge-input-bareme" aria-label="Barème" />
@@ -524,9 +525,9 @@ export class RenduDashboardMax {
                             <label class="oge-add-label" for="oge-input-grade">Note</label>
                             <div class="oge-bareme-group">
                                 <div class="oge-stepper">
-                                    <button type="button" class="oge-stepper-btn" data-step-target="oge-input-grade" data-step="-0.5">-</button>
+                                    <button type="button" class="oge-stepper-btn" data-step-target="oge-input-grade" data-step="-0.5" aria-label="Diminuer la note">-</button>
                                     <input type="number" step="0.25" min="0" value="12" class="oge-add-input" id="oge-input-grade" />
-                                    <button type="button" class="oge-stepper-btn" data-step-target="oge-input-grade" data-step="0.5">+</button>
+                                    <button type="button" class="oge-stepper-btn" data-step-target="oge-input-grade" data-step="0.5" aria-label="Augmenter la note">+</button>
                                 </div>
                                 <span class="oge-bareme-slash">/</span>
                                 <input type="number" step="1" min="1" value="20" class="oge-add-input oge-bareme-input" id="oge-input-bareme" aria-label="Barème" />
@@ -536,9 +537,9 @@ export class RenduDashboardMax {
                         <div class="oge-sim-field">
                             <label class="oge-add-label" for="oge-input-coeff">Coef</label>
                             <div class="oge-stepper">
-                                <button type="button" class="oge-stepper-btn" data-step-target="oge-input-coeff" data-step="-0.5">-</button>
+                                <button type="button" class="oge-stepper-btn" data-step-target="oge-input-coeff" data-step="-0.5" aria-label="Diminuer le coefficient">-</button>
                                 <input type="number" step="0.5" min="0.5" max="40" value="1" class="oge-add-input" id="oge-input-coeff" />
-                                <button type="button" class="oge-stepper-btn" data-step-target="oge-input-coeff" data-step="0.5">+</button>
+                                <button type="button" class="oge-stepper-btn" data-step-target="oge-input-coeff" data-step="0.5" aria-label="Augmenter le coefficient">+</button>
                             </div>
                         </div>
                     </div>

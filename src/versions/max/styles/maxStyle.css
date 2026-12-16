@@ -17,11 +17,11 @@
   --oge-glass-border: rgba(255, 255, 255, 0.12);
   --oge-glass-border-light: rgba(255, 255, 255, 0.18);
 
-  /* Typographie */
+  /* Typographie (contrastes WCAG 2.1 AA) */
   --oge-text-primary: #f8fafc;
-  --oge-text-secondary: #cbd5e1;
-  --oge-text-tertiary: #94a3b8;
-  --oge-text-muted: #64748b;
+  --oge-text-secondary: #d5dfeb;
+  --oge-text-tertiary: #a8b7cc;
+  --oge-text-muted: #94a3b8;
 
   /* Accents sémantiques */
   --oge-accent-blue: #38bdf8;
@@ -36,6 +36,30 @@
   /* Ressort & Transitions */
   --oge-spring-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --oge-duration-fast: 0.2s;
+}
+
+.oge-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+#oge-shell-root button:focus-visible,
+#oge-shell-root a:focus-visible,
+#oge-max-root button:focus-visible,
+#oge-max-root [tabindex]:focus-visible,
+#oge-max-root input:focus-visible,
+#oge-details-root button:focus-visible,
+#oge-floating-layer button:focus-visible,
+#oge-floating-layer input:focus-visible {
+  outline: 2px solid var(--oge-accent-blue);
+  outline-offset: 2px;
 }
 
 /* Masquage de l'ancienne bannière redondante */
@@ -329,12 +353,12 @@ body:has(#mainBilanForm).oge-shell-active .ui-widget-overlay {
 [data-comp="5"] { --comp-color: #38bdf8; --comp-rgb: 56, 189, 248; --comp-fg: #38bdf8; }
 [data-comp="6"] { --comp-color: #a855f7; --comp-rgb: 168, 85, 247; --comp-fg: #c084fc; }
 
-body.oge-theme-light [data-comp="1"] { --comp-fg: #e11d48; }
-body.oge-theme-light [data-comp="2"] { --comp-fg: #ea580c; }
-body.oge-theme-light [data-comp="3"] { --comp-fg: #a16207; }
-body.oge-theme-light [data-comp="4"] { --comp-fg: #059669; }
-body.oge-theme-light [data-comp="5"] { --comp-fg: #0284c7; }
-body.oge-theme-light [data-comp="6"] { --comp-fg: #9333ea; }
+body.oge-theme-light [data-comp="1"] { --comp-fg: #be123c; }
+body.oge-theme-light [data-comp="2"] { --comp-fg: #c2410c; }
+body.oge-theme-light [data-comp="3"] { --comp-fg: #854d0e; }
+body.oge-theme-light [data-comp="4"] { --comp-fg: #047857; }
+body.oge-theme-light [data-comp="5"] { --comp-fg: #0369a1; }
+body.oge-theme-light [data-comp="6"] { --comp-fg: #7e22ce; }
 
 /* Sélecteur de Vue intégré à la barre supérieure */
 .oge-header-view-selector {
@@ -2206,9 +2230,9 @@ body.oge-theme-light {
   --oge-glass-border: rgba(15, 23, 42, 0.12);
   --oge-glass-border-light: rgba(15, 23, 42, 0.18);
   --oge-text-primary: #0f172a;
-  --oge-text-secondary: #334155;
-  --oge-text-tertiary: #475569;
-  --oge-text-muted: #64748b;
+  --oge-text-secondary: #1e293b;
+  --oge-text-tertiary: #334155;
+  --oge-text-muted: #475569;
   --oge-accent-blue: #0369a1;
   --oge-accent-blue-bg: rgba(2, 132, 199, 0.12);
   --oge-color-valid: #065f46;
@@ -2355,12 +2379,13 @@ body.oge-theme-light .oge-res-avg {
 body.oge-theme-light .oge-ue-badge.Green { color: #065f46; background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.4); }
 body.oge-theme-light .oge-ue-badge.Orange { color: #92400e; background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.4); }
 body.oge-theme-light .oge-ue-badge.Red { color: #9f1239; background: rgba(244, 63, 94, 0.16); border-color: rgba(244, 63, 94, 0.4); }
-body.oge-theme-light .oge-ue-badge.Black { color: #475569; background: rgba(15, 23, 42, 0.06); border-color: rgba(15, 23, 42, 0.14); }
+body.oge-theme-light .oge-ue-badge.Violet { color: #6b21a8; background: rgba(168, 85, 247, 0.16); border-color: rgba(168, 85, 247, 0.45); }
+body.oge-theme-light .oge-ue-badge.Black { color: #334155; background: rgba(15, 23, 42, 0.06); border-color: rgba(15, 23, 42, 0.14); }
 
 body.oge-theme-light .oge-res-avg.Green { color: #065f46; background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.35); }
 body.oge-theme-light .oge-res-avg.Orange { color: #92400e; background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.35); }
 body.oge-theme-light .oge-res-avg.Red { color: #9f1239; background: rgba(244, 63, 94, 0.16); border-color: rgba(244, 63, 94, 0.35); }
-body.oge-theme-light .oge-res-avg.Black { color: #475569; background: rgba(15, 23, 42, 0.06); border-color: rgba(15, 23, 42, 0.14); }
+body.oge-theme-light .oge-res-avg.Black { color: #334155; background: rgba(15, 23, 42, 0.06); border-color: rgba(15, 23, 42, 0.14); }
 
 body.oge-theme-light .oge-combobox-input::placeholder {
   color: #64748b;

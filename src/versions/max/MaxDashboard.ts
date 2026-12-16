@@ -366,13 +366,20 @@ export class MaxDashboard {
 
     private bindMainEvents(root: HTMLElement): void {
         root.querySelectorAll<HTMLElement>('[data-action="toggle-ue"]').forEach(btn => {
-            btn.onclick = (e) => {
+            const activer = (e: Event) => {
                 e.stopPropagation();
                 const ueIdx = parseInt(btn.dataset.ueIndex ?? "-1", 10);
                 this.expandedUEIndex = this.expandedUEIndex === ueIdx ? null : ueIdx;
                 this.isAddModalOpen = false;
                 this.editingNote = null;
                 this.render();
+            };
+            btn.onclick = activer;
+            btn.onkeydown = (e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    activer(e);
+                }
             };
         });
 
@@ -392,12 +399,23 @@ export class MaxDashboard {
         });
 
         root.querySelectorAll<HTMLElement>('[data-action="toggle-note"]').forEach(row => {
-            row.onclick = (e) => {
-                const cliqueActionInterne = Boolean((e.target as HTMLElement).closest('[data-action="remove-custom-note"], [data-action="edit-note"]'));
+            const basculer = (e: Event) => {
+                const target = e.target as HTMLElement;
+                const cliqueActionInterne = Boolean(target.closest('[data-action="remove-custom-note"], [data-action="edit-note"], button'));
                 const noteId = row.dataset.noteId;
                 if (!cliqueActionInterne && noteId) {
                     this.simulateur.basculerNote(noteId);
                     this.render();
+                }
+            };
+            row.onclick = basculer;
+            row.onkeydown = (e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                    const target = e.target as HTMLElement;
+                    if (!target.closest("button")) {
+                        e.preventDefault();
+                        basculer(e);
+                    }
                 }
             };
         });

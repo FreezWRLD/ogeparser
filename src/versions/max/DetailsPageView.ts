@@ -153,11 +153,11 @@ export class DetailsPageView {
 
     private updateHeaderControls(): void {
         this.shell.setRightControls(`
-            <div class="oge-header-view-selector">
-                <button id="oge-details-btn-max" class="oge-header-view-btn ${this.currentViewMode === "max" ? "is-active" : ""}" type="button">
+            <div class="oge-header-view-selector" role="group" aria-label="Mode d'affichage">
+                <button id="oge-details-btn-max" class="oge-header-view-btn ${this.currentViewMode === "max" ? "is-active" : ""}" type="button" aria-pressed="${this.currentViewMode === "max"}">
                     <span>Max</span>
                 </button>
-                <button id="oge-details-btn-native" class="oge-header-view-btn ${this.currentViewMode === "native" ? "is-active" : ""}" type="button">
+                <button id="oge-details-btn-native" class="oge-header-view-btn ${this.currentViewMode === "native" ? "is-active" : ""}" type="button" aria-pressed="${this.currentViewMode === "native"}">
                     <span>Natif</span>
                 </button>
             </div>
@@ -402,12 +402,13 @@ export class DetailsPageView {
         const avgText = detail && detail.average !== null ? detail.average.toFixed(2) : "N/A";
 
         this.setHtmlContent(root, `
-            <div class="oge-dashboard oge-details-shell">
+            <main class="oge-dashboard oge-details-shell" aria-label="Détail des notes par matière">
+                <h1 class="oge-sr-only">Détail des notes par matière</h1>
                 <div class="oge-dashboard-body oge-details-body">
                     ${tabs.length > 0 ? `
-                        <div class="oge-semester-tabs">
+                        <div class="oge-semester-tabs" role="tablist" aria-label="Semestres">
                             ${tabs.map((t) => `
-                                <button type="button" class="oge-semester-tab ${t.isActive ? "is-active" : ""}" data-action="switch-detail-tab" data-tab-index="${t.index}">
+                                <button type="button" role="tab" aria-selected="${t.isActive}" class="oge-semester-tab ${t.isActive ? "is-active" : ""}" data-action="switch-detail-tab" data-tab-index="${t.index}">
                                     ${this.escapeHtml(t.label)}
                                 </button>
                             `).join("")}
@@ -435,11 +436,11 @@ export class DetailsPageView {
                                 const compNum = inferCompetencyNumber(ue.title, ueIdx);
                                 return `
                                     <div class="oge-details-ue ${isCollapsed ? "is-collapsed" : ""}" data-comp="${compNum}">
-                                        <button type="button" class="oge-details-ue-toggle" data-action="toggle-detail-ue" data-ue-index="${ueIdx}">
+                                        <button type="button" class="oge-details-ue-toggle" data-action="toggle-detail-ue" data-ue-index="${ueIdx}" aria-expanded="${!isCollapsed}">
                                             <span class="oge-details-ue-title" title="${this.escapeHtml(ue.title)}">${this.escapeHtml(ue.title)}</span>
                                             <span class="oge-details-ue-meta">
                                                 ${ue.hasNewNote ? `<span class="oge-new-badge">Nouvelle</span>` : ""}
-                                                <span class="oge-details-chevron">▾</span>
+                                                <span class="oge-details-chevron" aria-hidden="true">▾</span>
                                             </span>
                                         </button>
                                         ${!isCollapsed ? `
@@ -534,7 +535,7 @@ export class DetailsPageView {
                         </section>
                     </div>
                 </div>
-            </div>
+            </main>
             <div class="oge-credit-footer">OGE Parser — Projet original par Helix (helix7090) · Développé par Joachim (FreezWRLD)</div>
         `);
 
