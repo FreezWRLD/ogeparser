@@ -51,11 +51,63 @@ export class GradeParser extends Parser implements IGradeParser {
         const poleSaeTr = this.GetPoleSaeElement(ue);
         if (!poleSaeTr) return -1;
 
-        const idx = resources.findIndex(tr => Boolean(poleSaeTr.compareDocumentPosition(tr) & Node.DOCUMENT_POSITION_FOLLOWING));
+        if (typeof poleSaeTr.compareDocumentPosition === "function" && typeof Node !== "undefined") {
+            const idx = resources.findIndex(tr => Boolean(poleSaeTr.compareDocumentPosition(tr) & Node.DOCUMENT_POSITION_FOLLOWING));
+            return idx === -1 ? resources.length : idx;
+        }
+
+        const toutesLignes = Array.from(this.Tables[ue]?.querySelectorAll("tbody > tr") ?? []);
+        const idxPoleSae = toutesLignes.indexOf(poleSaeTr);
+        if (idxPoleSae === -1) return resources.length;
+        const idx = resources.findIndex(tr => toutesLignes.indexOf(tr) > idxPoleSae);
         return idx === -1 ? resources.length : idx;
     }
 
-    /** Coefficient de l'UE */
+    /**
+     * Extrait le coefficient d'une ressource ou SAÉ depuis ses `<span>` en résistant
+     * aux badges intercalés (ex. « note programmée ») tout en préservant les `0` explicites.
+     *
+     * @param conteneur Élément parent de la ligne ressource ou SAÉ.
+     * @param selecteurPrincipal Sélecteur historique OGE (`div > span:nth-child(2)`).
+     */
+    public static ExtraireCoefficientDepuisSpans(
+        conteneur: Element | null | undefined,
+        selecteurPrincipal: string = "div > span:nth-child(2)"
+    ): number {
+        if (!conteneur) return 0;
+
+        const spansDiv = Array.from(conteneur.querySelectorAll("div > span") ?? []);
+        const spans = spansDiv.length > 0 ? spansDiv : Array.from(conteneur.querySelectorAll("span") ?? []);
+
+        const motifCoeffStrict = /^\s*(?:coeff(?:\.|icient)?\s*:?\s*)?\(\s*\d+(?:[.,]\d+)?\s*\)\s*$/i;
+        const motifNombrePur = /^\s*(?:coeff(?:\.|icient)?\s*:?\s*)?\(?\s*\d+(?:[.,]\d+)?\s*\)?\s*$/i;
+
+        for (let i = spans.length - 1; i >= 0; i--) {
+            const txt = spans[i]?.textContent ?? "";
+            if (i === 0 ? motifCoeffStrict.test(txt) : motifNombrePur.test(txt)) {
+                return StringParser.ClearCoefficient(txt);
+            }
+        }
+
+        const principal = conteneur.querySelector(selecteurPrincipal);
+        if (principal) {
+            const txtPrincipal = StringParser.NettoyerDatesEtHoraires(principal.textContent ?? "");
+            if (/\d/.test(txtPrincipal)) {
+                return StringParser.ClearCoefficient(txtPrincipal);
+            }
+        }
+
+        for (let i = spans.length - 1; i >= 1; i--) {
+            const txt = StringParser.NettoyerDatesEtHoraires(spans[i]?.textContent ?? "");
+            if (/\d/.test(txt)) {
+                return StringParser.ClearCoefficient(txt);
+            }
+        }
+
+        return 0;
+    }
+
+    /** Coefficient d'une UE */
     public UECoefficient(ue: number): number {
         const rawCoeff: string = this.Tables[ue]?.querySelector(this.UE_COEFFICENT_SELECTOR)?.textContent ?? "";
         const coeff = StringParser.ClearCoefficient(rawCoeff);
@@ -64,14 +116,35 @@ export class GradeParser extends Parser implements IGradeParser {
 
     /** Coefficient d'une Ressource */
     public RessourceCoefficient(ue: number, res: number): number {
-        const rawCoeff: string = this.GetResources(ue)[res]?.querySelector(this.RESSOURCE_COEFFICENT_SELECTOR)?.textContent ?? "";
-        return StringParser.ClearCoefficient(rawCoeff);
+        return GradeParser.ExtraireCoefficientDepuisSpans(
+            this.GetResources(ue)[res],
+            this.RESSOURCE_COEFFICENT_SELECTOR
+        );
     }
 
     /** Coefficient d'une Section */
     public SectionCoefficient(ue: number, res: number, sect: number): number {
-        const rawCoeff: string = this.GetSections(ue, res)[sect]?.querySelector(this.SECTION_COEFFICENT_SELECTOR)?.textContent ?? "";
-        return StringParser.ClearCoefficient(rawCoeff);
+        const sectionEl = this.GetSections(ue, res)[sect];
+        if (!sectionEl) return 0;
+
+        const subs = Array.from(sectionEl.querySelectorAll("sub") ?? []);
+        for (let i = subs.length - 1; i >= 0; i--) {
+            const txt = StringParser.NettoyerDatesEtHoraires(subs[i]?.textContent ?? "");
+            if (/\d/.test(txt)) {
+                return StringParser.ClearCoefficient(txt);
+            }
+        }
+
+        const brut = sectionEl.textContent ?? "";
+        const idxFinCrochets = brut.lastIndexOf("]");
+        if (idxFinCrochets !== -1) {
+            const suffixe = StringParser.NettoyerDatesEtHoraires(brut.slice(idxFinCrochets + 1));
+            if (/\d/.test(suffixe)) {
+                return StringParser.ClearCoefficient(suffixe);
+            }
+        }
+
+        return 0;
     }
 
     /** Coefficient du Pôle Ressource (CC) */
@@ -121,8 +194,25 @@ export class GradeParser extends Parser implements IGradeParser {
     }
 
     private GetSections(ue: number, res: number): HTMLElement[] {
-        return Array.from(
-            this.GetResources(ue)[res]?.querySelectorAll(this.SECTION_SELECTOR) ?? []
-        ).filter(p => p.querySelector("sub")) as HTMLElement[];
+        const resEl = this.GetResources(ue)[res];
+        if (!resEl) return [];
+
+        const firstTitleDiv = resEl.querySelector("td:first-child > div:first-child")
+            ?? resEl.querySelector("div:first-child");
+
+        const aCrochets = (el: Element): boolean => {
+            const txt = el.textContent ?? "";
+            return txt.includes("[") && txt.includes("]");
+        };
+        const estCandidate = (el: Element): boolean =>
+            Boolean(el.querySelector("sub")) || aCrochets(el);
+
+        return Array.from(resEl.querySelectorAll(this.SECTION_SELECTOR) ?? []).filter(div => {
+            if (div === firstTitleDiv) return false;
+            const enfants = Array.from(div.querySelectorAll(this.SECTION_SELECTOR) ?? []);
+            const estConteneur = enfants.some(enfant => enfant !== div && estCandidate(enfant));
+            if (estConteneur) return false;
+            return estCandidate(div);
+        }) as HTMLElement[];
     }
 }

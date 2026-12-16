@@ -98,9 +98,13 @@ export abstract class Parser {
 
     /** Retourne la ligne du pôle Ressources (contrôle continu) d'une UE */
     public GetPoleCCElement(ue: number): HTMLElement | null {
-        return (this.Tables[ue]?.querySelector("tbody > tr.cell_BUT_RESSOURCE") as HTMLElement | null)
-            ?? this.GetPoleElements(ue)[this.POLE_CC_INDEX]
-            ?? null;
+        const direct = this.Tables[ue]?.querySelector("tbody > tr.cell_BUT_RESSOURCE") as HTMLElement | null;
+        if (direct) return direct;
+        const fallback = this.GetPoleElements(ue)[this.POLE_CC_INDEX] ?? null;
+        if (fallback && !fallback.classList?.contains("cell_BUT_SAE")) {
+            return fallback;
+        }
+        return null;
     }
 
     /** Retourne la ligne du pôle SAÉ d'une UE */
@@ -116,10 +120,61 @@ export abstract class Parser {
             .filter(element => element.querySelector(this.POLE_ELEMENT_SECOND_SELECTOR));
     }
 
+    /** Détermine si une ligne `<tr>` correspond à un en-tête de pôle */
+    protected EstLignePole(element: Element): boolean {
+        if (element.classList?.contains("cell_BUT_RESSOURCE") || element.classList?.contains("cell_BUT_SAE")) {
+            return true;
+        }
+        return Boolean(element.querySelector("td > span > span"));
+    }
+
     protected GetRawRessources(ue: number, selector: string = this.RESSOURCE_SELECTOR): HTMLElement[] {
         const table = this.Tables[ue];
         if (!table) return [];
+
+        const estNonVide = (el: Element): boolean =>
+            el.textContent?.replace(/\s/g, "") !== "Pasdenotesaisie";
+
+        const estSelecteurRessource =
+            selector === this.RESSOURCE_SELECTOR ||
+            selector === this.CC_RESSOURCE_SELECTOR ||
+            selector === this.SAE_RESSOURCE_SELECTOR;
+
+        if (!estSelecteurRessource) {
+            return Array.from(table.querySelectorAll(selector) ?? [])
+                .filter(estNonVide) as HTMLElement[];
+        }
+
+        // Collecte robuste sur tous les `tbody > tr` de la table (évite l'échec des
+        // sélecteurs `~tr` si `.cell_BUT_RESSOURCE` est absent ou réparti sur plusieurs `tbody`).
+        const toutesLignes = Array.from(table.querySelectorAll("tbody > tr") ?? []).filter(
+            tr => !tr.closest || tr.closest("table") === table
+        );
+
+        const poleCC = this.GetPoleCCElement(ue);
+        const poleSae = this.GetPoleSaeElement(ue);
+        const idxPoleCC = poleCC ? toutesLignes.indexOf(poleCC) : -1;
+        const idxPoleSae = poleSae ? toutesLignes.indexOf(poleSae) : -1;
+
+        const candidats = toutesLignes.filter((tr, index) => {
+            if (!estNonVide(tr)) return false;
+            if (tr === poleCC || tr === poleSae || this.EstLignePole(tr)) return false;
+            if (selector === this.SAE_RESSOURCE_SELECTOR) {
+                return idxPoleSae !== -1 && index > idxPoleSae;
+            }
+            if (selector === this.CC_RESSOURCE_SELECTOR) {
+                const apresCC = idxPoleCC === -1 || index > idxPoleCC;
+                const avantSae = idxPoleSae === -1 || index < idxPoleSae;
+                return apresCC && avantSae;
+            }
+            return true;
+        });
+
+        if (candidats.length > 0 || toutesLignes.length > 0) {
+            return candidats as HTMLElement[];
+        }
+
         return Array.from(table.querySelectorAll(selector) ?? [])
-            .filter(p => p.textContent?.replace(/\s/g, "") !== "Pasdenotesaisie") as HTMLElement[];
+            .filter(tr => estNonVide(tr) && !this.EstLignePole(tr)) as HTMLElement[];
     }
 }
