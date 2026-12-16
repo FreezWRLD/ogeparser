@@ -10,6 +10,7 @@ import {EvaluateurValidationBUT} from "../../core/model/validation/EvaluateurVal
 import {Content} from "../../core/orchestrator/Content";
 import {AbsencesPageView} from "./AbsencesPageView";
 import {DetailsPageView} from "./DetailsPageView";
+import {simplifierOngletsSemestresNatifs} from "./DomUtils";
 import {MaxDashboard} from "./MaxDashboard";
 import {MaxGradeDisplay} from "./MaxGradeDisplay";
 import {OgeShell, extraireNomEtudiant} from "./OgeShell";
@@ -18,6 +19,7 @@ import {SemesterStore} from "./SemesterStore";
 import {CalculateurParcours} from "./services/CalculateurParcours";
 import {ClientAjaxOge} from "./services/ClientAjaxOge";
 import {ParseurBilanHtml} from "./services/ParseurBilanHtml";
+import {SuiviNouvellesNotes} from "./services/SuiviNouvellesNotes";
 import {PreferencesStockageLocal} from "./storage/PreferencesStockage";
 
 /** Point d'entrée unifié de la version Max sur toutes les pages OGE */
@@ -54,11 +56,12 @@ import {PreferencesStockageLocal} from "./storage/PreferencesStockage";
             () => extraireNomEtudiant(preferences)
         );
         const shell = new OgeShell(store, preferences);
+        const suiviNotes = new SuiviNouvellesNotes(preferences, () => extraireNomEtudiant(preferences));
 
         void store.syncSilently(false);
 
         if (window.location.pathname.includes("detailsEtu.xhtml") || document.getElementById("mainFormDetailNote")) {
-            DetailsPageView.SetupWithAjaxObserver(shell, preferences);
+            DetailsPageView.SetupWithAjaxObserver(shell, preferences, suiviNotes);
             return;
         }
 
@@ -71,7 +74,7 @@ import {PreferencesStockageLocal} from "./storage/PreferencesStockage";
             // Utilise directement Content et MaxGradeDisplay (héritant de MainPageGradeDisplay), issus d'Helix (helix7090)
             const content = new Content(
                 strategie,
-                new MaxGradeDisplay({strategie, evaluateur, store, shell, preferences})
+                new MaxGradeDisplay({strategie, evaluateur, store, shell, preferences, suiviNotes})
             );
             Content.SetupWithAjaxObserver(content);
             return;
@@ -80,6 +83,7 @@ import {PreferencesStockageLocal} from "./storage/PreferencesStockage";
         // Pages natives OGE (home, planning, dossier, absences, résultats...) :
         // applique une classe dédiée pour le thème clair/sombre unifié.
         document.body.classList.add("oge-native-page");
+        simplifierOngletsSemestresNatifs(document);
     };
 
     if (document.readyState === "loading") {

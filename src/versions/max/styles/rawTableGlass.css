@@ -19,8 +19,8 @@
 body.oge-show-raw-tables {
   /* Palette : bleu ciel, émeraude, ambre. Jamais de violet. */
   --glass-ink: #0f172a;
-  --glass-ink-soft: #334155;
-  --glass-ink-faint: #475569;
+  --glass-ink-soft: #1e293b;
+  --glass-ink-faint: #334155;
   --glass-surface: rgb(255 255 255 / 0.78);
   --glass-surface-strong: rgb(255 255 255 / 0.92);
   --glass-edge: rgb(255 255 255 / 0.85);
@@ -40,6 +40,12 @@ body.oge-show-raw-tables {
   background-color: #e9f1f7;
   color: var(--glass-ink);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+}
+
+body.oge-show-raw-tables a:focus-visible,
+body.oge-show-raw-tables button:focus-visible {
+  outline: 2px solid #0369a1;
+  outline-offset: 2px;
 }
 
 body.oge-show-raw-tables::before {
@@ -62,8 +68,8 @@ body.oge-show-raw-tables::before {
 /* Thème Sombre pour Origin (body.oge-show-raw-tables.oge-theme-dark) */
 body.oge-show-raw-tables.oge-theme-dark {
   --glass-ink: #f8fafc;
-  --glass-ink-soft: #cbd5e1;
-  --glass-ink-faint: #94a3b8;
+  --glass-ink-soft: #d5dfeb;
+  --glass-ink-faint: #a8b7cc;
   --glass-surface: rgb(15 23 42 / 0.82);
   --glass-surface-strong: rgb(30 41 59 / 0.94);
   --glass-edge: rgb(255 255 255 / 0.14);

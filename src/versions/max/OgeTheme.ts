@@ -67,11 +67,15 @@ export class OgeTheme {
             // Ignore les erreurs d'écriture dans le stockage local
         }
 
-        if (document.body) {
-            document.body.classList.toggle("oge-theme-dark", resolved === "dark");
-            document.body.classList.toggle("oge-theme-light", resolved === "light");
+        if (typeof document !== "undefined") {
+            if (document.body) {
+                document.body.classList.toggle("oge-theme-dark", resolved === "dark");
+                document.body.classList.toggle("oge-theme-light", resolved === "light");
+            }
+            if (document.documentElement) {
+                document.documentElement.setAttribute("data-oge-theme", resolved);
+            }
         }
-        document.documentElement.setAttribute("data-oge-theme", resolved);
         this.bindMediaListener();
         return resolved;
     }

@@ -1,0 +1,132 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {Note} from "../../src/core/model/elements/Note";
+import {Ressource} from "../../src/core/model/elements/Ressource";
+import {Section} from "../../src/core/model/elements/Section";
+import {Semestre} from "../../src/core/model/elements/Semestre";
+import {UE} from "../../src/core/model/elements/UE";
+import {StrategieCalculPolesBUT} from "../../src/core/model/strategies/StrategieCalculPolesBUT";
+import {EvaluateurValidationBUT} from "../../src/core/model/validation/EvaluateurValidationBUT";
+import {SimulateurNotes} from "../../src/versions/max/simulation/SimulateurNotes";
+import {construireEmpreinteBilan} from "../../src/versions/max/services/SuiviNouvellesNotes";
+import {RenduDashboardMax} from "../../src/versions/max/views/RenduDashboardMax";
+
+test("RenduDashboardMax : aligne Ressources et SAÉ sur la même ligne avec distinction visuelle (#6)", () => {
+    const ccNote = new Note({grade: 14.5, coefficient: 1});
+    const saeNote = new Note({grade: 16.0, coefficient: 1});
+    const resCC = new Ressource(30, [new Section(1, [ccNote], "DS")], "R3.01 Dev Web");
+    const resSAE = new Ressource(20, [new Section(1, [saeNote], "Livrable")], "S3.01 Application");
+    const ue = new UE(1, [resCC, resSAE], 1, "UE 3.1 Réaliser", new StrategieCalculPolesBUT(), 60, 40);
+    const sem = new Semestre([ue]);
+
+    const sim = new SimulateurNotes(sem, new StrategieCalculPolesBUT());
+    const stats = sim.calculerStatsGlobales();
+    const evalSem = new EvaluateurValidationBUT().evaluerSemestreEnCours(3, [{competence: 1, moyenne: stats.ueAverages[0]}]);
+
+    const html = new RenduDashboardMax().rendreDashboard({
+        simulateur: sim,
+        stats,
+        evalSem,
+        ectsResult: null,
+        tabs: [{index: 0, label: "S3", fullLabel: "2026/2027-INFO-BUT-2-CDV-Semestre 3", isActive: true}],
+        activeSemNum: 3,
+        expandedUEIndex: 0,
+        poleViewMode: "all",
+        juryDate: null
+    });
+
+    const idxSemTabs = html.indexOf('oge-semester-tabs is-compact');
+    const idxHero = html.indexOf('class="oge-hero-card"');
+    assert.ok(idxSemTabs !== -1 && idxHero !== -1 && idxSemTabs < idxHero, "Le sélecteur de semestres doit précéder la carte hero");
+    assert.ok(html.includes('title="2026/2027-INFO-BUT-2-CDV-Semestre 3"'));
+
+    const idxTop = html.indexOf('<div class="oge-ue-header-top">');
+    const idxTitleGroupEnd = html.indexOf('<div class="oge-ue-score-group">');
+    const idxFrames = html.indexOf('<div class="oge-ue-frames">');
+    assert.ok(idxTop !== -1 && idxTitleGroupEnd !== -1 && idxFrames !== -1);
+    assert.ok(idxFrames > idxTitleGroupEnd, ".oge-ue-frames doit être placé sous .oge-ue-header-top");
+
+    assert.ok(html.includes("oge-ue-stat-box is-ressources"));
+    assert.ok(html.includes("oge-ue-stat-box is-sae"));
+    assert.ok(html.includes("oge-pole-dot is-ressources"));
+    assert.ok(html.includes("oge-pole-dot is-sae"));
+    assert.ok(html.includes("60%"));
+    assert.ok(html.includes("40%"));
+    assert.ok(html.includes("14.50"));
+    assert.ok(html.includes("16.00"));
+    assert.ok(html.includes("oge-pole-header is-ressources"));
+    assert.ok(html.includes("oge-pole-header is-sae"));
+
+    // Mode Bilan (par défaut) : aucune action de simulation dans les cartes
+    assert.equal(html.includes("oge-note-edit-btn"), false);
+    assert.equal(html.includes('data-action="toggle-note"'), false);
+    assert.equal(html.includes("oge-res-add-btn"), false);
+    assert.equal(html.includes("oge-sim-toolbar"), false);
+
+    // Mode Simulation activé : barre dédiée, + Note, crayon et toggle visibles
+    const htmlSim = new RenduDashboardMax().rendreDashboard({
+        simulateur: sim,
+        stats,
+        evalSem,
+        ectsResult: null,
+        tabs: [{index: 0, label: "S3", fullLabel: "2026/2027-INFO-BUT-2-CDV-Semestre 3", isActive: true}],
+        activeSemNum: 3,
+        expandedUEIndex: 0,
+        poleViewMode: "all",
+        juryDate: null,
+        isSimulationMode: true
+    });
+    assert.ok(htmlSim.includes("oge-sim-toolbar"));
+    assert.ok(htmlSim.includes('id="oge-exit-sim-mode"'));
+    assert.ok(htmlSim.includes("oge-note-edit-btn"));
+    assert.ok(htmlSim.includes('data-action="toggle-note"'));
+    assert.ok(htmlSim.includes("oge-res-add-btn"));
+    assert.ok(html.includes('id="oge-toggle-radar"'));
+    assert.ok(html.includes("oge-radar-panel"));
+});
+
+test("RenduDashboardMax : affiche le bandeau de nouvelles notes, les pastilles UE et les boutons Vu (#8)", () => {
+    const ccNote = new Note({grade: 15.5, coefficient: 2});
+    const resCC = new Ressource(30, [new Section(2, [ccNote], "DS <script>")], "R3.01 Dev");
+    const ue = new UE(1, [resCC], 1, "UE 3.1 Réaliser", new StrategieCalculPolesBUT(), 60, 40);
+    const sem = new Semestre([ue]);
+
+    const sim = new SimulateurNotes(sem, new StrategieCalculPolesBUT());
+    const stats = sim.calculerStatsGlobales();
+    const evalSem = new EvaluateurValidationBUT().evaluerSemestreEnCours(3, [{competence: 1, moyenne: stats.ueAverages[0]}]);
+    const notesUE = sim.extraireNotesPourUE(0, ue, false);
+    const emp = construireEmpreinteBilan(ue.Name, notesUE[0].resourceName, notesUE[0].sectionName, 15.5, 2);
+    const empreintesParNoteId = new Map([[notesUE[0].id, emp]]);
+    const empreintesNouvelles = new Set([emp]);
+
+    const html = new RenduDashboardMax().rendreDashboard({
+        simulateur: sim,
+        stats,
+        evalSem,
+        ectsResult: null,
+        tabs: [{index: 0, label: "S3", fullLabel: "Semestre 3", isActive: true}],
+        activeSemNum: 3,
+        expandedUEIndex: 0,
+        poleViewMode: "all",
+        juryDate: null,
+        nouvellesNotes: [{
+            empreinte: emp,
+            libelle: "R3.01 · DS <script>",
+            matiere: "UE1 · R3.01",
+            noteTexte: "15.50/20",
+            ueIndex: 0
+        }],
+        empreintesParNoteId,
+        empreintesNouvelles
+    });
+
+    assert.ok(html.includes("oge-new-notes-bar"));
+    assert.ok(html.includes("Nouvelles notes (1)"));
+    assert.ok(html.includes("oge-ue-new-pill"));
+    assert.ok(html.includes("+1 nouv."));
+    assert.ok(html.includes('data-action="mark-note-seen"'));
+    assert.ok(html.includes('data-action="mark-all-notes-seen"'));
+    assert.ok(html.includes("Tout marquer comme vu"));
+    assert.ok(html.includes("oge-new-badge"));
+    assert.equal(html.includes("<script>"), false, "Les libellés de notes doivent être échappés");
+});

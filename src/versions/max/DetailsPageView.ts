@@ -1,9 +1,23 @@
 import {calculerMoyennePonderee} from "../../core/model/math/MoyennePonderee";
+import {StringParser} from "../../core/model/parsing/StringParser";
 // Réutilise DOMElementBuilder.GetColor (classification Green/Orange/Red/Black) issu d'OGE Parser v5.7 d'Helix (helix7090) — voir README.md (art. L122-6-1 CPI).
 import {DOMElementBuilder} from "../../core/view/DOMElementBuilder";
-import {escapeHtml, inferCompetencyNumber, setHtmlContent} from "./DomUtils";
-import {OgeShell} from "./OgeShell";
+import {
+    cleanText,
+    escapeHtml,
+    formaterLibellesSemestresCourts,
+    inferCompetencyNumber,
+    setHtmlContent,
+    simplifierOngletsSemestresNatifs
+} from "./DomUtils";
+import {extraireNomEtudiant, OgeShell} from "./OgeShell";
 import {OgeTheme} from "./OgeTheme";
+import {
+    construireEmpreinteDetail,
+    construireEmpreinteMatiereDetail,
+    EntreeNoteSuivie,
+    SuiviNouvellesNotes
+} from "./services/SuiviNouvellesNotes";
 import {CLES_STOCKAGE, IPreferencesStockage} from "./storage/PreferencesStockage";
 
 type DetailsViewMode = "max" | "native";
@@ -42,6 +56,8 @@ interface DetailEvalRow {
     rank: string;
     rankTone: RankTone;
     isNew: boolean;
+    isScheduled: boolean;
+    scheduledDate: string | null;
 }
 
 interface DetailSection {
@@ -65,21 +81,32 @@ export class DetailsPageView {
     private readonly ROOT_ID = "oge-details-root";
     private readonly shell: OgeShell;
     private readonly preferences: IPreferencesStockage;
+    private readonly suiviNotes: SuiviNouvellesNotes;
 
     private currentViewMode: DetailsViewMode = "max";
     private selectedLinkId: string = "";
     private mobileShowDetail: boolean = false;
     private collapsedUEIndices: Set<number> = new Set<number>();
     private autoSelectedForFormKey: string = "";
+    private currentDetailScopeMatieres: string = "details-matieres:default";
+    private currentDetailScopePanel: string = "details-panel:default";
+    private currentDetailNewSubjectEmpreintes: string[] = [];
+    private currentDetailNewRowEmpreintes: string[] = [];
+    private currentSelectedSubjectTitle: string = "";
 
     /**
      * Monte l'interface Détail des Notes et observe les mises à jour AJAX JSF.
      *
      * @param shell Enveloppe de navigation unifiée OGE Max.
      * @param preferences Stockage des préférences utilisateur.
+     * @param suiviNotes Service optionnel de suivi des nouvelles notes.
      */
-    public static SetupWithAjaxObserver(shell: OgeShell, preferences: IPreferencesStockage): DetailsPageView {
-        const view = new DetailsPageView(shell, preferences);
+    public static SetupWithAjaxObserver(
+        shell: OgeShell,
+        preferences: IPreferencesStockage,
+        suiviNotes?: SuiviNouvellesNotes
+    ): DetailsPageView {
+        const view = new DetailsPageView(shell, preferences, suiviNotes);
 
         const observeTarget = document.querySelector(".layout-content") ?? document.body;
         if (observeTarget && typeof MutationObserver !== "undefined") {
@@ -110,10 +137,17 @@ export class DetailsPageView {
      *
      * @param shell Enveloppe OgeShell partagée.
      * @param preferences Service de persistance des préférences.
+     * @param suiviNotes Service optionnel de suivi des nouvelles notes.
      */
-    public constructor(shell: OgeShell, preferences: IPreferencesStockage) {
+    public constructor(
+        shell: OgeShell,
+        preferences: IPreferencesStockage,
+        suiviNotes?: SuiviNouvellesNotes
+    ) {
         this.shell = shell;
         this.preferences = preferences;
+        this.suiviNotes = suiviNotes
+            ?? new SuiviNouvellesNotes(this.preferences, () => extraireNomEtudiant(this.preferences));
         const savedView = this.preferences.lireTexte(CLES_STOCKAGE.vueDetails);
         if (savedView === "max" || savedView === "native") {
             this.currentViewMode = savedView;
@@ -150,11 +184,11 @@ export class DetailsPageView {
 
     private updateHeaderControls(): void {
         this.shell.setRightControls(`
-            <div class="oge-header-view-selector">
-                <button id="oge-details-btn-max" class="oge-header-view-btn ${this.currentViewMode === "max" ? "is-active" : ""}" type="button">
+            <div class="oge-header-view-selector" role="group" aria-label="Mode d'affichage">
+                <button id="oge-details-btn-max" class="oge-header-view-btn ${this.currentViewMode === "max" ? "is-active" : ""}" type="button" aria-pressed="${this.currentViewMode === "max"}">
                     <span>Max</span>
                 </button>
-                <button id="oge-details-btn-native" class="oge-header-view-btn ${this.currentViewMode === "native" ? "is-active" : ""}" type="button">
+                <button id="oge-details-btn-native" class="oge-header-view-btn ${this.currentViewMode === "native" ? "is-active" : ""}" type="button" aria-pressed="${this.currentViewMode === "native"}">
                     <span>Natif</span>
                 </button>
             </div>
@@ -301,11 +335,9 @@ export class DetailsPageView {
 
                 const label = tds[1]?.textContent?.replace(/\s+/g, " ").trim() ?? "";
                 const gradeCellText = tds[2]?.textContent?.replace(/\s+/g, " ").trim() ?? "";
-                const gradeMatch = gradeCellText.match(/(\d+(?:[.,]\d+)?)\s*(?:\/\s*(\d+(?:[.,]\d+)?))?/);
-                const parsedRaw = gradeMatch ? parseFloat(gradeMatch[1].replace(",", ".")) : null;
-                const rawGrade = parsedRaw !== null && Number.isFinite(parsedRaw) ? parsedRaw : null;
-                const parsedBareme = gradeMatch && gradeMatch[2] ? parseFloat(gradeMatch[2].replace(",", ".")) : 20;
-                const bareme = Number.isFinite(parsedBareme) && parsedBareme > 0 ? parsedBareme : 20;
+                const detailNote = StringParser.ExtraireNoteCelluleDetail(gradeCellText);
+                const rawGrade = detailNote.noteBrute;
+                const bareme = detailNote.bareme;
                 const gradeOn20 = rawGrade !== null ? (rawGrade / bareme) * 20 : null;
 
                 const coefText = tds[3]?.textContent?.replace(/\s+/g, " ").trim() ?? "";
@@ -318,7 +350,7 @@ export class DetailsPageView {
                 const rankTone = this.detectRankTone(rankSpan);
 
                 const rowHtmlText = tr.textContent ?? "";
-                const isExplicitNew = /nouvelle\s+note|nouveau/i.test(rowHtmlText);
+                const isExplicitNew = !detailNote.estProgrammee && /nouvelle\s+note|nouveau/i.test(rowHtmlText);
 
                 rows.push({
                     dateText,
@@ -330,7 +362,9 @@ export class DetailsPageView {
                     coeff: Number.isFinite(rowCoeff) && rowCoeff > 0 ? rowCoeff : 1,
                     rank: rankRaw,
                     rankTone,
-                    isNew: isExplicitNew
+                    isNew: isExplicitNew,
+                    isScheduled: detailNote.estProgrammee,
+                    scheduledDate: detailNote.datePublication
                 });
             });
 
@@ -369,8 +403,13 @@ export class DetailsPageView {
             ?.textContent?.replace(/\s+/g, " ").trim() ?? "";
         const ues = this.parseTree(detailHeader);
         const allLeaves = ues.flatMap((u) => u.poles.flatMap((p) => p.items));
-        const activeTabText = document.querySelector("#mainFormDetailNote .ui-tabmenuitem.ui-state-active a")
-            ?.textContent?.trim() ?? "default";
+        const detailForm = document.getElementById("mainFormDetailNote");
+        const activeTabEl = detailForm?.querySelector(".ui-tabmenuitem.ui-state-active a");
+        const activeTabText = cleanText(
+            activeTabEl?.getAttribute("data-oge-full-label")
+            || activeTabEl?.getAttribute("title")
+            || activeTabEl?.textContent
+        ) || "default";
 
         const hasSelectedInTree = allLeaves.some((l) => l.isSelected);
         if ((!detailHeader || !hasSelectedInTree) && allLeaves.length > 0 && this.autoSelectedForFormKey !== activeTabText) {
@@ -387,41 +426,130 @@ export class DetailsPageView {
 
         const selectedLeaf = allLeaves.find((l) => l.isSelected);
         const detail = this.parseDetailPanel(Boolean(selectedLeaf?.hasNewNote));
-        const newNoteLeaves = allLeaves.filter((l) => l.hasNewNote);
+        const scopeDetailsMatieres = `details-matieres:${activeTabText}`;
+        const panelTitle = detail?.subjectTitle || selectedLeaf?.name || "";
+        const scopePanel = `details-panel:${activeTabText}:${panelTitle || "aucune"}`;
 
-        const tabs = Array.from(document.querySelectorAll("#mainFormDetailNote .ui-tabmenuitem")).map((li, index) => ({
-            index,
-            label: li.querySelector("a")?.textContent?.trim() ?? `Semestre ${index + 1}`,
-            isActive: li.classList.contains("ui-state-active")
+        const entreesPanel: EntreeNoteSuivie[] = [];
+        const empreintesForceesPanel = new Set<string>();
+        const empreinteParEvalRow = new Map<DetailEvalRow, string>();
+
+        if (detail) {
+            for (const sec of detail.sections) {
+                for (const r of sec.rows) {
+                    if (r.isScheduled) continue;
+                    const noteTxt = r.rawGrade !== null ? r.rawGrade.toFixed(2) : "N/A";
+                    const emp = construireEmpreinteDetail(
+                        detail.subjectTitle,
+                        sec.title,
+                        r.label || "Évaluation",
+                        r.dateText,
+                        noteTxt
+                    );
+                    empreinteParEvalRow.set(r, emp);
+                    entreesPanel.push({
+                        empreinte: emp,
+                        libelle: r.label || "Évaluation",
+                        matiere: detail.subjectTitle || sec.title,
+                        noteTexte: r.bareme !== 20 && r.rawGrade !== null ? `${noteTxt}/${r.bareme}` : `${noteTxt}/20`,
+                        linkId: selectedLeaf?.linkId
+                    });
+                    if (r.isNew) {
+                        empreintesForceesPanel.add(emp);
+                    }
+                }
+            }
+        }
+
+        const nouvellesPanel = detail
+            ? this.suiviNotes.detecterNouvellesNotes(scopePanel, entreesPanel, empreintesForceesPanel)
+            : [];
+        const panelUnseenSet = new Set<string>(nouvellesPanel.map(n => n.empreinte));
+
+        const isLeafUnseen = (leaf: DetailLeafNode): boolean => {
+            const empMat = construireEmpreinteMatiereDetail(leaf.name);
+            if (this.suiviNotes.estMarqueeVueExplicitement(scopeDetailsMatieres, empMat)) {
+                return false;
+            }
+            return leaf.hasNewNote || (leaf.isSelected && panelUnseenSet.size > 0);
+        };
+
+        const newNoteLeaves = allLeaves.filter(l => isLeafUnseen(l));
+
+        this.currentDetailScopeMatieres = scopeDetailsMatieres;
+        this.currentDetailScopePanel = scopePanel;
+        this.currentDetailNewSubjectEmpreintes = newNoteLeaves.map(l => construireEmpreinteMatiereDetail(l.name));
+        this.currentDetailNewRowEmpreintes = nouvellesPanel.map(n => n.empreinte);
+        this.currentSelectedSubjectTitle = selectedLeaf?.name || detail?.subjectTitle || "";
+
+        simplifierOngletsSemestresNatifs(detailForm);
+        const rawTabs = Array.from(document.querySelectorAll("#mainFormDetailNote .ui-tabmenuitem")).map((li, index) => {
+            const link = li.querySelector("a");
+            const fullLabel = cleanText(
+                link?.getAttribute("data-oge-full-label")
+                || link?.getAttribute("title")
+                || link?.textContent
+            ) || `Semestre ${index + 1}`;
+            return {
+                index,
+                fullLabel,
+                isActive: li.classList.contains("ui-state-active")
+            };
+        });
+        const shortTabLabels = formaterLibellesSemestresCourts(rawTabs.map(t => t.fullLabel));
+        const tabs = rawTabs.map((t, i) => ({
+            index: t.index,
+            label: shortTabLabels[i] || t.fullLabel,
+            fullLabel: t.fullLabel,
+            isActive: t.isActive
         }));
 
         const avgColor = detail && detail.average !== null ? DOMElementBuilder.GetColor(detail.average) : "Black";
         const avgText = detail && detail.average !== null ? detail.average.toFixed(2) : "N/A";
+        const newNotesTotalCount = newNoteLeaves.length > 0 ? newNoteLeaves.length : nouvellesPanel.length;
 
         this.setHtmlContent(root, `
-            <div class="oge-dashboard oge-details-shell">
+            <main class="oge-dashboard oge-details-shell" aria-label="Détail des notes par matière">
+                <h1 class="oge-sr-only">Détail des notes par matière</h1>
                 <div class="oge-dashboard-body oge-details-body">
                     ${tabs.length > 0 ? `
-                        <div class="oge-semester-tabs">
-                            ${tabs.map((t) => `
-                                <button type="button" class="oge-semester-tab ${t.isActive ? "is-active" : ""}" data-action="switch-detail-tab" data-tab-index="${t.index}">
-                                    ${this.escapeHtml(t.label)}
-                                </button>
-                            `).join("")}
+                        <div class="oge-semester-tabs is-compact" role="tablist" aria-label="Semestres">
+                            ${tabs.map((t) => {
+                                const info = this.escapeHtml(t.fullLabel);
+                                return `
+                                    <button type="button" role="tab" aria-selected="${t.isActive}" class="oge-semester-tab ${t.isActive ? "is-active" : ""}" data-action="switch-detail-tab" data-tab-index="${t.index}" title="${info}" aria-label="${info}">
+                                        ${this.escapeHtml(t.label)}
+                                    </button>
+                                `;
+                            }).join("")}
                         </div>
                     ` : ""}
 
-                    ${newNoteLeaves.length > 0 ? `
+                    ${newNotesTotalCount > 0 ? `
                         <div class="oge-new-notes-bar" role="region" aria-label="Nouvelles notes">
-                            <span class="oge-new-notes-label">Nouvelles notes (${newNoteLeaves.length})</span>
+                            <span class="oge-new-notes-label">Nouvelles notes (${newNotesTotalCount})</span>
                             <div class="oge-new-notes-pills">
-                                ${newNoteLeaves.map((leaf) => `
-                                    <button type="button" class="oge-new-note-pill ${leaf.isSelected ? "is-active" : ""}" data-action="select-subject" data-link-id="${this.escapeHtml(leaf.linkId)}">
-                                        <span class="oge-new-dot" aria-hidden="true"></span>
-                                        <span>${this.escapeHtml(leaf.name)}</span>
-                                    </button>
+                                ${newNoteLeaves.length > 0 ? newNoteLeaves.map((leaf) => `
+                                    <div class="oge-new-note-item">
+                                        <button type="button" class="oge-new-note-pill ${leaf.isSelected ? "is-active" : ""}" data-action="select-subject" data-link-id="${this.escapeHtml(leaf.linkId)}">
+                                            <span class="oge-new-dot" aria-hidden="true"></span>
+                                            <span>${this.escapeHtml(leaf.name)}</span>
+                                        </button>
+                                        <button type="button" class="oge-mark-seen-btn" data-action="mark-detail-subject-seen" data-subject-name="${this.escapeHtml(leaf.name)}" title="Marquer cette matière comme vue" aria-label="Marquer ${this.escapeHtml(leaf.name)} comme vue">Vu</button>
+                                    </div>
+                                `).join("") : nouvellesPanel.map((nn) => `
+                                    <div class="oge-new-note-item">
+                                        <span class="oge-new-note-pill is-active">
+                                            <span class="oge-new-dot" aria-hidden="true"></span>
+                                            <span>${this.escapeHtml(nn.libelle)} · ${this.escapeHtml(nn.noteTexte)}</span>
+                                        </span>
+                                        <button type="button" class="oge-mark-seen-btn" data-action="mark-detail-eval-seen" data-empreinte="${this.escapeHtml(nn.empreinte)}" title="Marquer cette note comme vue" aria-label="Marquer ${this.escapeHtml(nn.libelle)} comme vue">Vu</button>
+                                    </div>
                                 `).join("")}
                             </div>
+                            <button type="button" class="oge-mark-all-seen-btn" data-action="mark-all-details-seen">
+                                Tout marquer comme vu
+                            </button>
                         </div>
                     ` : ""}
 
@@ -430,13 +558,14 @@ export class DetailsPageView {
                             ${ues.map((ue, ueIdx) => {
                                 const isCollapsed = this.collapsedUEIndices.has(ueIdx);
                                 const compNum = inferCompetencyNumber(ue.title, ueIdx);
+                                const ueHasNew = ue.poles.some(pole => pole.items.some(item => isLeafUnseen(item)));
                                 return `
                                     <div class="oge-details-ue ${isCollapsed ? "is-collapsed" : ""}" data-comp="${compNum}">
-                                        <button type="button" class="oge-details-ue-toggle" data-action="toggle-detail-ue" data-ue-index="${ueIdx}">
+                                        <button type="button" class="oge-details-ue-toggle" data-action="toggle-detail-ue" data-ue-index="${ueIdx}" aria-expanded="${!isCollapsed}">
                                             <span class="oge-details-ue-title" title="${this.escapeHtml(ue.title)}">${this.escapeHtml(ue.title)}</span>
                                             <span class="oge-details-ue-meta">
-                                                ${ue.hasNewNote ? `<span class="oge-new-badge">Nouvelle</span>` : ""}
-                                                <span class="oge-details-chevron">▾</span>
+                                                ${ueHasNew ? `<span class="oge-new-badge">Nouvelle</span>` : ""}
+                                                <span class="oge-details-chevron" aria-hidden="true">▾</span>
                                             </span>
                                         </button>
                                         ${!isCollapsed ? `
@@ -445,15 +574,18 @@ export class DetailsPageView {
                                                     <div class="oge-details-pole is-${pole.pole}">
                                                         <div class="oge-details-pole-title">${pole.pole === "sae" ? "SAÉ" : "Ressources"}</div>
                                                         <div class="oge-details-subject-list">
-                                                            ${pole.items.map((item) => `
-                                                                <button type="button" class="oge-details-subject ${item.isSelected ? "is-selected" : ""} ${item.noteCount === 0 ? "is-empty" : ""} ${item.hasNewNote ? "has-new" : ""}" data-action="select-subject" data-link-id="${this.escapeHtml(item.linkId)}" title="${this.escapeHtml(item.name)}">
-                                                                    <span class="oge-details-subject-name">${this.escapeHtml(item.name)}</span>
-                                                                    <span class="oge-details-subject-right">
-                                                                        ${item.hasNewNote ? `<span class="oge-new-badge">Nouvelle</span>` : ""}
-                                                                        ${item.noteCount > 0 ? `<span class="oge-details-count">${item.noteCount}</span>` : ""}
-                                                                    </span>
-                                                                </button>
-                                                            `).join("")}
+                                                            ${pole.items.map((item) => {
+                                                                const itemHasNew = isLeafUnseen(item);
+                                                                return `
+                                                                    <button type="button" class="oge-details-subject ${item.isSelected ? "is-selected" : ""} ${item.noteCount === 0 ? "is-empty" : ""} ${itemHasNew ? "has-new" : ""}" data-action="select-subject" data-link-id="${this.escapeHtml(item.linkId)}" title="${this.escapeHtml(item.name)}">
+                                                                        <span class="oge-details-subject-name">${this.escapeHtml(item.name)}</span>
+                                                                        <span class="oge-details-subject-right">
+                                                                            ${itemHasNew ? `<span class="oge-new-badge">Nouvelle</span>` : ""}
+                                                                            ${item.noteCount > 0 ? `<span class="oge-details-count">${item.noteCount}</span>` : ""}
+                                                                        </span>
+                                                                    </button>
+                                                                `;
+                                                            }).join("")}
                                                         </div>
                                                     </div>
                                                 `).join("")}
@@ -495,12 +627,19 @@ export class DetailsPageView {
                                                                 const gColor = r.gradeOn20 !== null ? DOMElementBuilder.GetColor(r.gradeOn20) : "Black";
                                                                 const gText = r.rawGrade !== null ? r.rawGrade.toFixed(2) : "N/A";
                                                                 const showBareme = r.bareme !== 20 && r.rawGrade !== null;
+                                                                const scheduledLabel = r.scheduledDate ? `Programmée (${r.scheduledDate})` : "Programmée";
+                                                                const rowEmp = empreinteParEvalRow.get(r) ?? "";
+                                                                const rowIsUnseen = Boolean(rowEmp && panelUnseenSet.has(rowEmp));
                                                                 return `
-                                                                    <div class="oge-details-eval-row ${r.isNew ? "is-new-eval" : ""}">
+                                                                    <div class="oge-details-eval-row ${rowIsUnseen ? "is-new-eval" : ""}">
                                                                         <div class="oge-details-eval-left">
                                                                             <div class="oge-details-eval-title-row">
                                                                                 <span class="oge-details-eval-label">${this.escapeHtml(r.label || "Évaluation")}</span>
-                                                                                ${r.isNew ? `<span class="oge-new-badge">Nouvelle</span>` : ""}
+                                                                                ${rowIsUnseen ? `
+                                                                                    <span class="oge-new-badge">Nouvelle</span>
+                                                                                    <button type="button" class="oge-mark-seen-btn" data-action="mark-detail-eval-seen" data-empreinte="${this.escapeHtml(rowEmp)}" title="Marquer cette note comme vue" aria-label="Marquer ${this.escapeHtml(r.label || "cette note")} comme vue">Vu</button>
+                                                                                ` : ""}
+                                                                                ${r.isScheduled ? `<span class="oge-scheduled-badge">${this.escapeHtml(scheduledLabel)}</span>` : ""}
                                                                             </div>
                                                                             ${r.dateText ? `<span class="oge-details-eval-date">${this.escapeHtml(r.dateText)}</span>` : ""}
                                                                         </div>
@@ -529,7 +668,7 @@ export class DetailsPageView {
                         </section>
                     </div>
                 </div>
-            </div>
+            </main>
             <div class="oge-credit-footer">OGE Parser — Projet original par Helix (helix7090) · Développé par Joachim (FreezWRLD)</div>
         `);
 
@@ -572,6 +711,55 @@ export class DetailsPageView {
                 this.refresh();
             };
         });
+
+        root.querySelectorAll<HTMLElement>('[data-action="mark-detail-eval-seen"]').forEach((btn) => {
+            btn.onclick = (e) => {
+                e.stopPropagation();
+                const empreinte = btn.dataset.empreinte ?? "";
+                if (!empreinte) return;
+                this.suiviNotes.marquerVue(this.currentDetailScopePanel, empreinte);
+                const restantes = this.currentDetailNewRowEmpreintes.filter(emp => emp !== empreinte);
+                if (restantes.length === 0 && this.currentSelectedSubjectTitle) {
+                    this.suiviNotes.marquerVue(
+                        this.currentDetailScopeMatieres,
+                        construireEmpreinteMatiereDetail(this.currentSelectedSubjectTitle)
+                    );
+                }
+                this.refresh();
+            };
+        });
+
+        root.querySelectorAll<HTMLElement>('[data-action="mark-detail-subject-seen"]').forEach((btn) => {
+            btn.onclick = (e) => {
+                e.stopPropagation();
+                const subjectName = btn.dataset.subjectName ?? "";
+                if (!subjectName) return;
+                this.suiviNotes.marquerVue(
+                    this.currentDetailScopeMatieres,
+                    construireEmpreinteMatiereDetail(subjectName)
+                );
+                if (subjectName === this.currentSelectedSubjectTitle && this.currentDetailNewRowEmpreintes.length > 0) {
+                    this.suiviNotes.marquerToutesVues(this.currentDetailScopePanel, this.currentDetailNewRowEmpreintes);
+                }
+                this.refresh();
+            };
+        });
+
+        const markAllDetailsBtn = root.querySelector('[data-action="mark-all-details-seen"]') as HTMLElement | null;
+        if (markAllDetailsBtn) {
+            markAllDetailsBtn.onclick = (e) => {
+                e.stopPropagation();
+                this.suiviNotes.marquerToutesVues(
+                    this.currentDetailScopeMatieres,
+                    this.currentDetailNewSubjectEmpreintes
+                );
+                this.suiviNotes.marquerToutesVues(
+                    this.currentDetailScopePanel,
+                    this.currentDetailNewRowEmpreintes
+                );
+                this.refresh();
+            };
+        }
 
         const backBtn = root.querySelector('[data-action="mobile-back-subjects"]') as HTMLElement | null;
         if (backBtn) {

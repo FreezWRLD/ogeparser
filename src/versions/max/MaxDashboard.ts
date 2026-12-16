@@ -11,11 +11,24 @@
 import {Semestre} from "../../core/model/elements/Semestre";
 import {IUECalculationStrategy} from "../../core/model/strategies/IUECalculationStrategy";
 import {DonneesCompetenceSemestre, EvaluateurValidationBUT} from "../../core/model/validation/EvaluateurValidationBUT";
-import {formatCoeff, inferCompetencyNumber, setHtmlContent} from "./DomUtils";
+import {
+    cleanText,
+    formatCoeff,
+    formaterLibellesSemestresCourts,
+    inferCompetencyNumber,
+    setHtmlContent,
+    simplifierOngletsSemestresNatifs,
+    simplifyUEName
+} from "./DomUtils";
 import {renderJourneySection} from "./JourneyRenderer";
-import {OgeShell} from "./OgeShell";
+import {extraireNomEtudiant, OgeShell} from "./OgeShell";
 import {OgeTheme} from "./OgeTheme";
 import {SemesterStore, StoredSemester} from "./SemesterStore";
+import {
+    construireEmpreinteBilan,
+    EntreeNoteSuivie,
+    SuiviNouvellesNotes
+} from "./services/SuiviNouvellesNotes";
 import {EditingNoteState, SimulateurNotes} from "./simulation/SimulateurNotes";
 import {CLES_STOCKAGE, IPreferencesStockage} from "./storage/PreferencesStockage";
 import {RenduDashboardMax, ViewMode} from "./views/RenduDashboardMax";
@@ -29,6 +42,7 @@ export interface DependancesDashboardMax {
     readonly store: SemesterStore;
     readonly shell: OgeShell;
     readonly preferences: IPreferencesStockage;
+    readonly suiviNotes?: SuiviNouvellesNotes;
 }
 
 /**
@@ -43,6 +57,7 @@ export class MaxDashboard {
     private readonly store: SemesterStore;
     private readonly shell: OgeShell;
     private readonly preferences: IPreferencesStockage;
+    private readonly suiviNotes: SuiviNouvellesNotes;
 
     private selectedTabIndex: number | null = null;
     private cachedJuryDate: string | null = null;
@@ -51,10 +66,14 @@ export class MaxDashboard {
 
     private expandedUEIndex: number | null = null;
     private poleViewMode: "all" | "ressources" | "sae" = "all";
+    private isSimulationMode: boolean = false;
+    private isRadarOpen: boolean = true;
     private isAddModalOpen: boolean = false;
     private addFormResource: string = "";
     private addFormUEIndex: number | null = null;
     private editingNote: EditingNoteState | null = null;
+    private currentSeenScopeKey: string = "bilan:semestre-courant";
+    private currentNewFingerprints: string[] = [];
 
     /**
      * Crée le tableau de bord Max avec toutes ses dépendances injectées (DIP).
@@ -67,11 +86,17 @@ export class MaxDashboard {
         this.store = dependances.store;
         this.shell = dependances.shell;
         this.preferences = dependances.preferences;
+        this.suiviNotes = dependances.suiviNotes
+            ?? new SuiviNouvellesNotes(this.preferences, () => extraireNomEtudiant(this.preferences));
         this.simulateur = new SimulateurNotes(semester, dependances.strategie);
 
         const saved = this.preferences.lireTexte(CLES_STOCKAGE.vueDashboard);
         if (saved === "raw" || saved === "max" || saved === "basic") {
             this.currentViewMode = saved;
+        }
+        const savedRadar = this.preferences.lireTexte(CLES_STOCKAGE.radarOuvert);
+        if (savedRadar === "0") {
+            this.isRadarOpen = false;
         }
 
         this.init();
@@ -119,11 +144,13 @@ export class MaxDashboard {
             }
         }
 
+        simplifierOngletsSemestresNatifs(document.getElementById("mainBilanForm"));
         this.updateHeaderControls();
     }
 
     private resetUiModalState(): void {
         this.expandedUEIndex = null;
+        this.isSimulationMode = false;
         this.isAddModalOpen = false;
         this.addFormResource = "";
         this.addFormUEIndex = null;
@@ -227,28 +254,78 @@ export class MaxDashboard {
         const root = document.getElementById(this.ROOT_ID);
         if (!root) return;
 
-        const stats = this.simulateur.calculerStatsGlobales();
+        const stats = this.isSimulationMode
+            ? this.simulateur.calculerStatsGlobales()
+            : this.simulateur.calculerStatsOfficielles();
+        const formEl = document.getElementById("mainBilanForm");
+        simplifierOngletsSemestresNatifs(formEl);
+
         const storeTabs = this.store.Tabs;
         const activeTabIdx = this.selectedTabIndex ?? this.store.ActiveIndex;
-        const semesterTabs = storeTabs.length > 0
+        const rawTabs = storeTabs.length > 0
             ? storeTabs.map((t) => ({
                 index: t.index,
-                label: t.title,
+                fullLabel: t.title,
                 isActive: t.index === activeTabIdx
             }))
-            : Array.from(document.querySelectorAll("#mainBilanForm .ui-tabmenuitem")).map((li, index) => ({
-                index,
-                label: li.querySelector("a")?.textContent?.trim() ?? `Semestre ${index + 1}`,
-                isActive: index === activeTabIdx
-            }));
+            : Array.from(document.querySelectorAll("#mainBilanForm .ui-tabmenuitem")).map((li, index) => {
+                const link = li.querySelector("a");
+                const full = cleanText(link?.getAttribute("data-oge-full-label") || link?.getAttribute("title") || link?.textContent)
+                    || `Semestre ${index + 1}`;
+                return {
+                    index,
+                    fullLabel: full,
+                    isActive: index === activeTabIdx
+                };
+            });
+        const shortLabels = formaterLibellesSemestresCourts(rawTabs.map(t => t.fullLabel));
+        const semesterTabs = rawTabs.map((t, i) => ({
+            index: t.index,
+            label: shortLabels[i] || t.fullLabel,
+            fullLabel: t.fullLabel,
+            isActive: t.isActive
+        }));
 
         const juryDate = this.selectedTabIndex !== null
             ? this.cachedJuryDate
             : (this.readJuryDateFromDom() ?? this.cachedJuryDate);
 
         const activeTab = storeTabs[activeTabIdx];
-        const activeTabTitle = activeTab?.title ?? semesterTabs.find(t => t.isActive)?.label ?? "";
+        const activeTabTitle = activeTab?.title ?? semesterTabs.find(t => t.isActive)?.fullLabel ?? "";
         const activeSemNum = activeTab?.semester ?? null;
+
+        const scopeBilan = `bilan:${activeTabTitle || "semestre-courant"}`;
+        const entreesSuivies: EntreeNoteSuivie[] = [];
+        const empreintesParNoteId = new Map<string, string>();
+        this.simulateur.Semestre.UEList.forEach((ue, ueIdx) => {
+            const ueNom = ue.Name || `UE ${ueIdx + 1}`;
+            const matiereUE = simplifyUEName(ueNom, ueIdx);
+            const notesOfficielles = this.simulateur.extraireNotesPourUE(ueIdx, ue, false);
+            for (const n of notesOfficielles) {
+                if (n.isCustom) continue;
+                const noteVal = n.originalGrade ?? n.grade;
+                const empreinte = construireEmpreinteBilan(
+                    ueNom,
+                    n.resourceName,
+                    n.sectionName,
+                    noteVal,
+                    n.coefficient
+                );
+                empreintesParNoteId.set(n.id, empreinte);
+                const cleanRes = this.simulateur.supprimerCoeffFinal(n.resourceName) || n.resourceName;
+                entreesSuivies.push({
+                    empreinte,
+                    libelle: `${cleanRes} · ${n.sectionName}`,
+                    matiere: `${matiereUE} · ${cleanRes}`,
+                    noteTexte: noteVal !== null ? `${noteVal.toFixed(2)}/20` : "N/A",
+                    ueIndex: ueIdx
+                });
+            }
+        });
+        const nouvellesNotes = this.suiviNotes.detecterNouvellesNotes(scopeBilan, entreesSuivies);
+        const empreintesNouvelles = new Set<string>(nouvellesNotes.map(n => n.empreinte));
+        this.currentSeenScopeKey = scopeBilan;
+        this.currentNewFingerprints = nouvellesNotes.map(n => n.empreinte);
 
         const journey = this.store.computeJourney(activeTabTitle ? {
             key: activeTabTitle,
@@ -307,7 +384,12 @@ export class MaxDashboard {
             activeSemNum,
             expandedUEIndex: this.expandedUEIndex,
             poleViewMode: this.poleViewMode,
-            juryDate
+            juryDate,
+            isSimulationMode: this.isSimulationMode,
+            radarOuvert: this.isRadarOpen,
+            nouvellesNotes,
+            empreintesParNoteId,
+            empreintesNouvelles
         }));
 
         this.renderFloatingLayer();
@@ -330,7 +412,8 @@ export class MaxDashboard {
                 this.simulateur,
                 this.isAddModalOpen,
                 this.editingNote,
-                this.addFormResource
+                this.addFormResource,
+                this.isSimulationMode
             )
         );
     }
@@ -366,13 +449,20 @@ export class MaxDashboard {
 
     private bindMainEvents(root: HTMLElement): void {
         root.querySelectorAll<HTMLElement>('[data-action="toggle-ue"]').forEach(btn => {
-            btn.onclick = (e) => {
+            const activer = (e: Event) => {
                 e.stopPropagation();
                 const ueIdx = parseInt(btn.dataset.ueIndex ?? "-1", 10);
                 this.expandedUEIndex = this.expandedUEIndex === ueIdx ? null : ueIdx;
                 this.isAddModalOpen = false;
                 this.editingNote = null;
                 this.render();
+            };
+            btn.onclick = activer;
+            btn.onkeydown = (e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    activer(e);
+                }
             };
         });
 
@@ -392,12 +482,25 @@ export class MaxDashboard {
         });
 
         root.querySelectorAll<HTMLElement>('[data-action="toggle-note"]').forEach(row => {
-            row.onclick = (e) => {
-                const cliqueActionInterne = Boolean((e.target as HTMLElement).closest('[data-action="remove-custom-note"], [data-action="edit-note"]'));
+            const basculer = (e: Event) => {
+                if (!this.isSimulationMode) return;
+                const target = e.target as HTMLElement;
+                const cliqueActionInterne = Boolean(target.closest('[data-action="remove-custom-note"], [data-action="edit-note"], button'));
                 const noteId = row.dataset.noteId;
                 if (!cliqueActionInterne && noteId) {
                     this.simulateur.basculerNote(noteId);
                     this.render();
+                }
+            };
+            row.onclick = basculer;
+            row.onkeydown = (e) => {
+                if (!this.isSimulationMode) return;
+                if (e.key === "Enter" || e.key === " ") {
+                    const target = e.target as HTMLElement;
+                    if (!target.closest("button")) {
+                        e.preventDefault();
+                        basculer(e);
+                    }
                 }
             };
         });
@@ -405,6 +508,7 @@ export class MaxDashboard {
         root.querySelectorAll<HTMLElement>('[data-action="edit-note"]').forEach(btn => {
             btn.onclick = (e) => {
                 e.stopPropagation();
+                if (!this.isSimulationMode) return;
                 const noteId = btn.dataset.noteId ?? "";
                 const ueIdx = parseInt(btn.dataset.ueIndex ?? "-1", 10);
                 const ue = this.simulateur.Semestre.UEList[ueIdx];
@@ -430,6 +534,7 @@ export class MaxDashboard {
         root.querySelectorAll<HTMLElement>('[data-action="remove-custom-note"]').forEach(btn => {
             btn.onclick = (e) => {
                 e.stopPropagation();
+                if (!this.isSimulationMode) return;
                 const noteId = btn.dataset.noteId;
                 if (noteId) {
                     this.simulateur.supprimerNotePersonnalisee(noteId);
@@ -441,6 +546,7 @@ export class MaxDashboard {
         root.querySelectorAll<HTMLElement>('[data-action="start-add-note-res"]').forEach(btn => {
             btn.onclick = (e) => {
                 e.stopPropagation();
+                if (!this.isSimulationMode) return;
                 const ueVal = parseInt(btn.dataset.ue ?? "-1", 10);
                 this.editingNote = null;
                 this.addFormResource = btn.dataset.resName ?? "";
@@ -449,6 +555,28 @@ export class MaxDashboard {
                 this.render();
             };
         });
+
+        const openAddToolbarBtn = document.getElementById("oge-sim-open-add");
+        if (openAddToolbarBtn) {
+            openAddToolbarBtn.onclick = () => {
+                this.isSimulationMode = true;
+                this.editingNote = null;
+                this.addFormResource = "";
+                this.addFormUEIndex = null;
+                this.isAddModalOpen = true;
+                this.render();
+            };
+        }
+
+        const exitSimBtn = document.getElementById("oge-exit-sim-mode");
+        if (exitSimBtn) {
+            exitSimBtn.onclick = () => {
+                this.isSimulationMode = false;
+                this.isAddModalOpen = false;
+                this.editingNote = null;
+                this.render();
+            };
+        }
 
         const resetBtn = document.getElementById("oge-reset-all-sim");
         if (resetBtn) {
@@ -461,7 +589,7 @@ export class MaxDashboard {
         const copyBtn = document.getElementById("oge-copy-synthesis");
         if (copyBtn) {
             copyBtn.onclick = () => {
-                const text = this.simulateur.genererTexteSynthese();
+                const text = this.simulateur.genererTexteSynthese(this.isSimulationMode);
                 navigator.clipboard.writeText(text).then(() => {
                     copyBtn.textContent = "Synthèse copiée";
                     setTimeout(() => {
@@ -488,6 +616,34 @@ export class MaxDashboard {
                 this.switchToSemesterTab(tabIdx);
             };
         });
+
+        const toggleRadarBtn = document.getElementById("oge-toggle-radar");
+        if (toggleRadarBtn) {
+            toggleRadarBtn.onclick = () => {
+                this.isRadarOpen = !this.isRadarOpen;
+                this.preferences.ecrireTexte(CLES_STOCKAGE.radarOuvert, this.isRadarOpen ? "1" : "0");
+                this.render();
+            };
+        }
+
+        root.querySelectorAll<HTMLElement>('[data-action="mark-note-seen"]').forEach(btn => {
+            btn.onclick = (e) => {
+                e.stopPropagation();
+                const empreinte = btn.dataset.empreinte ?? "";
+                if (!empreinte) return;
+                this.suiviNotes.marquerVue(this.currentSeenScopeKey, empreinte);
+                this.render();
+            };
+        });
+
+        const markAllSeenBtn = root.querySelector('[data-action="mark-all-notes-seen"]') as HTMLElement | null;
+        if (markAllSeenBtn) {
+            markAllSeenBtn.onclick = (e) => {
+                e.stopPropagation();
+                this.suiviNotes.marquerToutesVues(this.currentSeenScopeKey, this.currentNewFingerprints);
+                this.render();
+            };
+        }
     }
 
     private bindModalEvents(): void {
@@ -495,6 +651,13 @@ export class MaxDashboard {
         if (fabBtn) {
             fabBtn.onclick = (e) => {
                 e.stopPropagation();
+                if (!this.isSimulationMode) {
+                    this.isSimulationMode = true;
+                    this.editingNote = null;
+                    this.isAddModalOpen = false;
+                    this.render();
+                    return;
+                }
                 this.editingNote = null;
                 this.addFormResource = "";
                 this.addFormUEIndex = null;

@@ -152,6 +152,11 @@ export class SimulateurNotes {
 
     /** Nombre total de notes (officielles + ajoutées en simulation) */
     public compterNotesPubliees(): number {
+        return this.compterNotesOfficielles() + this.customNotes.length;
+    }
+
+    /** Nombre de notes officielles extraites d'OGE (hors simulation) */
+    public compterNotesOfficielles(): number {
         let count = 0;
         this.semestre.UEList.forEach(ue => {
             ue.Ressources.forEach(res => {
@@ -160,7 +165,7 @@ export class SimulateurNotes {
                 });
             });
         });
-        return count + this.customNotes.length;
+        return count;
     }
 
     /** Supprime le suffixe `(coeff)` d'un nom de ressource */
@@ -214,10 +219,10 @@ export class SimulateurNotes {
     }
 
     /**
-     * Extrait les notes réelles et simulées d'une UE en parcourant la hiérarchie
-     * issue d'OGE Parser v5.7 d'Helix (`helix7090`).
+     * Extrait les notes réelles (et optionnellement simulées) d'une UE en parcourant
+     * la hiérarchie issue d'OGE Parser v5.7 d'Helix (`helix7090`).
      */
-    public extraireNotesPourUE(ueIndex: number, ue: UE): NoteItem[] {
+    public extraireNotesPourUE(ueIndex: number, ue: UE, inclureSimulation: boolean = true): NoteItem[] {
         const notes: NoteItem[] = [];
         const saeCutoff = ue.SAEIndex;
 
@@ -247,7 +252,7 @@ export class SimulateurNotes {
                     const effectiveCoeff = validNotesTotalCoeff > 0
                         ? secCoeff * (noteCoeff / validNotesTotalCoeff)
                         : secCoeff;
-                    const editedGrade = this.editedNoteGrades.get(id);
+                    const editedGrade = inclureSimulation ? this.editedNoteGrades.get(id) : undefined;
                     notes.push({
                         id,
                         ueIndex,
@@ -268,6 +273,9 @@ export class SimulateurNotes {
             });
         });
 
+        if (!inclureSimulation) {
+            return notes;
+        }
         const uCustom = this.customNotes.filter(cn => cn.ueIndex === ueIndex);
         return [...notes, ...uCustom];
     }
@@ -309,6 +317,13 @@ export class SimulateurNotes {
         const activeNotes = notes.filter(n => !this.disabledNoteIds.has(n.id));
         return calculerMoyennePonderee(
             activeNotes.map(n => ({moyenne: n.grade, coefficient: n.coefficient}))
+        );
+    }
+
+    /** Calcule la moyenne officielle non simulée d'un sous-groupe de notes */
+    public calculerMoyenneGroupeOfficielle(notes: readonly NoteItem[]): number | null {
+        return calculerMoyennePonderee(
+            notes.map(n => ({moyenne: n.originalGrade ?? n.grade, coefficient: n.coefficient}))
         );
     }
 
@@ -372,6 +387,24 @@ export class SimulateurNotes {
             }),
             ccAverage: avgCC,
             saeAverage: avgSAE
+        };
+    }
+
+    /** Calcule les moyennes officielles non modifiées (mode Bilan en lecture seule) */
+    public calculerStatsOfficielles(): StatsGlobalesSimulees {
+        const originalAvg = this.semestre.Average;
+        const ueAverages = this.semestre.UEList.map(ue => ue.Average);
+        const ccAverages = this.semestre.UEList.map(ue => ue.GlobalCCAverage);
+        const saeAverages = this.semestre.UEList.map(ue => ue.GlobalSAEAverage);
+
+        return {
+            semesterAvg: originalAvg,
+            originalAvg,
+            isSimulated: false,
+            diffSemester: 0,
+            ueAverages,
+            ccAverages,
+            saeAverages
         };
     }
 
@@ -524,8 +557,8 @@ export class SimulateurNotes {
     }
 
     /** Génère la synthèse textuelle prête à être copiée dans le presse-papiers */
-    public genererTexteSynthese(): string {
-        const stats = this.calculerStatsGlobales();
+    public genererTexteSynthese(inclureSimulation: boolean = true): string {
+        const stats = inclureSimulation ? this.calculerStatsGlobales() : this.calculerStatsOfficielles();
         const avg = stats.semesterAvg;
         let summary = `Bilan Semestre OGE Parser Max\n`;
         summary += `Moyenne générale : ${avg !== null ? avg.toFixed(2) : "N/A"}/20 ${stats.isSimulated ? `(Simulée : ${stats.diffSemester >= 0 ? `+${stats.diffSemester.toFixed(2)}` : stats.diffSemester.toFixed(2)})` : ""}\n\n`;

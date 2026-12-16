@@ -14,6 +14,8 @@ import {INFO_COMPETENCE_TERMINALE_BUT2, REGLES_BUT_PAR_DEFAUT} from "../../../co
 import {DOMElementBuilder} from "../../../core/view/DOMElementBuilder";
 import {escapeHtml, formatCoeff, inferCompetencyNumber, simplifyUEName} from "../DomUtils";
 import {EditingNoteState, NoteItem, SimulateurNotes, StatsGlobalesSimulees} from "../simulation/SimulateurNotes";
+import {EntreeNoteSuivie} from "../services/SuiviNouvellesNotes";
+import {PointCompetenceRadar, rendreSchemaRadarCompetences} from "./SchemaRadarCompetences";
 
 /** Mode d'affichage disponible dans l'en-tête du tableau de bord */
 export type ViewMode = "max" | "raw" | "basic";
@@ -22,6 +24,7 @@ export type ViewMode = "max" | "raw" | "basic";
 export interface OngletSemestreRendu {
     index: number;
     label: string;
+    fullLabel?: string;
     isActive: boolean;
 }
 
@@ -36,6 +39,11 @@ export interface DonneesRenduDashboard {
     readonly expandedUEIndex: number | null;
     readonly poleViewMode: "all" | "ressources" | "sae";
     readonly juryDate: string | null;
+    readonly isSimulationMode?: boolean;
+    readonly radarOuvert?: boolean;
+    readonly nouvellesNotes?: readonly EntreeNoteSuivie[];
+    readonly empreintesParNoteId?: ReadonlyMap<string, string>;
+    readonly empreintesNouvelles?: ReadonlySet<string>;
 }
 
 const COMPETENCES_TERMINALES_BUT2 = REGLES_BUT_PAR_DEFAUT.competencesTerminalesParAnnee.get(2) ?? new Set<number>();
@@ -49,14 +57,14 @@ export class RenduDashboardMax {
      */
     public rendreControlesEntete(currentViewMode: ViewMode): string {
         return `
-            <div class="oge-header-view-selector">
-                <button id="oge-view-btn-max" class="oge-header-view-btn ${currentViewMode === "max" ? "is-active" : ""}" type="button">
+            <div class="oge-header-view-selector" role="group" aria-label="Mode d'affichage">
+                <button id="oge-view-btn-max" class="oge-header-view-btn ${currentViewMode === "max" ? "is-active" : ""}" type="button" aria-pressed="${currentViewMode === "max"}">
                     <span>Max</span>
                 </button>
-                <button id="oge-view-btn-raw" class="oge-header-view-btn ${currentViewMode === "raw" ? "is-active" : ""}" type="button">
+                <button id="oge-view-btn-raw" class="oge-header-view-btn ${currentViewMode === "raw" ? "is-active" : ""}" type="button" aria-pressed="${currentViewMode === "raw"}">
                     <span>Origin</span>
                 </button>
-                <button id="oge-view-btn-basic" class="oge-header-view-btn ${currentViewMode === "basic" ? "is-active" : ""}" type="button">
+                <button id="oge-view-btn-basic" class="oge-header-view-btn ${currentViewMode === "basic" ? "is-active" : ""}" type="button" aria-pressed="${currentViewMode === "basic"}">
                     <span>Basic</span>
                 </button>
             </div>
@@ -76,8 +84,20 @@ export class RenduDashboardMax {
             activeSemNum,
             expandedUEIndex,
             poleViewMode,
-            juryDate
+            juryDate,
+            isSimulationMode = false,
+            radarOuvert = true,
+            nouvellesNotes = [],
+            empreintesParNoteId = new Map<string, string>(),
+            empreintesNouvelles = new Set<string>()
         } = donnees;
+
+        const ueNouvellesCounts = new Map<number, number>();
+        for (const nn of nouvellesNotes) {
+            if (typeof nn.ueIndex === "number") {
+                ueNouvellesCounts.set(nn.ueIndex, (ueNouvellesCounts.get(nn.ueIndex) ?? 0) + 1);
+            }
+        }
 
         const avg = stats.semesterAvg;
         const avgDisplay = avg !== null ? avg.toFixed(2) : "N/A";
@@ -87,17 +107,68 @@ export class RenduDashboardMax {
             ? "is-blocked"
             : (evalSem.statut === "valide" ? "is-valid" : (evalSem.statut === "passe" ? "is-pass" : "is-invalid"));
         const statusTooltip = escapeHtml(evalSem.infobulle);
-        const publishedNotesCount = simulateur.compterNotesPubliees();
+        const publishedNotesCount = isSimulationMode
+            ? simulateur.compterNotesPubliees()
+            : simulateur.compterNotesOfficielles();
 
         return `
-            <div class="oge-dashboard">
+            <main class="oge-dashboard${isSimulationMode ? " is-simulation-mode" : ""}" aria-label="Tableau de bord des notes">
+                <h1 class="oge-sr-only">Bilan des notes OGE</h1>
                 <div class="oge-dashboard-body">
+                    ${tabs.length > 0 ? `
+                        <div class="oge-semester-tabs is-compact" role="tablist" aria-label="Semestres">
+                            ${tabs.map(t => {
+                                const info = escapeHtml(t.fullLabel ?? t.label);
+                                return `
+                                    <button type="button" role="tab" aria-selected="${t.isActive}" class="oge-semester-tab ${t.isActive ? "is-active" : ""}" data-action="switch-semester" data-tab-index="${t.index}" title="${info}" aria-label="${info}">
+                                        ${escapeHtml(t.label)}
+                                    </button>
+                                `;
+                            }).join("")}
+                        </div>
+                    ` : ""}
+
+                    ${nouvellesNotes.length > 0 ? `
+                        <div class="oge-new-notes-bar" role="region" aria-label="Nouvelles notes détectées">
+                            <span class="oge-new-notes-label">Nouvelles notes (${nouvellesNotes.length})</span>
+                            <div class="oge-new-notes-pills">
+                                ${nouvellesNotes.map(nn => `
+                                    <div class="oge-new-note-item">
+                                        <button type="button" class="oge-new-note-pill" data-action="jump-to-ue" data-ue-index="${nn.ueIndex ?? 0}" title="${escapeHtml(`${nn.matiere} · ${nn.libelle} (${nn.noteTexte})`)}">
+                                            <span class="oge-new-dot" aria-hidden="true"></span>
+                                            <span>${escapeHtml(nn.matiere)} · ${escapeHtml(nn.noteTexte)}</span>
+                                        </button>
+                                        <button type="button" class="oge-mark-seen-btn" data-action="mark-note-seen" data-empreinte="${escapeHtml(nn.empreinte)}" title="Marquer cette note comme vue" aria-label="Marquer ${escapeHtml(nn.libelle)} comme vue">Vu</button>
+                                    </div>
+                                `).join("")}
+                            </div>
+                            <button type="button" class="oge-mark-all-seen-btn" data-action="mark-all-notes-seen">
+                                Tout marquer comme vu
+                            </button>
+                        </div>
+                    ` : ""}
+
+                    ${isSimulationMode ? `
+                        <div class="oge-sim-toolbar" role="region" aria-label="Barre du mode simulation">
+                            <span class="oge-sim-toolbar-badge">Mode simulation</span>
+                            <div class="oge-sim-toolbar-actions">
+                                <button id="oge-sim-open-add" class="oge-sim-toolbar-btn is-primary" type="button">+ Ajouter une note</button>
+                                ${stats.isSimulated ? `
+                                    <button id="oge-reset-all-sim" class="oge-reset-sim-btn" type="button" title="Annuler toutes les notes ajoutées, modifiées ou désactivées">
+                                        Réinitialiser
+                                    </button>
+                                ` : ""}
+                                <button id="oge-exit-sim-mode" class="oge-sim-toolbar-btn" type="button">Quitter la simulation</button>
+                            </div>
+                        </div>
+                    ` : ""}
+
                     <div class="oge-hero-card">
                         <div class="oge-hero-top-row">
                             <div class="oge-hero-numbers">
                                 <span class="oge-hero-avg ${avgColor}">${avgDisplay}</span>
                                 <span class="oge-hero-scale">/ 20</span>
-                                ${stats.isSimulated ? `
+                                ${isSimulationMode && stats.isSimulated ? `
                                     <span class="oge-hero-sim-badge" title="Impact de la simulation sur la moyenne générale">
                                         ${stats.diffSemester >= 0 ? `+${stats.diffSemester.toFixed(2)}` : stats.diffSemester.toFixed(2)}
                                     </span>
@@ -105,11 +176,6 @@ export class RenduDashboardMax {
                             </div>
 
                             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                ${stats.isSimulated ? `
-                                    <button id="oge-reset-all-sim" class="oge-reset-sim-btn" type="button" title="Annuler toutes les notes ajoutées, modifiées ou désactivées">
-                                        Réinitialiser la simulation
-                                    </button>
-                                ` : ""}
                                 <div class="oge-hero-status ${statusClass}" title="${statusTooltip}">
                                     <span>${statusLabel}</span>
                                 </div>
@@ -123,7 +189,7 @@ export class RenduDashboardMax {
                                     : `<span title="Nombre de compétences validées (≥ 10/20) sur ce semestre">Compétences ≥ 10 : <b>${evalSem.nombreValidees} / ${evalSem.nombreTotal}</b></span>`}
                                 <span title="Nombre total d'évaluations publiées dans ce semestre">Notes publiées : <b>${publishedNotesCount}</b></span>
                             </div>
-                            <div class="oge-ue-rect-list" aria-label="Statut des UEs">
+                            <div class="oge-ue-rect-list" role="group" aria-label="Statut des UE">
                                 ${simulateur.Semestre.UEList.map((ue, idx) => {
                                     const uAvg = stats.ueAverages[idx];
                                     const compNum = inferCompetencyNumber(ue.Name || "", idx);
@@ -136,15 +202,18 @@ export class RenduDashboardMax {
                         </div>
                     </div>
 
-                    ${tabs.length > 0 ? `
-                        <div class="oge-semester-tabs">
-                            ${tabs.map(t => `
-                                <button type="button" class="oge-semester-tab ${t.isActive ? "is-active" : ""}" data-action="switch-semester" data-tab-index="${t.index}">
-                                    ${escapeHtml(t.label)}
-                                </button>
-                            `).join("")}
-                        </div>
-                    ` : ""}
+                    ${(() => {
+                        const pointsRadar: PointCompetenceRadar[] = simulateur.Semestre.UEList.map((ue, idx) => {
+                            const compNum = inferCompetencyNumber(ue.Name || "", idx);
+                            return {
+                                numero: compNum,
+                                libelle: simplifyUEName(ue.Name, idx),
+                                moyenne: stats.ueAverages[idx],
+                                estBloquee: evalSem.competencesBloquees.has(compNum)
+                            };
+                        });
+                        return rendreSchemaRadarCompetences(pointsRadar, radarOuvert);
+                    })()}
 
                     <div class="oge-ue-list">
                         ${simulateur.Semestre.UEList.map((ue, idx) => {
@@ -170,10 +239,18 @@ export class RenduDashboardMax {
                                 ? `${fullUEName} — ${blockedReason}`
                                 : (isBlockingBut2 ? `${fullUEName} — ${INFO_COMPETENCE_TERMINALE_BUT2}` : fullUEName);
                             const blockedTagTooltip = escapeHtml(blockedReason ?? INFO_COMPETENCE_TERMINALE_BUT2);
+                            const poleCCCoeff = ue.Details.PoleCCCoeff ?? 60;
+                            const poleSAECoeff = ue.Details.PoleSAECoeff ?? 40;
+                            const totalPoles = poleCCCoeff + poleSAECoeff;
+                            const pctCC = totalPoles > 0 ? Math.round((poleCCCoeff / totalPoles) * 100) : 60;
+                            const pctSAE = totalPoles > 0 ? Math.max(0, 100 - pctCC) : 40;
+                            const ccColor = DOMElementBuilder.GetColor(ccAvg);
+                            const saeColor = DOMElementBuilder.GetColor(saeAvg);
+                            const newCountInUE = ueNouvellesCounts.get(idx) ?? 0;
 
                             return `
                                 <div class="oge-ue-card ${isExpanded ? "is-expanded" : ""} ${isBlockedUE ? "is-blocked" : ""}" data-ue-index="${idx}" data-comp="${compNum}">
-                                    <div class="oge-ue-header" data-action="toggle-ue" data-ue-index="${idx}" title="Cliquer pour afficher ou masquer les notes">
+                                    <div class="oge-ue-header" data-action="toggle-ue" data-ue-index="${idx}" role="button" tabindex="0" aria-expanded="${isExpanded}" aria-label="${escapeHtml(`${shortUEName} : ${uAvg !== null ? uAvg.toFixed(2) : "N/A"}`)}" title="Cliquer pour afficher ou masquer les notes">
                                         <div class="oge-ue-header-top">
                                             <div class="oge-ue-title-group">
                                                 <div class="oge-ue-name-row">
@@ -181,10 +258,7 @@ export class RenduDashboardMax {
                                                         ${escapeHtml(shortUEName)}
                                                     </span>
                                                     ${isBlockedUE ? `<span class="oge-ue-blocked-tag" title="${blockedTagTooltip}">Bloqué</span>` : ""}
-                                                </div>
-                                                <div class="oge-ue-frames">
-                                                    <span class="oge-ue-stat-box" title="Moyenne du pôle Ressources (coeff ${formatCoeff(ue.Details.PoleCCCoeff ?? 60)})">Ressources <b>${ccAvg !== null ? ccAvg.toFixed(2) : "N/A"}</b></span>
-                                                    <span class="oge-ue-stat-box" title="Moyenne du pôle SAÉ (coeff ${formatCoeff(ue.Details.PoleSAECoeff ?? 40)})">SAÉ <b>${saeAvg !== null ? saeAvg.toFixed(2) : "N/A"}</b></span>
+                                                    ${newCountInUE > 0 ? `<span class="oge-ue-new-pill" title="${newCountInUE} nouvelle(s) note(s)">+${newCountInUE} nouv.</span>` : ""}
                                                 </div>
                                             </div>
 
@@ -195,12 +269,31 @@ export class RenduDashboardMax {
                                             </div>
                                         </div>
 
-                                        <div class="oge-ue-progress-track">
+                                        <div class="oge-ue-frames">
+                                            <span class="oge-ue-stat-box is-ressources" title="Moyenne du pôle Ressources (coeff ${formatCoeff(poleCCCoeff)}, ${pctCC}%)">
+                                                <span class="oge-pole-box-left">
+                                                    <span class="oge-pole-dot is-ressources" aria-hidden="true"></span>
+                                                    <span class="oge-pole-box-label">Ressources</span>
+                                                    <span class="oge-pole-weight">${pctCC}%</span>
+                                                </span>
+                                                <b class="${ccColor}">${ccAvg !== null ? ccAvg.toFixed(2) : "N/A"}</b>
+                                            </span>
+                                            <span class="oge-ue-stat-box is-sae" title="Moyenne du pôle SAÉ (coeff ${formatCoeff(poleSAECoeff)}, ${pctSAE}%)">
+                                                <span class="oge-pole-box-left">
+                                                    <span class="oge-pole-dot is-sae" aria-hidden="true"></span>
+                                                    <span class="oge-pole-box-label">SAÉ</span>
+                                                    <span class="oge-pole-weight">${pctSAE}%</span>
+                                                </span>
+                                                <b class="${saeColor}">${saeAvg !== null ? saeAvg.toFixed(2) : "N/A"}</b>
+                                            </span>
+                                        </div>
+
+                                        <div class="oge-ue-progress-track" aria-hidden="true">
                                             <div class="oge-ue-progress-fill" style="width: ${pct}%; background: ${fillColor};"></div>
                                         </div>
                                     </div>
 
-                                    ${isExpanded ? this.rendreNotesDepliees(simulateur, ue, idx, poleViewMode) : ""}
+                                    ${isExpanded ? this.rendreNotesDepliees(simulateur, ue, idx, poleViewMode, ccAvg, saeAvg, pctCC, pctSAE, isSimulationMode, empreintesParNoteId, empreintesNouvelles) : ""}
                                 </div>
                             `;
                         }).join("")}
@@ -215,7 +308,7 @@ export class RenduDashboardMax {
                         <span class="oge-footer-note">Les vraies moyennes et classements ne seront visibles qu'à partir du <b>${escapeHtml(juryDate)}</b></span>
                     ` : ""}
                 </div>
-            </div>
+            </main>
             <div class="oge-credit-footer">OGE Parser — Projet original par Helix (helix7090) · Développé par Joachim (FreezWRLD)</div>
         `;
     }
@@ -227,10 +320,14 @@ export class RenduDashboardMax {
         simulateur: SimulateurNotes,
         isAddModalOpen: boolean,
         editingNote: EditingNoteState | null,
-        addFormResource: string
+        addFormResource: string,
+        isSimulationMode: boolean = false
     ): string {
+        const fabTitle = isSimulationMode
+            ? "Ajouter une note de simulation"
+            : "Activer le mode simulation";
         return `
-            <button id="oge-fab-add-note" class="oge-fab-add" type="button" title="Ajouter une note de simulation" aria-label="Ajouter une note de simulation">
+            <button id="oge-fab-add-note" class="oge-fab-add ${isSimulationMode ? "is-sim-active" : ""}" type="button" title="${fabTitle}" aria-label="${fabTitle}" aria-pressed="${isSimulationMode}">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
                     <path d="M12 5v14M5 12h14"/>
                 </svg>
@@ -243,51 +340,68 @@ export class RenduDashboardMax {
         simulateur: SimulateurNotes,
         ue: UE,
         ueIdx: number,
-        poleViewMode: "all" | "ressources" | "sae"
+        poleViewMode: "all" | "ressources" | "sae",
+        ccAvg: number | null,
+        saeAvg: number | null,
+        pctCC: number,
+        pctSAE: number,
+        isSimulationMode: boolean,
+        empreintesParNoteId?: ReadonlyMap<string, string>,
+        empreintesNouvelles?: ReadonlySet<string>
     ): string {
-        const allNotes = simulateur.extraireNotesPourUE(ueIdx, ue);
+        const allNotes = simulateur.extraireNotesPourUE(ueIdx, ue, isSimulationMode);
         const resNotes = allNotes.filter(n => n.pole === "ressources");
         const saeNotes = allNotes.filter(n => n.pole === "sae");
 
         const showRes = poleViewMode === "all" || poleViewMode === "ressources";
         const showSae = poleViewMode === "all" || poleViewMode === "sae";
+        const ccColor = DOMElementBuilder.GetColor(ccAvg);
+        const saeColor = DOMElementBuilder.GetColor(saeAvg);
 
         return `
             <div class="oge-ue-unfolded">
                 <div class="oge-semester-tabs oge-pole-switch" role="tablist" aria-label="Affichage des pôles">
-                    <button type="button" class="oge-semester-tab ${poleViewMode === "all" ? "is-active" : ""}" data-action="switch-pole" data-pole="all">
+                    <button type="button" role="tab" aria-selected="${poleViewMode === "all"}" class="oge-semester-tab ${poleViewMode === "all" ? "is-active" : ""}" data-action="switch-pole" data-pole="all">
                         Tout
                     </button>
-                    <button type="button" class="oge-semester-tab ${poleViewMode === "ressources" ? "is-active" : ""}" data-action="switch-pole" data-pole="ressources">
+                    <button type="button" role="tab" aria-selected="${poleViewMode === "ressources"}" class="oge-semester-tab ${poleViewMode === "ressources" ? "is-active" : ""}" data-action="switch-pole" data-pole="ressources">
                         Ressources (${resNotes.length})
                     </button>
-                    <button type="button" class="oge-semester-tab ${poleViewMode === "sae" ? "is-active" : ""}" data-action="switch-pole" data-pole="sae">
+                    <button type="button" role="tab" aria-selected="${poleViewMode === "sae"}" class="oge-semester-tab ${poleViewMode === "sae" ? "is-active" : ""}" data-action="switch-pole" data-pole="sae">
                         SAÉ (${saeNotes.length})
                     </button>
                 </div>
 
                 <div class="oge-poles-layout ${poleViewMode === "all" ? "is-split" : "is-single"}">
                     ${showRes ? `
-                        <div class="oge-pole-group">
-                            <div class="oge-pole-header">
-                                <span>PÔLE RESSOURCES</span>
+                        <div class="oge-pole-group is-ressources">
+                            <div class="oge-pole-header is-ressources">
+                                <span class="oge-pole-header-left">
+                                    <span class="oge-pole-dot is-ressources" aria-hidden="true"></span>
+                                    <span>PÔLE RESSOURCES · ${pctCC}%</span>
+                                </span>
+                                <span class="oge-pole-header-avg ${ccColor}">${ccAvg !== null ? ccAvg.toFixed(2) : "N/A"}</span>
                             </div>
                             <div class="oge-notes-vertical-list">
                                 ${resNotes.length > 0
-                                    ? this.rendreRessourcesPole(simulateur, resNotes, ue, ueIdx, "ressources")
+                                    ? this.rendreRessourcesPole(simulateur, resNotes, ue, ueIdx, "ressources", isSimulationMode, empreintesParNoteId, empreintesNouvelles)
                                     : `<div class="oge-pole-empty">Aucune note dans ce pôle.</div>`}
                             </div>
                         </div>
                     ` : ""}
 
                     ${showSae ? `
-                        <div class="oge-pole-group">
-                            <div class="oge-pole-header">
-                                <span>PÔLE SAÉ</span>
+                        <div class="oge-pole-group is-sae">
+                            <div class="oge-pole-header is-sae">
+                                <span class="oge-pole-header-left">
+                                    <span class="oge-pole-dot is-sae" aria-hidden="true"></span>
+                                    <span>PÔLE SAÉ · ${pctSAE}%</span>
+                                </span>
+                                <span class="oge-pole-header-avg ${saeColor}">${saeAvg !== null ? saeAvg.toFixed(2) : "N/A"}</span>
                             </div>
                             <div class="oge-notes-vertical-list">
                                 ${saeNotes.length > 0
-                                    ? this.rendreRessourcesPole(simulateur, saeNotes, ue, ueIdx, "sae")
+                                    ? this.rendreRessourcesPole(simulateur, saeNotes, ue, ueIdx, "sae", isSimulationMode, empreintesParNoteId, empreintesNouvelles)
                                     : `<div class="oge-pole-empty">Aucune note dans ce pôle.</div>`}
                             </div>
                         </div>
@@ -302,7 +416,10 @@ export class RenduDashboardMax {
         poleNotes: NoteItem[],
         ue: UE,
         ueIdx: number,
-        pole: "ressources" | "sae"
+        pole: "ressources" | "sae",
+        isSimulationMode: boolean,
+        empreintesParNoteId?: ReadonlyMap<string, string>,
+        empreintesNouvelles?: ReadonlySet<string>
     ): string {
         if (poleNotes.length === 0) {
             return "";
@@ -322,7 +439,9 @@ export class RenduDashboardMax {
             const resCoeff = resIdx >= 0 && ue.Ressources[resIdx]
                 ? ue.Ressources[resIdx].Coefficient
                 : groupNotes[0].resourceCoeff;
-            const resAvg = simulateur.calculerMoyenneRessource(groupNotes, ue, resIdx);
+            const resAvg = isSimulationMode
+                ? simulateur.calculerMoyenneRessource(groupNotes, ue, resIdx)
+                : (resIdx >= 0 && ue.Ressources[resIdx] ? ue.Ressources[resIdx].Average : null);
             const avgColor = DOMElementBuilder.GetColor(resAvg);
             const avgText = resAvg !== null ? resAvg.toFixed(2) : "N/A";
             const displayTitle = this.formatResourceTitle(cleanTitle);
@@ -336,7 +455,7 @@ export class RenduDashboardMax {
                             <span class="oge-res-name" title="${safeCleanTitle}">${escapeHtml(displayTitle)}</span>
                         </div>
                         <div class="oge-res-header-right">
-                            ${resIdx >= 0 ? `
+                            ${isSimulationMode && resIdx >= 0 ? `
                                 <button type="button" class="oge-res-add-btn" data-action="start-add-note-res" data-ue="${ueIdx}" data-res="${resIdx}" data-pole="${pole}" data-res-name="${safeCleanTitle}" title="Ajouter une note de simulation à cette ressource">+ Note</button>
                             ` : ""}
                             <span class="oge-res-avg ${avgColor}">
@@ -346,7 +465,7 @@ export class RenduDashboardMax {
                         </div>
                     </div>
                     <div class="oge-res-notes-list">
-                        ${this.rendreNotesGroupees(simulateur, groupNotes)}
+                        ${this.rendreNotesGroupees(simulateur, groupNotes, isSimulationMode, empreintesParNoteId, empreintesNouvelles)}
                     </div>
                 </div>
             `;
@@ -359,7 +478,13 @@ export class RenduDashboardMax {
             .replace(/^SA[EÉ]\s*(\d+)\.(?:[A-Za-zÀ-ÿ]+\.)?0*(\d+)\b/i, (_, s, n) => `S${s}.${n}`);
     }
 
-    private rendreNotesGroupees(simulateur: SimulateurNotes, notes: NoteItem[]): string {
+    private rendreNotesGroupees(
+        simulateur: SimulateurNotes,
+        notes: NoteItem[],
+        isSimulationMode: boolean,
+        empreintesParNoteId?: ReadonlyMap<string, string>,
+        empreintesNouvelles?: ReadonlySet<string>
+    ): string {
         const typeGroups = new Map<string, {label: string; notes: NoteItem[]}>();
         notes.forEach(n => {
             const label = (n.sectionName || "Note").trim();
@@ -371,10 +496,12 @@ export class RenduDashboardMax {
 
         return Array.from(typeGroups.values()).map(({label, notes: typeNotes}) => {
             if (typeNotes.length === 1) {
-                return this.rendreLigneNote(simulateur, typeNotes[0]);
+                return this.rendreLigneNote(simulateur, typeNotes[0], isSimulationMode, empreintesParNoteId, empreintesNouvelles);
             }
 
-            const groupAvg = simulateur.calculerMoyenneGroupeNotes(typeNotes);
+            const groupAvg = isSimulationMode
+                ? simulateur.calculerMoyenneGroupeNotes(typeNotes)
+                : simulateur.calculerMoyenneGroupeOfficielle(typeNotes);
             const groupAvgColor = DOMElementBuilder.GetColor(groupAvg);
             const groupAvgText = groupAvg !== null ? groupAvg.toFixed(2) : "N/A";
             const totalCoeff = typeNotes.reduce((acc, n) => acc + (n.coefficient > 0 ? n.coefficient : 0), 0);
@@ -393,61 +520,98 @@ export class RenduDashboardMax {
                         </div>
                     </div>
                     <div class="oge-note-group-items">
-                        ${typeNotes.map(n => this.rendrePuceNote(simulateur, n)).join("")}
+                        ${typeNotes.map(n => this.rendrePuceNote(simulateur, n, isSimulationMode, empreintesParNoteId, empreintesNouvelles)).join("")}
                     </div>
                 </div>
             `;
         }).join("");
     }
 
-    private getNoteStateClasses(simulateur: SimulateurNotes, n: NoteItem): string {
+    private getNoteStateClasses(simulateur: SimulateurNotes, n: NoteItem, isSimulationMode: boolean): string {
+        if (!isSimulationMode) {
+            return "is-readonly";
+        }
         const isDisabled = simulateur.estDesactivee(n.id);
         const isEdited = simulateur.estModifiee(n.id);
         return `${isDisabled ? "is-disabled" : ""} ${n.isCustom ? "is-custom" : ""} ${isEdited ? "is-edited" : ""}`.trim();
     }
 
-    private rendreActionsNote(n: NoteItem): string {
-        const color = DOMElementBuilder.GetColor(n.grade);
+    private rendreActionsNote(
+        n: NoteItem,
+        isSimulationMode: boolean,
+        empreinte?: string,
+        estNouvelle: boolean = false
+    ): string {
+        const gradeVal = isSimulationMode ? n.grade : (n.originalGrade ?? n.grade);
+        const color = DOMElementBuilder.GetColor(gradeVal);
         const heat = Math.min(1, Math.max(0, (n.coefficient - 1) / 9)).toFixed(2);
         const safeNoteId = escapeHtml(n.id);
         return `
-            <button class="oge-note-edit-btn" data-action="edit-note" data-note-id="${safeNoteId}" data-ue-index="${n.ueIndex}" type="button" title="Modifier cette note (simulation)" aria-label="Modifier cette note">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M12 20h9"/>
-                    <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/>
-                </svg>
-            </button>
+            ${estNouvelle && empreinte ? `
+                <span class="oge-new-badge">Nouvelle</span>
+                <button type="button" class="oge-mark-seen-btn" data-action="mark-note-seen" data-empreinte="${escapeHtml(empreinte)}" title="Marquer cette note comme vue" aria-label="Marquer cette note comme vue">Vu</button>
+            ` : ""}
+            ${isSimulationMode ? `
+                <button class="oge-note-edit-btn" data-action="edit-note" data-note-id="${safeNoteId}" data-ue-index="${n.ueIndex}" type="button" title="Modifier cette note (simulation)" aria-label="Modifier cette note">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 20h9"/>
+                        <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/>
+                    </svg>
+                </button>
+            ` : ""}
             <span class="oge-note-grade-val ${color}">
-                ${n.grade !== null ? n.grade.toFixed(2) : "N/A"}
+                ${gradeVal !== null ? gradeVal.toFixed(2) : "N/A"}
             </span>
             <span class="oge-chip-coeff" style="--coeff-heat: ${heat};">x${formatCoeff(n.coefficient)}</span>
-            ${n.isCustom ? `
-                <button class="oge-note-remove-btn" data-action="remove-custom-note" data-note-id="${safeNoteId}" type="button" title="Supprimer">✕</button>
+            ${isSimulationMode && n.isCustom ? `
+                <button class="oge-note-remove-btn" data-action="remove-custom-note" data-note-id="${safeNoteId}" type="button" title="Supprimer cette note simulée" aria-label="Supprimer cette note simulée">✕</button>
             ` : ""}
         `;
     }
 
-    private rendrePuceNote(simulateur: SimulateurNotes, n: NoteItem): string {
+    private rendrePuceNote(
+        simulateur: SimulateurNotes,
+        n: NoteItem,
+        isSimulationMode: boolean,
+        empreintesParNoteId?: ReadonlyMap<string, string>,
+        empreintesNouvelles?: ReadonlySet<string>
+    ): string {
         const safeTitle = escapeHtml(n.sectionName || "Note");
         const safeId = escapeHtml(n.id);
+        const empreinte = empreintesParNoteId?.get(n.id);
+        const estNouvelle = Boolean(empreinte && empreintesNouvelles?.has(empreinte));
+        const simAttrs = isSimulationMode
+            ? ` data-action="toggle-note" data-note-id="${safeId}" role="button" tabindex="0" aria-pressed="${!simulateur.estDesactivee(n.id)}"`
+            : "";
         return `
-            <div class="oge-note-chip ${this.getNoteStateClasses(simulateur, n)}" data-action="toggle-note" data-note-id="${safeId}" title="${safeTitle}">
-                ${this.rendreActionsNote(n)}
+            <div class="oge-note-chip ${this.getNoteStateClasses(simulateur, n, isSimulationMode)}${estNouvelle ? " is-new-eval" : ""}"${simAttrs} title="${safeTitle}">
+                ${this.rendreActionsNote(n, isSimulationMode, empreinte, estNouvelle)}
             </div>
         `;
     }
 
-    private rendreLigneNote(simulateur: SimulateurNotes, n: NoteItem): string {
+    private rendreLigneNote(
+        simulateur: SimulateurNotes,
+        n: NoteItem,
+        isSimulationMode: boolean,
+        empreintesParNoteId?: ReadonlyMap<string, string>,
+        empreintesNouvelles?: ReadonlySet<string>
+    ): string {
         const safeTitle = escapeHtml(n.sectionName || "Note");
         const safeId = escapeHtml(n.id);
+        const empreinte = empreintesParNoteId?.get(n.id);
+        const estNouvelle = Boolean(empreinte && empreintesNouvelles?.has(empreinte));
+        const simAttrs = isSimulationMode
+            ? ` data-action="toggle-note" data-note-id="${safeId}" role="button" tabindex="0" aria-pressed="${!simulateur.estDesactivee(n.id)}"`
+            : "";
         return `
-            <div class="oge-note-row ${this.getNoteStateClasses(simulateur, n)}" data-action="toggle-note" data-note-id="${safeId}" title="${safeTitle}">
+            <div class="oge-note-row ${this.getNoteStateClasses(simulateur, n, isSimulationMode)}${estNouvelle ? " is-new-eval" : ""}"${simAttrs} title="${safeTitle}">
                 <div class="oge-note-row-left">
                     <span class="oge-note-title">${safeTitle}</span>
                 </div>
 
                 <div class="oge-note-row-right">
-                    ${this.rendreActionsNote(n)}
+                    ${this.rendreActionsNote(n, isSimulationMode, empreinte, estNouvelle)}
                 </div>
             </div>
         `;
@@ -475,9 +639,9 @@ export class RenduDashboardMax {
                                 <label class="oge-add-label" for="oge-input-grade">Note simulée</label>
                                 <div class="oge-bareme-group">
                                     <div class="oge-stepper">
-                                        <button type="button" class="oge-stepper-btn" data-step-target="oge-input-grade" data-step="-0.5">-</button>
+                                        <button type="button" class="oge-stepper-btn" data-step-target="oge-input-grade" data-step="-0.5" aria-label="Diminuer la note">-</button>
                                         <input type="number" step="0.25" min="0" value="${defaultGrade}" class="oge-add-input" id="oge-input-grade" />
-                                        <button type="button" class="oge-stepper-btn" data-step-target="oge-input-grade" data-step="0.5">+</button>
+                                        <button type="button" class="oge-stepper-btn" data-step-target="oge-input-grade" data-step="0.5" aria-label="Augmenter la note">+</button>
                                     </div>
                                     <span class="oge-bareme-slash">/</span>
                                     <input type="number" step="1" min="1" value="20" class="oge-add-input oge-bareme-input" id="oge-input-bareme" aria-label="Barème" />
@@ -524,9 +688,9 @@ export class RenduDashboardMax {
                             <label class="oge-add-label" for="oge-input-grade">Note</label>
                             <div class="oge-bareme-group">
                                 <div class="oge-stepper">
-                                    <button type="button" class="oge-stepper-btn" data-step-target="oge-input-grade" data-step="-0.5">-</button>
+                                    <button type="button" class="oge-stepper-btn" data-step-target="oge-input-grade" data-step="-0.5" aria-label="Diminuer la note">-</button>
                                     <input type="number" step="0.25" min="0" value="12" class="oge-add-input" id="oge-input-grade" />
-                                    <button type="button" class="oge-stepper-btn" data-step-target="oge-input-grade" data-step="0.5">+</button>
+                                    <button type="button" class="oge-stepper-btn" data-step-target="oge-input-grade" data-step="0.5" aria-label="Augmenter la note">+</button>
                                 </div>
                                 <span class="oge-bareme-slash">/</span>
                                 <input type="number" step="1" min="1" value="20" class="oge-add-input oge-bareme-input" id="oge-input-bareme" aria-label="Barème" />
@@ -536,9 +700,9 @@ export class RenduDashboardMax {
                         <div class="oge-sim-field">
                             <label class="oge-add-label" for="oge-input-coeff">Coef</label>
                             <div class="oge-stepper">
-                                <button type="button" class="oge-stepper-btn" data-step-target="oge-input-coeff" data-step="-0.5">-</button>
+                                <button type="button" class="oge-stepper-btn" data-step-target="oge-input-coeff" data-step="-0.5" aria-label="Diminuer le coefficient">-</button>
                                 <input type="number" step="0.5" min="0.5" max="40" value="1" class="oge-add-input" id="oge-input-coeff" />
-                                <button type="button" class="oge-stepper-btn" data-step-target="oge-input-coeff" data-step="0.5">+</button>
+                                <button type="button" class="oge-stepper-btn" data-step-target="oge-input-coeff" data-step="0.5" aria-label="Augmenter le coefficient">+</button>
                             </div>
                         </div>
                     </div>
