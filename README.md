@@ -99,19 +99,19 @@
   - `v7.3.0` **Bandeaux des 6 compétences BUT Informatique** : couleurs dédiées (`C1 Réaliser`, `C2 Optimiser`, `C3 Administrer`, `C4 Gérer`, `C5 Conduire`, `C6 Collaborer`), barre de progression intégrée (`8px`) et cadres **Ressources / SAÉ**.
   - `v7.3.0` **Switch Tout / Ressources / SAÉ & vue 2 colonnes** : affichage côte à côte sur grand écran, regroupement des notes de même type et coefficients inline (`xCOEF`).
   - `v7.3.0` **Règles BUT avancées & statut Bloqué (BUT 2)** : détection du statut `Bloqué` (violet) sur `C1`, `C2`, `C6` lorsque `(S3 + S4) / 2 < 10`, gestion des dettes BUT 1 → BUT 2, validation stricte ≥ 10 en BUT 3, lueurs colorées et tooltips explicatifs.
-  - `v10.0.0` **Alignement compact Ressources / SAÉ** : cases épurées et compactes pour les moyennes **Ressources** et **SAÉ** alignées sur une seule ligne dans chaque carte UE (même sur petit écran).
-  - `v10.0.0` **Sélecteurs de semestres dans la barre supérieure** : onglets normalisés (`S1`..`S6` avec désambiguïsation et libellé complet au survol) placés directement dans la barre de contrôle en haut de l'écran (`bilanEtu.xhtml`, `detailsEtu.xhtml`) et simplifiés sur `absencesEtu.xhtml`.
+  - `v11.0.0` **En-tête Ressources / SAÉ & alignement compact par UE** : sous-titre global `Ressources : X` / `SAÉ : X` avec infobulles explicatives sous la moyenne générale, et cases **Ressources** / **SAÉ** épurées et alignées sur une seule ligne dans chaque carte UE (même sur petit écran).
+  - `v11.0.0` **Sélecteurs de semestres centrés dans la barre supérieure** : onglets normalisés (`S1`..`S6` avec désambiguïsation et libellé complet au survol) centrés directement dans la barre de contrôle en haut de l'écran (`bilanEtu.xhtml`, `detailsEtu.xhtml`) et simplifiés sur `absencesEtu.xhtml`.
   - `v10.0.0` **Notifications & acquittement des nouvelles notes** : détection persistante des nouvelles notes entre deux visites, bandeau récapitulatif avec lien vers l'UE, pastilles par UE et boutons **Vu** / **Tout marquer comme vu** (synchronisés entre `bilanEtu.xhtml` et `detailsEtu.xhtml`).
-  - `v10.0.0` **Fiabilisation du parsing SAÉ & dates** : extraction robuste des moyennes et coefficients SAÉ (même avec balises imbriquées ou ressources neutralisées à coeff 0) et filtrage des dates et mentions programmées (`note programmée`, `à venir`).
+  - `v10.0.0` / `v11.0.0` **Fiabilisation du parsing SAÉ, coefficients & dates** : extraction robuste des moyennes et coefficients SAÉ/ressources strictement depuis le bloc titre (sans confusion avec les notes de section ni avec les ressources neutralisées à coeff 0) et filtrage des dates et mentions programmées (`note programmée`, `à venir`).
 - **Simulateur de notes** :
   - `v7.0.0` **Ajout, désactivation et propagation de notes** : activation/désactivation d'une note au clic, modale d'ajout (bouton `+` / `+ Note` par ressource avec combobox, steppers `-`/`+` et barème personnalisable) avec recalcul instantané des moyennes, compétences/ECTS et statut.
   - `v7.1.0` **Modification directe d'une note existante** : bouton crayon au survol/focus ouvrant la modale préremplie sur le barème souhaité, contour pointillé bleu et bouton **Rétablir**.
   - `v8.0.0` **Coefficient jusqu'à 40 & réplication optionnelle** : coefficient configurable jusqu'à `40` et case à cocher pour choisir de répliquer ou non une note simulée sur les autres UE partageant la matière.
-  - `v10.0.0` **Séparation stricte mode Bilan / mode Simulation** : affichage officiel par défaut isolé de toute simulation, activation/désactivation du mode édition via le bouton labo sans perdre la simulation en cours, bouton flottant de réinitialisation au-dessus dès qu'une simulation est active, barre d'outils dédiée et compteur de notes officielles vs simulées.
+  - `v10.0.0` / `v11.0.0` **Mode Simulation (labo) & séparation du bilan officiel** : affichage officiel par défaut, activation/désactivation du mode édition via le bouton flottant **labo** sans effacer la simulation active, bouton flottant de réinitialisation au-dessus dès qu'une simulation est en cours, barre d'outils dédiée et compteur de notes officielles vs simulées.
 - **Synchronisation silencieuse & Statistiques** :
   - `v7.3.0` **Synchronisation automatique en arrière-plan** : préchargement silencieux de tous les semestres dès l'ouverture d'OGE (sans logo de chargement PrimeFaces), changement de semestre sans latence et mémorisation du dernier semestre sélectionné.
   - `v7.3.0` **Panneau Stats — Parcours & comparaisons** : bouton **Stats** en haut à gauche ouvrant la timeline S1–S6, le graphique d'évolution, les courbes par compétence et les bilans annuels RCUE.
-  - `v10.0.0` **Schéma radar des compétences (dans Stats)** : graphique polygonal/hexagonal des moyennes de compétences du semestre face aux seuils (`10/20` et `8/20`), avec repli en barres sous 3 compétences.
+  - `v11.0.0` **Schéma radar des compétences (dans Stats)** : graphique polygonal/hexagonal des moyennes de compétences du semestre face aux seuils (`10/20` et `8/20`), intégré exclusivement dans Stats avec repli en barres sous 3 compétences.
 - **Autres pages OGE & Interface unifiée** :
   - `v7.2.0` **Vue Par matière (`detailsEtu.xhtml`)** : navigation latérale par UE/pôle, repérage des nouvelles notes et fiches détaillées (ancrées au défilement depuis `v7.3.0`, avec acquittement `Vu` depuis `v10.0.0`).
   - `v7.3.0` **Enveloppe unifiée sur tout OGE (`/oge/*`)** : menu latéral moderne accessible sur toutes les pages, bascule rapide **Clair / Sombre** en haut à droite et liens de signalement de bugs (Extension + OGE).
@@ -298,8 +298,8 @@ Variantes ciblées : `npm run dist:max`, `npm run dist:origin`, `npm run dist:ba
 
 Fichiers produits dans `dist/` :
 - **Userscripts** : `dist/oge-parser-max.user.js`, `dist/oge-parser-origin.user.js`, `dist/oge-parser-basic.user.js`
-- **Chrome Web Store / non-empaqueté** : `dist/oge-parser-max-chrome-v10.0.0.zip` (et `origin`, `basic`)
-- **Firefox Add-ons (AMO)** : `dist/oge-parser-max-firefox-v10.0.0.zip` + archive source `dist/oge-parser-max-source-v10.0.0.zip` (et `origin`, `basic`)
-- **Firefox auto-hébergé** : `dist/oge-parser-max-firefox-selfhosted-unsigned-v10.0.0.zip` + `dist/updates.json`
+- **Chrome Web Store / non-empaqueté** : `dist/oge-parser-max-chrome-v11.0.0.zip` (et `origin`, `basic`)
+- **Firefox Add-ons (AMO)** : `dist/oge-parser-max-firefox-v11.0.0.zip` + archive source `dist/oge-parser-max-source-v11.0.0.zip` (et `origin`, `basic`)
+- **Firefox auto-hébergé** : `dist/oge-parser-max-firefox-selfhosted-unsigned-v11.0.0.zip` + `dist/updates.json`
 
 </details>

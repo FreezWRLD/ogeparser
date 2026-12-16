@@ -2,6 +2,34 @@
 
 Toutes les évolutions notables de **OGE Parser (Max)** sont documentées ici.
 
+## [v11.0.0] — 2026-12-16
+
+### Nouveautés & Améliorations (v11.0.0)
+
+- **Bouton flottant Labo & Réinitialisation (`#5`)** :
+  - Remplacement du bouton flottant `+` par une icône **labo (fiole)** : recliquer dessus désactive et masque les contrôles d'édition/ajout sans supprimer la simulation en cours.
+  - Apparition d'un bouton flottant de **réinitialisation** juste au-dessus du bouton labo dès qu'une action de simulation est active, permettant de réinitialiser et quitter complètement la simulation en un clic.
+- **Sélecteur de semestres centré dans la barre supérieure (`#7`)** :
+  - Déplacement et centrage des onglets semestres normalisés (`S1`..`S6`, désambiguïsés avec libellé complet au survol) dans la barre de contrôle en haut de l'écran sur `bilanEtu.xhtml` et `detailsEtu.xhtml`.
+- **En-tête de synthèse & pôles UE épurés (`#6`)** :
+  - Remplacement de `Compétences ≥ 10` dans l'en-tête principal par un sous-titre global `Ressources : X` et `SAÉ : X` avec infobulles explicatives, et passage de `Notes publiées` en ligne de paragraphe plus discrète.
+  - Simplification des cases **Ressources** et **SAÉ** dans chaque UE (sans points colorés, pourcentages ni fonds/bordures colorés) avec alignement compact sur une seule ligne, même sur petit écran.
+- **Schéma radar des compétences dans Stats (`#9`)** :
+  - Déplacement exclusif du graphique polygonal/hexagonal **Profil de compétences** dans la fenêtre **Stats** (*Parcours & comparaisons*), retiré du tableau de bord principal.
+
+### Corrections (v11.0.0)
+
+- **Calcul et parsing des coefficients Ressources / SAÉ** : restriction stricte de l'extraction des coefficients au bloc titre (`td:first-child > div:first-child`) afin d'éviter toute lecture erronée d'une note de section (`x5.8`, `x18.5` au lieu de `x40`) et renouvellement du cache local (`oge_semesters_v3`) pour recalculer tous les semestres.
+
+### Packs à déployer (v11.0.0)
+
+- **Chrome Web Store** : `dist/oge-parser-max-chrome-v11.0.0.zip`
+- **Firefox Add-ons (AMO)** : `dist/oge-parser-max-firefox-v11.0.0.zip` + archive source `dist/oge-parser-max-source-v11.0.0.zip`
+- **Userscripts** : `dist/oge-parser-max.user.js` (`dist/oge-parser-origin.user.js`, `dist/oge-parser-basic.user.js`)
+- **Firefox auto-hébergé** : `dist/oge-parser-max-firefox-selfhosted-unsigned-v11.0.0.zip` + `dist/updates.json`
+
+---
+
 ## [v10.0.0] — 2026-12-16
 
 ### Nouveautés (v10.0.0)

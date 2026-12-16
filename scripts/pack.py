@@ -11,7 +11,7 @@ import zipfile
 VERSIONS = {
     "basic": "5.7.0",
     "origin": "5.8.0",
-    "max": "10.0.0"
+    "max": "11.0.0"
 }
 TARGETS = ["chrome", "firefox"]
 REPO_URL = "https://github.com/FreezWRLD/ogeparser"
@@ -165,7 +165,7 @@ def pack_source(version):
     if version != "max":
         return False
 
-    ver_str = VERSIONS.get(version, "10.0.0")
+    ver_str = VERSIONS.get(version, "11.0.0")
     zip_path = os.path.join("dist", f"oge-parser-{version}-source-v{ver_str}.zip")
     include_dirs = ("src", "manifests", os.path.join("assets", "icons"), "scripts", "tests")
     include_files = (
