@@ -1,3 +1,22 @@
+/**
+ * Utilitaires transverses d'échappement HTML, de manipulation DOM sécurisée
+ * et de formatage pour la version Max.
+ */
+
+const MOTS_CLES_COMPETENCES: ReadonlyArray<readonly [RegExp, number]> = [
+    [/r[ée]aliser/i, 1],
+    [/optimiser/i, 2],
+    [/administrer/i, 3],
+    [/g[ée]rer/i, 4],
+    [/conduire/i, 5],
+    [/collaborer|travailler/i, 6]
+];
+
+/**
+ * Échappe les caractères spéciaux HTML (`&`, `<`, `>`, `"`, `'`) pour prévenir toute injection XSS.
+ *
+ * @param text Chaîne brute potentiellement issue du DOM ou d'une saisie utilisateur.
+ */
 export function escapeHtml(text: string): string {
     return String(text ?? "")
         .replace(/&/g, "&amp;")
@@ -7,40 +26,72 @@ export function escapeHtml(text: string): string {
         .replace(/'/g, "&#39;");
 }
 
+/**
+ * Remplace de manière sûre le contenu d'un élément cible à l'aide de `DOMParser`.
+ *
+ * @param target Conteneur DOM cible.
+ * @param html Fragment HTML à analyser puis injecter.
+ */
 export function setHtmlContent(target: HTMLElement, html: string): void {
     const parsed = new DOMParser().parseFromString(html, "text/html");
     target.replaceChildren(...Array.from(parsed.body.childNodes));
 }
 
+/**
+ * Normalise les espaces et espaces insécables d'une chaîne extraite du DOM.
+ *
+ * @param s Chaîne brute éventuelle.
+ */
 export function cleanText(s: string | null | undefined): string {
     return (s ?? "").replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
 }
 
+/**
+ * Simplifie le libellé complet d'une UE en un intitulé court exploitable dans les cartes.
+ *
+ * @param rawName Intitulé complet de l'UE.
+ * @param fallbackIndex Index de repli si le libellé est vide.
+ */
 export function simplifyUEName(rawName: string, fallbackIndex: number = 0): string {
     const trimmed = cleanText(rawName);
-    if (!trimmed) return `UE ${fallbackIndex + 1}`;
-    const withoutPrefix = trimmed.replace(/^UE\s*\d+(?:\.\d+)?\s*(?:[-–—:]\s*)?/i, "").trim();
-    const firstWord = (withoutPrefix || trimmed).split(/\s+/)[0]?.replace(/[,:;]$/, "");
-    return firstWord ? firstWord.charAt(0).toUpperCase() + firstWord.slice(1) : `UE ${fallbackIndex + 1}`;
+    let simplified = `UE ${fallbackIndex + 1}`;
+    if (trimmed) {
+        const withoutPrefix = trimmed.replace(/^UE\s*\d+(?:\.\d+)?\s*(?:[-–—:]\s*)?/i, "").trim();
+        const firstWord = (withoutPrefix || trimmed).split(/\s+/)[0]?.replace(/[,:;]$/, "");
+        if (firstWord) {
+            simplified = firstWord.charAt(0).toUpperCase() + firstWord.slice(1);
+        }
+    }
+    return simplified;
 }
 
-export function formatCoeff(value: number): string {
-    if (isNaN(value)) return "1";
+/**
+ * Formate un coefficient numérique (ou retourne `"1"` si la valeur est absente/invalide).
+ *
+ * @param value Valeur du coefficient à formater.
+ */
+export function formatCoeff(value: number | null): string {
+    if (value === null || !Number.isFinite(value)) {
+        return "1";
+    }
     return Number.isInteger(value) ? value.toString() : parseFloat(value.toFixed(2)).toString();
 }
 
+/**
+ * Déduit le numéro de compétence BUT (1 à 6) à partir du code ou du nom de l'UE.
+ *
+ * @param ueName Nom complet de l'UE.
+ * @param fallbackIndex Index de repli si aucun motif reconnu n'apparaît.
+ */
 export function inferCompetencyNumber(ueName: string, fallbackIndex: number = 0): number {
     const cleaned = cleanText(ueName);
     const codeMatch = cleaned.match(/UE\s*\d+\s*\.\s*(\d+)/i);
-    if (codeMatch) {
-        const n = parseInt(codeMatch[1], 10);
-        if (n >= 1 && n <= 6) return n;
+    const codeNum = codeMatch ? parseInt(codeMatch[1], 10) : 0;
+
+    let resultat: number | null = codeNum >= 1 && codeNum <= 6 ? codeNum : null;
+    if (resultat === null) {
+        const correspondance = MOTS_CLES_COMPETENCES.find(([motif]) => motif.test(cleaned));
+        resultat = correspondance ? correspondance[1] : (fallbackIndex % 6) + 1;
     }
-    if (/r[ée]aliser/i.test(cleaned)) return 1;
-    if (/optimiser/i.test(cleaned)) return 2;
-    if (/administrer/i.test(cleaned)) return 3;
-    if (/g[ée]rer/i.test(cleaned)) return 4;
-    if (/conduire/i.test(cleaned)) return 5;
-    if (/collaborer|travailler/i.test(cleaned)) return 6;
-    return (fallbackIndex % 6) + 1;
+    return resultat;
 }

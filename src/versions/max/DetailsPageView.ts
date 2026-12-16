@@ -4,6 +4,7 @@ import {DOMElementBuilder} from "../../core/view/DOMElementBuilder";
 import {escapeHtml, inferCompetencyNumber, setHtmlContent} from "./DomUtils";
 import {OgeShell} from "./OgeShell";
 import {OgeTheme} from "./OgeTheme";
+import {CLES_STOCKAGE, IPreferencesStockage} from "./storage/PreferencesStockage";
 
 type DetailsViewMode = "max" | "native";
 type RankTone = "Green" | "Yellow" | "Orange" | "Red" | "Neutral";
@@ -61,8 +62,9 @@ interface DetailPanelData {
  * avec détection des "(nouvelle note)" et mise en page compacte desktop + mobile.
  */
 export class DetailsPageView {
-    private static instance: DetailsPageView | null = null;
     private readonly ROOT_ID = "oge-details-root";
+    private readonly shell: OgeShell;
+    private readonly preferences: IPreferencesStockage;
 
     private currentViewMode: DetailsViewMode = "max";
     private selectedLinkId: string = "";
@@ -70,12 +72,14 @@ export class DetailsPageView {
     private collapsedUEIndices: Set<number> = new Set<number>();
     private autoSelectedForFormKey: string = "";
 
-    public static SetupWithAjaxObserver(): void {
-        if (!DetailsPageView.instance) {
-            DetailsPageView.instance = new DetailsPageView();
-        } else {
-            DetailsPageView.instance.refresh();
-        }
+    /**
+     * Monte l'interface Détail des Notes et observe les mises à jour AJAX JSF.
+     *
+     * @param shell Enveloppe de navigation unifiée OGE Max.
+     * @param preferences Stockage des préférences utilisateur.
+     */
+    public static SetupWithAjaxObserver(shell: OgeShell, preferences: IPreferencesStockage): DetailsPageView {
+        const view = new DetailsPageView(shell, preferences);
 
         const observeTarget = document.querySelector(".layout-content") ?? document.body;
         if (observeTarget && typeof MutationObserver !== "undefined") {
@@ -93,18 +97,26 @@ export class DetailsPageView {
                 if (!relevant) return;
 
                 window.clearTimeout(debounceTimer);
-                debounceTimer = window.setTimeout(() => DetailsPageView.instance?.refresh(), 80);
+                debounceTimer = window.setTimeout(() => view.refresh(), 80);
             });
             observer.observe(observeTarget, {childList: true, subtree: true});
         }
+
+        return view;
     }
 
-    private constructor() {
-        if (typeof localStorage !== "undefined") {
-            const savedView = localStorage.getItem("oge_details_view");
-            if (savedView === "max" || savedView === "native") {
-                this.currentViewMode = savedView;
-            }
+    /**
+     * Initialise la vue détaillée des notes avec ses dépendances injectées (sans singleton).
+     *
+     * @param shell Enveloppe OgeShell partagée.
+     * @param preferences Service de persistance des préférences.
+     */
+    public constructor(shell: OgeShell, preferences: IPreferencesStockage) {
+        this.shell = shell;
+        this.preferences = preferences;
+        const savedView = this.preferences.lireTexte(CLES_STOCKAGE.vueDetails);
+        if (savedView === "max" || savedView === "native") {
+            this.currentViewMode = savedView;
         }
         this.init();
     }
@@ -115,7 +127,7 @@ export class DetailsPageView {
 
     private init(): void {
         OgeTheme.apply();
-        OgeShell.Ensure();
+        this.shell.refreshMetadata();
 
         const mountTarget = this.getOverlayMountTarget();
         if (!document.getElementById(this.ROOT_ID)) {
@@ -137,8 +149,7 @@ export class DetailsPageView {
     }
 
     private updateHeaderControls(): void {
-        const shell = OgeShell.Ensure();
-        shell.setRightControls(`
+        this.shell.setRightControls(`
             <div class="oge-header-view-selector">
                 <button id="oge-details-btn-max" class="oge-header-view-btn ${this.currentViewMode === "max" ? "is-active" : ""}" type="button">
                     <span>Max</span>
@@ -157,9 +168,7 @@ export class DetailsPageView {
 
     private applyViewMode(mode: DetailsViewMode): void {
         this.currentViewMode = mode;
-        if (typeof localStorage !== "undefined") {
-            localStorage.setItem("oge_details_view", mode);
-        }
+        this.preferences.ecrireTexte(CLES_STOCKAGE.vueDetails, mode);
 
         const isMax = mode === "max";
         const root = document.getElementById(this.ROOT_ID);
@@ -247,13 +256,18 @@ export class DetailsPageView {
     }
 
     private detectRankTone(span: HTMLElement | null): RankTone {
-        if (!span) return "Neutral";
-        const s = (span.getAttribute("style") ?? "").toLowerCase();
-        if (/00cc00|0,\s*204,\s*0/.test(s)) return "Green";
-        if (/cccc00|204,\s*204,\s*0/.test(s)) return "Yellow";
-        if (/ff7f00|255,\s*127,\s*0|ff8e4d/.test(s)) return "Orange";
-        if (/ee0000|238,\s*0,\s*0|ff0000|255,\s*0,\s*0/.test(s)) return "Red";
-        return "Neutral";
+        if (!span) {
+            return "Neutral";
+        }
+        const style = (span.getAttribute("style") ?? "").toLowerCase();
+        const couleurs: ReadonlyArray<readonly [RegExp, RankTone]> = [
+            [/00cc00|0,\s*204,\s*0/, "Green"],
+            [/cccc00|204,\s*204,\s*0/, "Yellow"],
+            [/ff7f00|255,\s*127,\s*0|ff8e4d/, "Orange"],
+            [/ee0000|238,\s*0,\s*0|ff0000|255,\s*0,\s*0/, "Red"]
+        ];
+        const trouve = couleurs.find(([motif]) => motif.test(style));
+        return trouve ? trouve[1] : "Neutral";
     }
 
     private parseDetailPanel(selectedLeafHasNew: boolean): DetailPanelData | null {
@@ -347,7 +361,7 @@ export class DetailsPageView {
         return {subjectTitle, average: subjectAvg, sections};
     }
 
-    private refresh(): void {
+    public refresh(): void {
         const root = document.getElementById(this.ROOT_ID);
         if (!root) return;
 

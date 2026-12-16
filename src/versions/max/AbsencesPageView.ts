@@ -13,6 +13,8 @@ interface AbsSummary {
     lateUnjustified: number;
 }
 
+const MOTIF_BONUS = /\b(bonus|b2e|suaps|engagement)\b/i;
+
 function fmtHours(h: number): string {
     const rounded = Math.round(h * 100) / 100;
     const whole = Math.floor(rounded);
@@ -25,7 +27,9 @@ function fmtHours(h: number): string {
 function parseRowDurationHours(tr: Element): number {
     const text = tr.textContent?.replace(/\s+/g, " ") ?? "";
     const match = text.match(/de\s+(\d{1,2}):(\d{2})\s+à\s+(\d{1,2}):(\d{2})/i);
-    if (!match) return 0;
+    if (!match) {
+        return 0;
+    }
     const startMin = parseInt(match[1], 10) * 60 + parseInt(match[2], 10);
     const endMin = parseInt(match[3], 10) * 60 + parseInt(match[4], 10);
     return endMin > startMin ? (endMin - startMin) / 60 : 0;
@@ -34,28 +38,37 @@ function parseRowDurationHours(tr: Element): number {
 function isRowJustified(tr: Element): boolean {
     const firstCell = tr.querySelector("td");
     const style = (firstCell?.getAttribute("style") || "").toUpperCase();
-    if (style.includes("EDFDF6")) return true;
-    if (style.includes("FFCFBA")) return false;
-    const lastText = tr.lastElementChild?.textContent?.trim() || "";
-    return Boolean(lastText && !/^aucun$/i.test(lastText));
+    let result = false;
+    if (style.includes("EDFDF6")) {
+        result = true;
+    } else if (!style.includes("FFCFBA")) {
+        const lastText = tr.lastElementChild?.textContent?.trim() || "";
+        result = Boolean(lastText && !/^aucun$/i.test(lastText));
+    }
+    return result;
 }
 
-function detectBonusForActiveTab(): string | null {
+function detectBonusForActiveTab(store: SemesterStore): string | null {
     const activeTabTitle = document.querySelector("#ficheEtudiantForm .ui-tabmenuitem.ui-state-active a")?.textContent?.trim() || "";
     const semMatch = activeTabTitle.match(/Semestre\s*(\d+)/i);
     const semNum = semMatch ? parseInt(semMatch[1], 10) : null;
-    if (!semNum) return null;
+    const cached = semNum ? Object.values(store.CachedSemesters).find(s => s.semester === semNum) : undefined;
 
-    const cached = Object.values(SemesterStore.Instance.CachedSemesters).find(s => s.semester === semNum);
-    if (!cached) return null;
-
-    for (const ue of cached.ues) {
-        if (/\b(bonus|b2e|suaps|engagement)\b/i.test(ue.name)) return "Bonus détecté";
-        for (const r of ue.resources) {
-            if (/\b(bonus|b2e|suaps|engagement)\b/i.test(r.name)) return r.name;
+    let bonus: string | null = null;
+    if (cached) {
+        for (const ue of cached.ues) {
+            const resMatch = ue.resources.find(r => MOTIF_BONUS.test(r.name));
+            if (MOTIF_BONUS.test(ue.name)) {
+                bonus = "Bonus détecté";
+                break;
+            }
+            if (resMatch) {
+                bonus = resMatch.name;
+                break;
+            }
         }
     }
-    return null;
+    return bonus;
 }
 
 /**
@@ -64,35 +77,58 @@ function detectBonusForActiveTab(): string | null {
  */
 export class AbsencesPageView {
     private static readonly RECAP_ID = "oge-abs-recap";
+    private readonly store: SemesterStore;
 
-    public static SetupWithAjaxObserver(): void {
+    /**
+     * Monte l'enrichissement de la page Assiduité avec le `SemesterStore` injecté.
+     *
+     * @param store Gestionnaire multi-semestres partagé.
+     */
+    public static SetupWithAjaxObserver(store: SemesterStore): AbsencesPageView {
+        const view = new AbsencesPageView(store);
+        view.init();
+        return view;
+    }
+
+    /**
+     * Crée un contrôleur d'affichage des absences avec le store injecté (DIP).
+     *
+     * @param store Gestionnaire des semestres persistés.
+     */
+    public constructor(store: SemesterStore) {
+        this.store = store;
+    }
+
+    private init(): void {
         document.body.classList.add("oge-native-page", "oge-absences-page");
 
         const render = (): void => {
             const panel = document.getElementById("ficheEtudiantForm:panel");
-            if (!panel) return;
-            this.annotateAndRender(panel);
+            if (panel) {
+                this.annotateAndRender(panel);
+            }
         };
 
         render();
-        SemesterStore.Instance.onChange(() => render());
+        this.store.onChange(() => render());
 
         const form = document.getElementById("ficheEtudiantForm") ?? document.body;
         if (form && typeof MutationObserver !== "undefined") {
             let timer: number | undefined;
             const obs = new MutationObserver((mutations) => {
                 const relevant = mutations.some(m =>
-                    !(m.target instanceof HTMLElement && m.target.closest(`#${this.RECAP_ID}, #oge-shell-root`))
+                    !(m.target instanceof HTMLElement && m.target.closest(`#${AbsencesPageView.RECAP_ID}, #oge-shell-root`))
                 );
-                if (!relevant) return;
-                window.clearTimeout(timer);
-                timer = window.setTimeout(() => render(), 60);
+                if (relevant) {
+                    window.clearTimeout(timer);
+                    timer = window.setTimeout(() => render(), 60);
+                }
             });
             obs.observe(form, {childList: true, subtree: true});
         }
     }
 
-    private static annotateAndRender(panel: HTMLElement): void {
+    private annotateAndRender(panel: HTMLElement): void {
         const summary: AbsSummary = {
             absTotalHours: 0,
             absJustifiedHours: 0,
@@ -109,40 +145,39 @@ export class AbsencesPageView {
             const legend = fs.querySelector("legend")?.textContent?.trim().toLowerCase() ?? "";
             const isAbs = legend.includes("absence");
             const isLate = legend.includes("retard");
-            if (!isAbs && !isLate) return;
+            if (isAbs || isLate) {
+                fs.querySelectorAll("tbody tr").forEach((tr) => {
+                    const cells = tr.querySelectorAll("td");
+                    if (!tr.classList.contains("ui-datatable-empty-message") && cells.length >= 2) {
+                        const justified = isRowJustified(tr);
+                        tr.setAttribute("data-oge-abs", justified ? "justified" : "unjustified");
+                        cells.forEach((td) => {
+                            td.style.removeProperty("background-color");
+                            td.style.removeProperty("color");
+                        });
 
-            fs.querySelectorAll("tbody tr").forEach((tr) => {
-                if (tr.classList.contains("ui-datatable-empty-message")) return;
-                const cells = tr.querySelectorAll("td");
-                if (cells.length < 2) return;
-
-                const justified = isRowJustified(tr);
-                tr.setAttribute("data-oge-abs", justified ? "justified" : "unjustified");
-                cells.forEach((td) => {
-                    td.style.removeProperty("background-color");
-                    td.style.removeProperty("color");
-                });
-
-                if (isAbs) {
-                    const hrs = parseRowDurationHours(tr);
-                    summary.absTotalCount++;
-                    summary.absTotalHours += hrs;
-                    if (justified) {
-                        summary.absJustifiedCount++;
-                        summary.absJustifiedHours += hrs;
-                    } else {
-                        summary.absUnjustifiedCount++;
-                        summary.absUnjustifiedHours += hrs;
+                        if (isAbs) {
+                            const hrs = parseRowDurationHours(tr);
+                            summary.absTotalCount++;
+                            summary.absTotalHours += hrs;
+                            if (justified) {
+                                summary.absJustifiedCount++;
+                                summary.absJustifiedHours += hrs;
+                            } else {
+                                summary.absUnjustifiedCount++;
+                                summary.absUnjustifiedHours += hrs;
+                            }
+                        } else if (isLate) {
+                            summary.lateTotal++;
+                            if (justified) summary.lateJustified++;
+                            else summary.lateUnjustified++;
+                        }
                     }
-                } else if (isLate) {
-                    summary.lateTotal++;
-                    if (justified) summary.lateJustified++;
-                    else summary.lateUnjustified++;
-                }
-            });
+                });
+            }
         });
 
-        const bonusFound = detectBonusForActiveTab();
+        const bonusFound = detectBonusForActiveTab(this.store);
         const unj = summary.absUnjustifiedHours;
 
         let badgeClass = "is-neutral";
@@ -164,10 +199,10 @@ export class AbsencesPageView {
         const regulationTooltip =
             "Article 15 (par semestre) : < 10h injustifiées = aucun malus ; ≥ 10h = -2% ; ≥ 20h = -5% ; > 20h = risque de réorientation. Un malus bloque tout bonus (B2E jusqu'à +5% ou SUAPS, non cumulables).";
 
-        let recap = document.getElementById(this.RECAP_ID);
+        let recap = document.getElementById(AbsencesPageView.RECAP_ID);
         if (!recap) {
             recap = document.createElement("div");
-            recap.id = this.RECAP_ID;
+            recap.id = AbsencesPageView.RECAP_ID;
             recap.className = "oge-abs-recap";
             panel.prepend(recap);
         }

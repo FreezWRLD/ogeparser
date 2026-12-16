@@ -50,13 +50,4 @@ export class Semestre extends Element {
             ue.Strategy = this.strategy;
         });
     }
-
-    /** Compte les crédits ECTS potentiellement acquis (remplacé dans la PR logique métier BUT) */
-    public get ECTSValidated(): number {
-        const total = 30;
-        const count = this.UEList.length;
-        if (count === 0) return 0;
-        const ectsPerUE = total / count;
-        return this.UEList.filter(ue => ue.Average !== null && ue.Average >= 10).length * ectsPerUE;
-    }
 }

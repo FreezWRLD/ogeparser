@@ -90,7 +90,7 @@
 - **Bilan étudiant (`bilanEtu.xhtml`)** :
   - Bandeaux des **6 compétences BUT Informatique** en couleur (`Réaliser`, `Optimiser`, `Administrer`, `Gérer`, `Conduire`, `Collaborer`) avec barre de progression intégrée et cadres **Ressources** / **SAÉ**.
   - Vue dépliée avec switch **Tout / Ressources / SAÉ**, affichage côte à côte sur grand écran et regroupement des notes de même type.
-  - **Simulateur de notes** : ajout, modification ou désactivation temporaire de notes avec recalcul instantané des moyennes, ECTS et statut (`Valide`, `Passe`, `Invalide`, `Bloqué` en BUT2 sur C1/C2/C6).
+  - **Simulateur de notes** : ajout, modification ou désactivation temporaire de notes avec recalcul instantané des moyennes, du suivi par compétence (ou ECTS lorsque renseignés) et du statut (`Valide`, `Passe`, `Invalide`, `Bloqué` en BUT 2 sur C1/C2/C6 ou dette BUT 1 non validée, et validation stricte ≥ 10 en BUT 3).
   - Bascule instantanée entre les vues **Max**, **Origin** et **Basic** + mémorisation du dernier semestre sélectionné.
 - **Synchronisation silencieuse & Statistiques** :
   - Synchronisation automatique en arrière-plan dès l'ouverture d'OGE (sans logo de chargement) et changement de semestre sans latence.
@@ -182,22 +182,23 @@ Les modules suivants proviennent directement du package original d'Helix (`extra
 | Modèle métier (`src/core/model/elements/` : `Element.ts`, `Note.ts`, `Ressource.ts`, `Section.ts`, `Semestre.ts`, `UE.ts`) | Reconstruit depuis `src/Model/Types/Grades/` d'Helix (`Element`, `Note`, `Ressource`, `Section`, `Semestre`, `UE`) |
 | Types de données (`src/core/model/types/` : `GradeCoefficientPair.ts`, `UEDetails.ts`) | Reconstruits depuis `src/Model/Types/Grades/` d'Helix (`GradeCoefficientPair`, `UEDetails`) |
 | Fabrique (`src/core/model/factories/SemesterFactory.ts`) | Reconstruite depuis `src/Model/LogicLayer/Factories/SemesterFactory.ts` d'Helix |
-| Parseurs DOM & chaînes (`src/core/model/parsing/` : `Parser.ts`, `GradeParser.ts`, `ViewParser.ts`, `StringParser.ts`) | Reconstruits depuis `src/Model/LogicLayer/Parsing/` d'Helix (sélecteurs OGE, extraction des notes/coefficients et fallback historique) |
-| Stratégie historique (`src/core/model/strategies/OriginCalculationStrategy.ts`) | Reproduit directement la formule de calcul originelle v5.7 d'Helix (`Element.GetAverage`) |
-| Interfaces/stratégies dépendantes (`src/core/model/strategies/IGradeCalculationStrategy.ts`, `FixedCalculationStrategy.ts`) | Dépendent directement du type `GradeCoefficientPair` et de la hiérarchie de calcul issus d'Helix |
+| Parseurs DOM & chaînes (`src/core/model/parsing/` : `Parser.ts`, `IGradeParser.ts`, `IViewParser.ts`, `GradeParser.ts`, `ViewParser.ts`, `StringParser.ts`) | Reconstruits depuis `src/Model/LogicLayer/Parsing/` d'Helix (sélecteurs OGE, extraction des notes/coefficients et fallback historique) |
+| Stratégie historique (`src/core/model/strategies/StrategieCalculDirectRessources.ts`) | Reproduit directement la formule de calcul originelle v5.7 d'Helix (`Element.GetAverage`) |
+| Interfaces/stratégies dépendantes (`src/core/model/strategies/IUECalculationStrategy.ts`, `StrategieCalculPolesBUT.ts`) | Étendent le modèle de calcul et les paramètres d'UE issus d'Helix |
 | Orchestration (`src/core/orchestrator/Content.ts`) | Reconstruite depuis `src/Content.ts` d'Helix (remplace également `DependencyInjector.ts`) |
 | Vue & styles natifs (`src/core/view/` : `GradeDisplay.ts`, `DOMElementBuilder.ts`, `MainPageGradeDisplay.ts`, `MainPageGradeView.ts`, `styles/gradesStyle.css`) | Reconstruits depuis `src/View/` d'Helix (`GradeDisplay`, `DOMElementBuilder`, `MainPageGradeDisplay`, `MainPageGradeView`, `gradesStyle.css`, classes `td.R`, `Green`/`Orange`/`Red`/`Black`) |
-| Versions & modules dépendants (`src/versions/basic/index.ts`, `src/versions/origin/index.ts`, `src/versions/max/index.ts`, `MaxGradeDisplay.ts`, `MaxDashboard.ts`, `SemesterStore.ts`, `DetailsPageView.ts`, `rawTableGlass.css`, `maxStyle.css`, `webpack.config.js`) | Consomment directement `Content`, les entités, parseurs, sélecteurs OGE, cellules `td.R`, classes de couleur `DOMElementBuilder.GetColor` et l'arborescence de bundle issus d'Helix |
+| Versions & modules dépendants (`src/versions/basic/index.ts`, `src/versions/origin/index.ts`, `src/versions/max/index.ts`, `MaxGradeDisplay.ts`, `MaxDashboard.ts`, `SemesterStore.ts`, `ParseurBilanHtml.ts`, `SimulateurNotes.ts`, `RenduDashboardMax.ts`, `JourneyRenderer.ts`, `DetailsPageView.ts`, `rawTableGlass.css`, `maxStyle.css`, `webpack.config.js`) | Consomment directement `Content`, les entités, parseurs, sélecteurs OGE, cellules `td.R`, classes de couleur `DOMElementBuilder.GetColor` et l'arborescence de bundle issus d'Helix |
 | Ressources tierces et archives | `OGE-Parser-Logo.png`, `assets/OGE-Parser-Logo.png` et `extracted_crx.zip` proviennent directement du package original d'Helix (`helix7090`) ; `assets/IUT.png` provient de Wikimedia Commons (`File:Logo_Université_Bourgogne_Europe.svg`) |
 
 ### Contributions ajoutées dans ce dépôt (`FreezWRLD`)
 
 Les ajouts développés par **Joachim (`FreezWRLD`)** au-dessus de ce socle comprennent :
 - le portage Firefox Manifest V3, Userscripts, Safari macOS et le workflow CI/CD ;
-- la stratégie de calcul BUT 60/40 (`FixedCalculationStrategy.ts`) ;
-- l'observation des rechargements AJAX PrimeFaces ;
+- le calculateur de moyennes pondérées partagé (`MoyennePonderee.ts`) et la stratégie BUT par pôles (`StrategieCalculPolesBUT.ts`) ;
+- l'évaluateur configurable des règles de validation BUT (`ReglesValidationBUT.ts`, `EvaluateurValidationBUT.ts` : RCUE, dette BUT 1 → BUT 2, compétences terminales, validation stricte BUT 3, ECTS configurables) ;
+- l'observation des rechargements AJAX PrimeFaces et l'architecture modulaire par injection de dépendances ;
 - le thème glassmorphisme `Origin` (`rawTableGlass.css`) ;
-- le tableau de bord `Max`, le simulateur de notes multi-UE, `SemesterStore.ts`, `JourneyRenderer.ts`, `OgeShell.ts`, `OgeTheme.ts`, `DetailsPageView.ts` et `AbsencesPageView.ts`.
+- le tableau de bord `Max` découpé selon SRP/DIP (`SimulateurNotes.ts`, `RenduDashboardMax.ts`, `PreferencesStockage.ts`, `ParseurBilanHtml.ts`, `ClientAjaxOge.ts`, `CalculateurParcours.ts`, `SemesterStore.ts`, `JourneyRenderer.ts`, `OgeShell.ts`, `OgeTheme.ts`, `DetailsPageView.ts`, `AbsencesPageView.ts`) ainsi que la suite de tests unitaires (`tests/`).
 
 ### Mention juridique — Code de la propriété intellectuelle (art. L121-1, L122-6 et L122-6-1 CPI)
 
@@ -217,7 +218,7 @@ Les ajouts développés par **Joachim (`FreezWRLD`)** au-dessus de ce socle comp
 ogeparser/
 ├── .github/
 │   ├── ISSUE_TEMPLATE/           # Modèles d'issues GitHub (bug / idée)
-│   └── workflows/release.yml     # Build & publication automatique des releases
+│   └── workflows/release.yml     # Typecheck, tests unitaires, build & publication
 ├── assets/
 │   └── icons/                    # Icônes (16x16, 48x48, 128x128)
 ├── manifests/
@@ -228,13 +229,31 @@ ogeparser/
 │   ├── dev.js                    # Serveur hot-reload (webpack --watch + SSE)
 │   └── pack.py                   # Packaging .zip, .user.js et updates.json
 ├── src/
-│   ├── core/                     # Modèle, parseurs, stratégies de calcul
+│   ├── core/
+│   │   ├── model/
+│   │   │   ├── elements/         # Composite : Element, Note, Section, Ressource, UE, Semestre
+│   │   │   ├── factories/        # Fabrique SemesterFactory
+│   │   │   ├── math/             # Calcul partagé : MoyennePonderee
+│   │   │   ├── parsing/          # Interfaces & parseurs DOM/chaînes OGE
+│   │   │   ├── strategies/       # Stratégie UE : IUECalculationStrategy, pôles BUT, directe
+│   │   │   ├── types/            # Types métier (GradeCoefficientPair, UEDetails)
+│   │   │   └── validation/       # Règles BUT configurables & EvaluateurValidationBUT
+│   │   ├── orchestrator/         # Content (orchestration sans singleton)
+│   │   └── view/                 # Vues & styles d'injection sur le tableau OGE
 │   └── versions/
-│       ├── basic/
-│       ├── origin/
-│       └── max/                  # Dashboard, Shell, Store, Stats, Details
+│       ├── basic/                # Version minimaliste Basic
+│       ├── origin/               # Version glassmorphisme Origin
+│       └── max/                  # Composition root + vues & services Max
+│           ├── services/         # ParseurBilanHtml, ClientAjaxOge, CalculateurParcours
+│           ├── simulation/       # SimulateurNotes (calculs purs)
+│           ├── storage/          # PreferencesStockage (abstraction localStorage/sessionStorage)
+│           └── views/            # RenduDashboardMax (génération HTML sécurisée)
+├── tests/
+│   ├── core/                     # Tests unitaires du cœur métier et des règles BUT
+│   └── max/                      # Tests du simulateur, du parcours, de la sécurité XSS et des utilitaires
 ├── package.json
 ├── tsconfig.json
+├── tsconfig.test.json
 └── webpack.config.js
 ```
 
@@ -242,13 +261,14 @@ ogeparser/
 
 ---
 
-## Compilation et empaquetage
+## Compilation, tests et empaquetage
 
 <details>
-<summary><strong>Commandes de build et fichiers générés dans <code>dist/</code></strong></summary>
+<summary><strong>Commandes de vérification, de build et fichiers générés dans <code>dist/</code></strong></summary>
 
 ```bash
-npm run typecheck     # Vérification TypeScript
+npm run typecheck     # Vérification TypeScript stricte
+npm test              # Exécution des tests unitaires (node:test)
 npm run build         # Compile toutes les versions (Chrome & Firefox)
 npm run dist          # Compile tout et génère les .zip + .user.js dans dist/
 ```
