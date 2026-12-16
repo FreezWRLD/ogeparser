@@ -306,6 +306,14 @@ body:has(#mainBilanForm).oge-shell-active .ui-widget-overlay {
   flex-shrink: 0;
 }
 
+.oge-shell-right-controls,
+.oge-shell-theme-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
 /* Couleurs officielles des 6 compétences BUT Informatique */
 [data-comp="1"] { --comp-color: #f43f5e; --comp-rgb: 244, 63, 94; --comp-fg: #fb7185; }
 [data-comp="2"] { --comp-color: #f97316; --comp-rgb: 249, 115, 22; --comp-fg: #fb923c; }
@@ -332,6 +340,8 @@ body.oge-theme-light [data-comp="6"] { --comp-fg: #9333ea; }
   user-select: none;
   -webkit-user-select: none;
   gap: 2px;
+  opacity: 1;
+  visibility: visible;
 }
 
 .oge-header-view-btn {
@@ -347,8 +357,10 @@ body.oge-theme-light [data-comp="6"] { --comp-fg: #9333ea; }
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  transition: all 0.2s var(--oge-spring-ease);
+  transition: background-color 0.2s var(--oge-spring-ease), color 0.2s var(--oge-spring-ease), transform 0.2s var(--oge-spring-ease);
   letter-spacing: -0.01em;
+  opacity: 1;
+  visibility: visible;
 }
 
 .oge-header-view-btn:hover {
@@ -365,19 +377,28 @@ body.oge-theme-light [data-comp="6"] { --comp-fg: #9333ea; }
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
 }
 
-body.oge-theme-light .oge-header-view-selector {
-  background: rgba(15, 23, 42, 0.06);
-  border-color: rgba(15, 23, 42, 0.14);
+body.oge-theme-light .oge-header-view-selector,
+html[data-oge-theme="light"] .oge-header-view-selector {
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(15, 23, 42, 0.2);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
 }
 
-body.oge-theme-light .oge-header-view-btn {
-  color: #475569;
+body.oge-theme-light .oge-header-view-btn,
+html[data-oge-theme="light"] .oge-header-view-btn {
+  color: #1e293b;
 }
 
-body.oge-theme-light .oge-header-view-btn.is-active {
-  background: #ffffff;
-  color: #0369a1;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+body.oge-theme-light .oge-header-view-btn:hover,
+html[data-oge-theme="light"] .oge-header-view-btn:hover {
+  color: #0f172a;
+}
+
+body.oge-theme-light .oge-header-view-btn.is-active,
+html[data-oge-theme="light"] .oge-header-view-btn.is-active {
+  background: #0369a1;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(3, 105, 161, 0.25);
 }
 
 /* Menu Sheet / Popover unifié */
@@ -683,6 +704,7 @@ body.oge-theme-light .oge-sheet-row.is-current {
 }
 
 body.oge-show-raw-tables #oge-max-root,
+body.oge-show-basic-tables #oge-max-root,
 body.oge-details-native #oge-details-root {
   display: none !important;
 }

@@ -33,8 +33,12 @@ export function escapeHtml(text: string): string {
  * @param html Fragment HTML à analyser puis injecter.
  */
 export function setHtmlContent(target: HTMLElement, html: string): void {
+    const doc = target.ownerDocument ?? document;
     const parsed = new DOMParser().parseFromString(html, "text/html");
-    target.replaceChildren(...Array.from(parsed.body.childNodes));
+    const nodes = Array.from(parsed.body.childNodes).map(node =>
+        typeof doc.importNode === "function" ? doc.importNode(node, true) : node
+    );
+    target.replaceChildren(...nodes);
 }
 
 /**

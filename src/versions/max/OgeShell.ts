@@ -121,7 +121,7 @@ export class OgeShell {
         this.metadata = this.collectMetadata();
         this.mount();
         OgeTheme.onChange(() => {
-            this.renderNavRight();
+            this.renderThemeControls();
             if (this.isSheetOpen) this.renderSheet();
         });
         this.store.onChange(() => {
@@ -138,7 +138,8 @@ export class OgeShell {
     public setRightControls(html: string, binder?: (container: HTMLElement) => void): void {
         this.rightHtml = html;
         this.rightBinder = binder ?? null;
-        this.renderNavRight();
+        this.renderRightControls();
+        this.renderThemeControls();
     }
 
     /** Définit le fournisseur de contenu et d'événements de la modale Parcours */
@@ -152,7 +153,7 @@ export class OgeShell {
     public closeStats(): void {
         if (this.isStatsOpen) {
             this.isStatsOpen = false;
-            this.renderNav();
+            this.syncStatsButtonState();
             this.renderStatsOverlay();
         }
     }
@@ -263,7 +264,10 @@ export class OgeShell {
                         <span>Stats</span>
                     </button>
                 </div>
-                <div class="oge-shell-nav-right" id="oge-shell-nav-right"></div>
+                <div class="oge-shell-nav-right" id="oge-shell-nav-right">
+                    <div class="oge-shell-right-controls" id="oge-shell-right-controls"></div>
+                    <div class="oge-shell-theme-controls" id="oge-shell-theme-controls"></div>
+                </div>
             `);
 
             const menuBtn = document.getElementById("oge-shell-menu-btn");
@@ -280,7 +284,7 @@ export class OgeShell {
                 statsBtn.onclick = (e) => {
                     e.stopPropagation();
                     this.isStatsOpen = !this.isStatsOpen;
-                    this.renderNav();
+                    this.syncStatsButtonState();
                     this.renderStatsOverlay();
                 };
             }
@@ -294,33 +298,66 @@ export class OgeShell {
                 };
             }
 
-            this.renderNavRight();
+            this.renderRightControls();
+            this.renderThemeControls();
         }
     }
 
-    private renderNavRight(): void {
-        const right = document.getElementById("oge-shell-nav-right");
-        if (right) {
-            const resolved = OgeTheme.resolve();
-            const themeToggleHtml = `
-                <div class="oge-header-view-selector oge-header-theme-selector" role="radiogroup" aria-label="Thème" title="Basculer entre le thème clair et sombre">
-                    <button type="button" role="radio" aria-checked="${resolved === "light"}" class="oge-header-view-btn ${resolved === "light" ? "is-active" : ""}" data-oge-quick-theme="light">Clair</button>
-                    <button type="button" role="radio" aria-checked="${resolved === "dark"}" class="oge-header-view-btn ${resolved === "dark" ? "is-active" : ""}" data-oge-quick-theme="dark">Sombre</button>
-                </div>
-            `;
-            setHtmlContent(right, `${this.rightHtml}${themeToggleHtml}`);
-            right.querySelectorAll<HTMLElement>("[data-oge-quick-theme]").forEach(btn => {
-                btn.onclick = () => {
-                    const t = btn.dataset.ogeQuickTheme;
-                    if (t === "light" || t === "dark") {
-                        OgeTheme.setPreference(t);
-                    }
-                };
-            });
+    private syncStatsButtonState(): void {
+        const statsBtn = document.getElementById("oge-shell-stats-btn");
+        if (statsBtn) {
+            statsBtn.classList.toggle("is-active", this.isStatsOpen);
+            statsBtn.setAttribute("aria-pressed", String(this.isStatsOpen));
+        }
+    }
+
+    private ensureRightControlsMounted(): void {
+        const rightControls = document.getElementById("oge-shell-right-controls");
+        if (rightControls && this.rightHtml && rightControls.childElementCount === 0) {
+            this.renderRightControls();
+        }
+    }
+
+    private renderRightControls(): void {
+        const rightControls = document.getElementById("oge-shell-right-controls");
+        if (rightControls) {
+            setHtmlContent(rightControls, this.rightHtml);
             if (this.rightBinder) {
-                this.rightBinder(right);
+                this.rightBinder(rightControls);
             }
         }
+    }
+
+    private renderThemeControls(): void {
+        this.ensureRightControlsMounted();
+        const themeContainer = document.getElementById("oge-shell-theme-controls");
+        if (!themeContainer) return;
+
+        const resolved = OgeTheme.resolve();
+        const existingBtns = Array.from(themeContainer.querySelectorAll<HTMLElement>("[data-oge-quick-theme]"));
+        if (existingBtns.length === 2) {
+            existingBtns.forEach(btn => {
+                const isActive = btn.dataset.ogeQuickTheme === resolved;
+                btn.classList.toggle("is-active", isActive);
+                btn.setAttribute("aria-checked", String(isActive));
+            });
+            return;
+        }
+
+        setHtmlContent(themeContainer, `
+            <div class="oge-header-view-selector oge-header-theme-selector" role="radiogroup" aria-label="Thème" title="Basculer entre le thème clair et sombre">
+                <button type="button" role="radio" aria-checked="${resolved === "light"}" class="oge-header-view-btn ${resolved === "light" ? "is-active" : ""}" data-oge-quick-theme="light">Clair</button>
+                <button type="button" role="radio" aria-checked="${resolved === "dark"}" class="oge-header-view-btn ${resolved === "dark" ? "is-active" : ""}" data-oge-quick-theme="dark">Sombre</button>
+            </div>
+        `);
+        themeContainer.querySelectorAll<HTMLElement>("[data-oge-quick-theme]").forEach(btn => {
+            btn.onclick = () => {
+                const t = btn.dataset.ogeQuickTheme;
+                if (t === "light" || t === "dark") {
+                    OgeTheme.setPreference(t);
+                }
+            };
+        });
     }
 
     private renderStatsOverlay(): void {
@@ -519,7 +556,7 @@ export class OgeShell {
             if (e.key === "Escape") {
                 if (this.isStatsOpen) {
                     this.isStatsOpen = false;
-                    this.renderNav();
+                    this.syncStatsButtonState();
                     this.renderStatsOverlay();
                 } else if (this.isSheetOpen) {
                     this.isSheetOpen = false;
