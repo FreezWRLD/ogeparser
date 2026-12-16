@@ -1206,35 +1206,122 @@ body.oge-theme-light .oge-ue-blocked-tag {
 }
 
 .oge-ue-frames {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+  width: 100%;
   margin-top: 8px;
-  flex-wrap: wrap;
 }
 
 .oge-ue-stat-box {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 6px;
-  padding: 4px 10px;
-  border-radius: 8px;
+  padding: 6px 10px;
+  border-radius: 10px;
   font-size: 12px;
   font-weight: 600;
   color: var(--oge-text-secondary);
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.12);
+  min-width: 0;
+}
+
+.oge-pole-box-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.oge-pole-box-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.oge-pole-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
+.oge-pole-dot.is-ressources {
+  background: #38bdf8;
+  box-shadow: 0 0 6px rgba(56, 189, 248, 0.55);
+}
+
+.oge-pole-dot.is-sae {
+  background: #fbbf24;
+  box-shadow: 0 0 6px rgba(251, 191, 36, 0.55);
+}
+
+.oge-pole-weight {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--oge-text-tertiary);
+  opacity: 0.9;
+  flex-shrink: 0;
+}
+
+.oge-ue-stat-box.is-ressources {
+  border-color: rgba(56, 189, 248, 0.28);
+  background: rgba(56, 189, 248, 0.08);
+}
+
+.oge-ue-stat-box.is-sae {
+  border-color: rgba(245, 158, 11, 0.3);
+  background: rgba(245, 158, 11, 0.08);
 }
 
 .oge-ue-stat-box b {
   color: var(--oge-text-primary);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
 }
 
+.oge-ue-stat-box b.Green { color: var(--oge-color-valid); }
+.oge-ue-stat-box b.Orange { color: var(--oge-color-warning); }
+.oge-ue-stat-box b.Red { color: var(--oge-color-danger); }
+.oge-ue-stat-box b.Black { color: var(--oge-text-secondary); }
+
 body.oge-theme-light .oge-ue-stat-box {
-  background: rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.78);
   border-color: rgba(15, 23, 42, 0.12);
+}
+
+body.oge-theme-light .oge-ue-stat-box.is-ressources {
+  background: rgba(2, 132, 199, 0.09);
+  border-color: rgba(2, 132, 199, 0.32);
+}
+
+body.oge-theme-light .oge-ue-stat-box.is-sae {
+  background: rgba(217, 119, 6, 0.09);
+  border-color: rgba(217, 119, 6, 0.34);
+}
+
+body.oge-theme-light .oge-pole-dot.is-ressources {
+  background: #0369a1;
+  box-shadow: none;
+}
+
+body.oge-theme-light .oge-pole-dot.is-sae {
+  background: #b45309;
+  box-shadow: none;
+}
+
+@media (max-width: 480px) {
+  .oge-ue-frames {
+    gap: 6px;
+  }
+
+  .oge-ue-stat-box {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
 }
 
 .oge-ue-score-group {
@@ -1359,6 +1446,50 @@ body.oge-theme-light .oge-ue-badge.Violet {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.oge-pole-header-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.oge-pole-header.is-ressources {
+  color: #7dd3fc;
+  background: rgba(56, 189, 248, 0.09);
+  border-color: rgba(56, 189, 248, 0.25);
+}
+
+.oge-pole-header.is-sae {
+  color: #fcd34d;
+  background: rgba(245, 158, 11, 0.1);
+  border-color: rgba(245, 158, 11, 0.28);
+}
+
+.oge-pole-header-avg {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.oge-pole-header-avg.Green { color: var(--oge-color-valid); }
+.oge-pole-header-avg.Orange { color: var(--oge-color-warning); }
+.oge-pole-header-avg.Red { color: var(--oge-color-danger); }
+.oge-pole-header-avg.Black { color: var(--oge-text-secondary); }
+
+body.oge-theme-light .oge-pole-header.is-ressources {
+  color: #0369a1;
+  background: rgba(2, 132, 199, 0.1);
+  border-color: rgba(2, 132, 199, 0.28);
+}
+
+body.oge-theme-light .oge-pole-header.is-sae {
+  color: #92400e;
+  background: rgba(217, 119, 6, 0.1);
+  border-color: rgba(217, 119, 6, 0.3);
 }
 
 .oge-pole-empty {

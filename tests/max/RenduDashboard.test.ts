@@ -1,0 +1,53 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {Note} from "../../src/core/model/elements/Note";
+import {Ressource} from "../../src/core/model/elements/Ressource";
+import {Section} from "../../src/core/model/elements/Section";
+import {Semestre} from "../../src/core/model/elements/Semestre";
+import {UE} from "../../src/core/model/elements/UE";
+import {StrategieCalculPolesBUT} from "../../src/core/model/strategies/StrategieCalculPolesBUT";
+import {EvaluateurValidationBUT} from "../../src/core/model/validation/EvaluateurValidationBUT";
+import {SimulateurNotes} from "../../src/versions/max/simulation/SimulateurNotes";
+import {RenduDashboardMax} from "../../src/versions/max/views/RenduDashboardMax";
+
+test("RenduDashboardMax : aligne Ressources et SAÉ sur la même ligne avec distinction visuelle (#6)", () => {
+    const ccNote = new Note({grade: 14.5, coefficient: 1});
+    const saeNote = new Note({grade: 16.0, coefficient: 1});
+    const resCC = new Ressource(30, [new Section(1, [ccNote], "DS")], "R3.01 Dev Web");
+    const resSAE = new Ressource(20, [new Section(1, [saeNote], "Livrable")], "S3.01 Application");
+    const ue = new UE(1, [resCC, resSAE], 1, "UE 3.1 Réaliser", new StrategieCalculPolesBUT(), 60, 40);
+    const sem = new Semestre([ue]);
+
+    const sim = new SimulateurNotes(sem, new StrategieCalculPolesBUT());
+    const stats = sim.calculerStatsGlobales();
+    const evalSem = new EvaluateurValidationBUT().evaluerSemestreEnCours(3, [{competence: 1, moyenne: stats.ueAverages[0]}]);
+
+    const html = new RenduDashboardMax().rendreDashboard({
+        simulateur: sim,
+        stats,
+        evalSem,
+        ectsResult: null,
+        tabs: [{index: 0, label: "S3", isActive: true}],
+        activeSemNum: 3,
+        expandedUEIndex: 0,
+        poleViewMode: "all",
+        juryDate: null
+    });
+
+    const idxTop = html.indexOf('<div class="oge-ue-header-top">');
+    const idxTitleGroupEnd = html.indexOf('<div class="oge-ue-score-group">');
+    const idxFrames = html.indexOf('<div class="oge-ue-frames">');
+    assert.ok(idxTop !== -1 && idxTitleGroupEnd !== -1 && idxFrames !== -1);
+    assert.ok(idxFrames > idxTitleGroupEnd, ".oge-ue-frames doit être placé sous .oge-ue-header-top");
+
+    assert.ok(html.includes("oge-ue-stat-box is-ressources"));
+    assert.ok(html.includes("oge-ue-stat-box is-sae"));
+    assert.ok(html.includes("oge-pole-dot is-ressources"));
+    assert.ok(html.includes("oge-pole-dot is-sae"));
+    assert.ok(html.includes("60%"));
+    assert.ok(html.includes("40%"));
+    assert.ok(html.includes("14.50"));
+    assert.ok(html.includes("16.00"));
+    assert.ok(html.includes("oge-pole-header is-ressources"));
+    assert.ok(html.includes("oge-pole-header is-sae"));
+});

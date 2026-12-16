@@ -171,6 +171,13 @@ export class RenduDashboardMax {
                                 ? `${fullUEName} — ${blockedReason}`
                                 : (isBlockingBut2 ? `${fullUEName} — ${INFO_COMPETENCE_TERMINALE_BUT2}` : fullUEName);
                             const blockedTagTooltip = escapeHtml(blockedReason ?? INFO_COMPETENCE_TERMINALE_BUT2);
+                            const poleCCCoeff = ue.Details.PoleCCCoeff ?? 60;
+                            const poleSAECoeff = ue.Details.PoleSAECoeff ?? 40;
+                            const totalPoles = poleCCCoeff + poleSAECoeff;
+                            const pctCC = totalPoles > 0 ? Math.round((poleCCCoeff / totalPoles) * 100) : 60;
+                            const pctSAE = totalPoles > 0 ? Math.max(0, 100 - pctCC) : 40;
+                            const ccColor = DOMElementBuilder.GetColor(ccAvg);
+                            const saeColor = DOMElementBuilder.GetColor(saeAvg);
 
                             return `
                                 <div class="oge-ue-card ${isExpanded ? "is-expanded" : ""} ${isBlockedUE ? "is-blocked" : ""}" data-ue-index="${idx}" data-comp="${compNum}">
@@ -183,10 +190,6 @@ export class RenduDashboardMax {
                                                     </span>
                                                     ${isBlockedUE ? `<span class="oge-ue-blocked-tag" title="${blockedTagTooltip}">Bloqué</span>` : ""}
                                                 </div>
-                                                <div class="oge-ue-frames">
-                                                    <span class="oge-ue-stat-box" title="Moyenne du pôle Ressources (coeff ${formatCoeff(ue.Details.PoleCCCoeff ?? 60)})">Ressources <b>${ccAvg !== null ? ccAvg.toFixed(2) : "N/A"}</b></span>
-                                                    <span class="oge-ue-stat-box" title="Moyenne du pôle SAÉ (coeff ${formatCoeff(ue.Details.PoleSAECoeff ?? 40)})">SAÉ <b>${saeAvg !== null ? saeAvg.toFixed(2) : "N/A"}</b></span>
-                                                </div>
                                             </div>
 
                                             <div class="oge-ue-score-group">
@@ -196,12 +199,31 @@ export class RenduDashboardMax {
                                             </div>
                                         </div>
 
+                                        <div class="oge-ue-frames">
+                                            <span class="oge-ue-stat-box is-ressources" title="Moyenne du pôle Ressources (coeff ${formatCoeff(poleCCCoeff)}, ${pctCC}%)">
+                                                <span class="oge-pole-box-left">
+                                                    <span class="oge-pole-dot is-ressources" aria-hidden="true"></span>
+                                                    <span class="oge-pole-box-label">Ressources</span>
+                                                    <span class="oge-pole-weight">${pctCC}%</span>
+                                                </span>
+                                                <b class="${ccColor}">${ccAvg !== null ? ccAvg.toFixed(2) : "N/A"}</b>
+                                            </span>
+                                            <span class="oge-ue-stat-box is-sae" title="Moyenne du pôle SAÉ (coeff ${formatCoeff(poleSAECoeff)}, ${pctSAE}%)">
+                                                <span class="oge-pole-box-left">
+                                                    <span class="oge-pole-dot is-sae" aria-hidden="true"></span>
+                                                    <span class="oge-pole-box-label">SAÉ</span>
+                                                    <span class="oge-pole-weight">${pctSAE}%</span>
+                                                </span>
+                                                <b class="${saeColor}">${saeAvg !== null ? saeAvg.toFixed(2) : "N/A"}</b>
+                                            </span>
+                                        </div>
+
                                         <div class="oge-ue-progress-track" aria-hidden="true">
                                             <div class="oge-ue-progress-fill" style="width: ${pct}%; background: ${fillColor};"></div>
                                         </div>
                                     </div>
 
-                                    ${isExpanded ? this.rendreNotesDepliees(simulateur, ue, idx, poleViewMode) : ""}
+                                    ${isExpanded ? this.rendreNotesDepliees(simulateur, ue, idx, poleViewMode, ccAvg, saeAvg, pctCC, pctSAE) : ""}
                                 </div>
                             `;
                         }).join("")}
@@ -244,7 +266,11 @@ export class RenduDashboardMax {
         simulateur: SimulateurNotes,
         ue: UE,
         ueIdx: number,
-        poleViewMode: "all" | "ressources" | "sae"
+        poleViewMode: "all" | "ressources" | "sae",
+        ccAvg: number | null,
+        saeAvg: number | null,
+        pctCC: number,
+        pctSAE: number
     ): string {
         const allNotes = simulateur.extraireNotesPourUE(ueIdx, ue);
         const resNotes = allNotes.filter(n => n.pole === "ressources");
@@ -252,6 +278,8 @@ export class RenduDashboardMax {
 
         const showRes = poleViewMode === "all" || poleViewMode === "ressources";
         const showSae = poleViewMode === "all" || poleViewMode === "sae";
+        const ccColor = DOMElementBuilder.GetColor(ccAvg);
+        const saeColor = DOMElementBuilder.GetColor(saeAvg);
 
         return `
             <div class="oge-ue-unfolded">
@@ -269,9 +297,13 @@ export class RenduDashboardMax {
 
                 <div class="oge-poles-layout ${poleViewMode === "all" ? "is-split" : "is-single"}">
                     ${showRes ? `
-                        <div class="oge-pole-group">
-                            <div class="oge-pole-header">
-                                <span>PÔLE RESSOURCES</span>
+                        <div class="oge-pole-group is-ressources">
+                            <div class="oge-pole-header is-ressources">
+                                <span class="oge-pole-header-left">
+                                    <span class="oge-pole-dot is-ressources" aria-hidden="true"></span>
+                                    <span>PÔLE RESSOURCES · ${pctCC}%</span>
+                                </span>
+                                <span class="oge-pole-header-avg ${ccColor}">${ccAvg !== null ? ccAvg.toFixed(2) : "N/A"}</span>
                             </div>
                             <div class="oge-notes-vertical-list">
                                 ${resNotes.length > 0
@@ -282,9 +314,13 @@ export class RenduDashboardMax {
                     ` : ""}
 
                     ${showSae ? `
-                        <div class="oge-pole-group">
-                            <div class="oge-pole-header">
-                                <span>PÔLE SAÉ</span>
+                        <div class="oge-pole-group is-sae">
+                            <div class="oge-pole-header is-sae">
+                                <span class="oge-pole-header-left">
+                                    <span class="oge-pole-dot is-sae" aria-hidden="true"></span>
+                                    <span>PÔLE SAÉ · ${pctSAE}%</span>
+                                </span>
+                                <span class="oge-pole-header-avg ${saeColor}">${saeAvg !== null ? saeAvg.toFixed(2) : "N/A"}</span>
                             </div>
                             <div class="oge-notes-vertical-list">
                                 ${saeNotes.length > 0
