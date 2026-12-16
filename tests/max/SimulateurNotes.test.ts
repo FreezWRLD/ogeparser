@@ -36,6 +36,8 @@ test("SimulateurNotes : bascule, modifie sur barème, rétablit et réinitialise
     const initStats = sim.calculerStatsGlobales();
     assert.equal(initStats.isSimulated, false);
     assert.equal(initStats.ueAverages[0], 12); // CC=(10+14)/2=12, SAE=12 -> 12
+    assert.ok(Math.abs((initStats.globalCCAvg ?? 0) - 14) < 1e-9); // (12 + 16) / 2
+    assert.ok(Math.abs((initStats.globalSAEAvg ?? 0) - 13.5) < 1e-9); // (12 + 15) / 2
 
     const notesUE1 = sim.extraireNotesPourUE(0, semestre.UEList[0]);
     assert.equal(notesUE1.length, 3);

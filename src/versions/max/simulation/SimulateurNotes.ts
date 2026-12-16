@@ -51,6 +51,8 @@ export interface StatsSimuleesUE {
 export interface StatsGlobalesSimulees {
     semesterAvg: number | null;
     originalAvg: number | null;
+    globalCCAvg: number | null;
+    globalSAEAvg: number | null;
     isSimulated: boolean;
     diffSemester: number;
     ueAverages: (number | null)[];
@@ -390,16 +392,42 @@ export class SimulateurNotes {
         };
     }
 
+    private calculerMoyennesGlobalesPoles(
+        ccAverages: readonly (number | null)[],
+        saeAverages: readonly (number | null)[]
+    ): { globalCCAvg: number | null; globalSAEAvg: number | null } {
+        const ccItems: ElementPondere[] = [];
+        const saeItems: ElementPondere[] = [];
+
+        this.semestre.UEList.forEach((ue, idx) => {
+            const ueCoef = ue.Coefficient > 0 ? ue.Coefficient : 1;
+            const rawCC = ue.Details.PoleCCCoeff ?? 60;
+            const rawSAE = ue.Details.PoleSAECoeff ?? 40;
+            const poleCC = rawCC > 0 ? rawCC : 60;
+            const poleSAE = rawSAE > 0 ? rawSAE : 40;
+            ccItems.push({moyenne: ccAverages[idx] ?? null, coefficient: ueCoef * poleCC});
+            saeItems.push({moyenne: saeAverages[idx] ?? null, coefficient: ueCoef * poleSAE});
+        });
+
+        return {
+            globalCCAvg: calculerMoyennePonderee(ccItems),
+            globalSAEAvg: calculerMoyennePonderee(saeItems)
+        };
+    }
+
     /** Calcule les moyennes officielles non modifiées (mode Bilan en lecture seule) */
     public calculerStatsOfficielles(): StatsGlobalesSimulees {
         const originalAvg = this.semestre.Average;
         const ueAverages = this.semestre.UEList.map(ue => ue.Average);
         const ccAverages = this.semestre.UEList.map(ue => ue.GlobalCCAverage);
         const saeAverages = this.semestre.UEList.map(ue => ue.GlobalSAEAverage);
+        const {globalCCAvg, globalSAEAvg} = this.calculerMoyennesGlobalesPoles(ccAverages, saeAverages);
 
         return {
             semesterAvg: originalAvg,
             originalAvg,
+            globalCCAvg,
+            globalSAEAvg,
             isSimulated: false,
             diffSemester: 0,
             ueAverages,
@@ -422,12 +450,15 @@ export class SimulateurNotes {
         }));
 
         const semesterAvg = calculerMoyennePonderee(simItems);
+        const {globalCCAvg, globalSAEAvg} = this.calculerMoyennesGlobalesPoles(ccAverages, saeAverages);
         const isSimulated = this.estSimule();
         const diffSemester = originalAvg !== null && semesterAvg !== null ? semesterAvg - originalAvg : 0;
 
         return {
             semesterAvg,
             originalAvg,
+            globalCCAvg,
+            globalSAEAvg,
             isSimulated,
             diffSemester,
             ueAverages,

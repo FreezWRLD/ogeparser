@@ -43,6 +43,11 @@ test("RenduDashboardMax : aligne Ressources et SAÉ sur la même ligne avec dist
     });
 
     assert.equal(html.includes('oge-semester-tabs is-compact'), false, "Le sélecteur de semestres ne doit plus être dans le corps du dashboard");
+    assert.equal(html.includes("Compétences ≥ 10"), false, "Compétences >= 10 doit être retiré du header");
+    assert.ok(html.includes("oge-hero-poles-subtitle"));
+    assert.ok(html.includes("Moyenne des ressources :"));
+    assert.ok(html.includes("Moyenne des SAÉ :"));
+    assert.ok(html.includes('<p class="oge-hero-notes-line"'));
     const idxHero = html.indexOf('class="oge-hero-card"');
     assert.ok(idxHero !== -1);
 

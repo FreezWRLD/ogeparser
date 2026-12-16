@@ -14,8 +14,9 @@ Toutes les évolutions notables de **OGE Parser (Max)** sont documentées ici.
 - **Séparation stricte mode Bilan / mode Simulation (`#5`)** :
   - Le tableau de bord affiche désormais par défaut les données officielles strictes (sans aucune simulation active).
   - Entrée explicite dans le **Mode simulation** via le bouton flottant `+`, avec barre d'outils dédiée (`+ Ajouter une note`, `Réinitialiser`, `Quitter la simulation`) et compteur différencié entre notes officielles et simulées.
-- **Alignement compact Ressources / SAÉ (`#6`)** :
+- **Alignement compact Ressources / SAÉ & en-tête de synthèse (`#6`)** :
   - Cases épurées et compactes des moyennes **Ressources** et **SAÉ** alignées sur une seule ligne dans chaque carte UE (y compris sur mobile), avec conservation des en-têtes colorés en vue dépliée.
+  - Ajout d'un sous-titre global **Moyenne des ressources** et **Moyenne des SAÉ** sous la moyenne générale (remplaçant `Compétences ≥ 10`), avec affichage discret de `Notes publiées` en paragraphe normal.
 - **Sélecteurs de semestres déplacés dans la barre supérieure (`#7`)** :
   - Onglets compacts normalisés (`S1`..`S6`, désambiguïsés en cas de doublons avec libellé complet au survol) intégrés dans la barre de contrôle en haut de l'écran sur `bilanEtu.xhtml` et `detailsEtu.xhtml`, et simplifiés sur `absencesEtu.xhtml`.
 - **Architecture, règles métier BUT & tests (`#17`, `#18`, `#19`, `#21`)** :

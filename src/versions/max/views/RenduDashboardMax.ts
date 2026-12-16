@@ -100,6 +100,10 @@ export class RenduDashboardMax {
         const avg = stats.semesterAvg;
         const avgDisplay = avg !== null ? avg.toFixed(2) : "N/A";
         const avgColor = DOMElementBuilder.GetColor(avg);
+        const globalCCDisplay = stats.globalCCAvg !== null ? stats.globalCCAvg.toFixed(2) : "N/A";
+        const globalCCColor = DOMElementBuilder.GetColor(stats.globalCCAvg);
+        const globalSAEDisplay = stats.globalSAEAvg !== null ? stats.globalSAEAvg.toFixed(2) : "N/A";
+        const globalSAEColor = DOMElementBuilder.GetColor(stats.globalSAEAvg);
         const statusLabel = escapeHtml(evalSem.libelle);
         const statusClass = evalSem.statut === "bloque"
             ? "is-blocked"
@@ -167,12 +171,18 @@ export class RenduDashboardMax {
                             </div>
                         </div>
 
+                        <div class="oge-hero-poles-subtitle">
+                            <span class="oge-hero-pole-item" title="Moyenne globale de toutes les ressources du semestre">Moyenne des ressources : <b class="${globalCCColor}">${globalCCDisplay}</b></span>
+                            <span class="oge-hero-pole-sep" aria-hidden="true">·</span>
+                            <span class="oge-hero-pole-item" title="Moyenne globale de toutes les SAÉ du semestre">Moyenne des SAÉ : <b class="${globalSAEColor}">${globalSAEDisplay}</b></span>
+                        </div>
+
                         <div class="oge-hero-meta">
                             <div class="oge-hero-meta-stats">
                                 ${ectsResult !== null
-                                    ? `<span title="Crédits ECTS acquis sur ce semestre">ECTS : <b>${ectsResult.acquis} / ${ectsResult.total}</b></span>`
-                                    : `<span title="Nombre de compétences validées (≥ 10/20) sur ce semestre">Compétences ≥ 10 : <b>${evalSem.nombreValidees} / ${evalSem.nombreTotal}</b></span>`}
-                                <span title="Nombre total d'évaluations publiées dans ce semestre">Notes publiées : <b>${publishedNotesCount}</b></span>
+                                    ? `<span class="oge-hero-ects" title="Crédits ECTS acquis sur ce semestre">ECTS : <b>${ectsResult.acquis} / ${ectsResult.total}</b></span>`
+                                    : ""}
+                                <p class="oge-hero-notes-line" title="Nombre total d'évaluations publiées dans ce semestre">Notes publiées : <b>${publishedNotesCount}</b></p>
                             </div>
                             <div class="oge-ue-rect-list" role="group" aria-label="Statut des UE">
                                 ${simulateur.Semestre.UEList.map((ue, idx) => {
