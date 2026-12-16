@@ -13,12 +13,13 @@ Toutes les évolutions notables de **OGE Parser (Max)** sont documentées ici.
   - Panneau **Profil de compétences** intégré dans la fenêtre **Stats** (*Parcours & comparaisons*), affichant un graphique polygonal/hexagonal SVG des moyennes de compétences du semestre face au seuil de validation (`10/20`) et au plancher (`8/20`), avec légende explicite et repli automatique en barres sous 3 compétences.
 - **Séparation stricte mode Bilan / mode Simulation (`#5`)** :
   - Le tableau de bord affiche désormais par défaut les données officielles strictes (sans aucune simulation active).
-  - Entrée explicite dans le **Mode simulation** via le bouton flottant `+`, avec barre d'outils dédiée (`+ Ajouter une note`, `Réinitialiser`, `Quitter la simulation`) et compteur différencié entre notes officielles et simulées.
+  - Entrée et sortie explicites du **Mode édition / simulation** via le bouton flottant labo (fiole) : recliquer dessus masque les contrôles de modification et d'ajout sans supprimer les notes/moyennes simulées actives.
+  - Bouton flottant de **réinitialisation** affiché au-dessus du bouton labo dès qu'une action de simulation est active, permettant de réinitialiser et quitter complètement la simulation en un clic, avec barre d'outils dédiée et compteur différencié entre notes officielles et simulées.
 - **Alignement compact Ressources / SAÉ & en-tête de synthèse (`#6`)** :
   - Cases épurées et compactes des moyennes **Ressources** et **SAÉ** alignées sur une seule ligne dans chaque carte UE (y compris sur mobile), avec conservation des en-têtes colorés en vue dépliée.
-  - Ajout d'un sous-titre global **Moyenne des ressources** et **Moyenne des SAÉ** sous la moyenne générale (remplaçant `Compétences ≥ 10`), avec affichage discret de `Notes publiées` en paragraphe normal.
-- **Sélecteurs de semestres déplacés dans la barre supérieure (`#7`)** :
-  - Onglets compacts normalisés (`S1`..`S6`, désambiguïsés en cas de doublons avec libellé complet au survol) intégrés dans la barre de contrôle en haut de l'écran sur `bilanEtu.xhtml` et `detailsEtu.xhtml`, et simplifiés sur `absencesEtu.xhtml`.
+  - Ajout d'un sous-titre global `Ressources : X` et `SAÉ : X` avec infobulles explicatives sous la moyenne générale (remplaçant `Compétences ≥ 10`), et affichage discret de `Notes publiées` en paragraphe normal.
+- **Sélecteurs de semestres centrés dans la barre supérieure (`#7`)** :
+  - Onglets compacts normalisés (`S1`..`S6`, désambiguïsés en cas de doublons avec libellé complet au survol) centrés dans la barre de contrôle en haut de l'écran sur `bilanEtu.xhtml` et `detailsEtu.xhtml`, et simplifiés sur `absencesEtu.xhtml`.
 - **Architecture, règles métier BUT & tests (`#17`, `#18`, `#19`, `#21`)** :
   - Refonte SOLID (SRP, DIP, OCP, suppression des singletons), remplacement complet de `NaN` par `number | null`, règles métier BUT configurables (`EvaluateurValidationBUT`, `ReglesValidationBUT` : RCUE, dette BUT 1 → BUT 2, compétences terminales BUT 2, validation stricte ≥ 10 en BUT 3, ECTS configurables) et ajout d'une suite de **40 tests unitaires** (`node:test`).
 - **Documentation & transparence (`#15`, `#16`)** :

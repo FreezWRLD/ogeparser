@@ -249,7 +249,8 @@ export class MaxDashboard {
         const root = document.getElementById(this.ROOT_ID);
         if (!root) return;
 
-        const stats = this.isSimulationMode
+        const hasSimulationData = this.isSimulationMode || this.simulateur.estSimule();
+        const stats = hasSimulationData
             ? this.simulateur.calculerStatsGlobales()
             : this.simulateur.calculerStatsOfficielles();
         const formEl = document.getElementById("mainBilanForm");
@@ -588,6 +589,9 @@ export class MaxDashboard {
         if (resetBtn) {
             resetBtn.onclick = () => {
                 this.simulateur.reinitialiserTout();
+                this.isSimulationMode = false;
+                this.isAddModalOpen = false;
+                this.editingNote = null;
                 this.render();
             };
         }
@@ -595,7 +599,7 @@ export class MaxDashboard {
         const copyBtn = document.getElementById("oge-copy-synthesis");
         if (copyBtn) {
             copyBtn.onclick = () => {
-                const text = this.simulateur.genererTexteSynthese(this.isSimulationMode);
+                const text = this.simulateur.genererTexteSynthese(this.isSimulationMode || this.simulateur.estSimule());
                 navigator.clipboard.writeText(text).then(() => {
                     copyBtn.textContent = "Synthèse copiée";
                     setTimeout(() => {
@@ -637,21 +641,25 @@ export class MaxDashboard {
     }
 
     private bindModalEvents(): void {
+        const fabResetBtn = document.getElementById("oge-fab-reset-sim");
+        if (fabResetBtn) {
+            fabResetBtn.onclick = (e) => {
+                e.stopPropagation();
+                this.simulateur.reinitialiserTout();
+                this.isSimulationMode = false;
+                this.editingNote = null;
+                this.isAddModalOpen = false;
+                this.render();
+            };
+        }
+
         const fabBtn = document.getElementById("oge-fab-add-note");
         if (fabBtn) {
             fabBtn.onclick = (e) => {
                 e.stopPropagation();
-                if (!this.isSimulationMode) {
-                    this.isSimulationMode = true;
-                    this.editingNote = null;
-                    this.isAddModalOpen = false;
-                    this.render();
-                    return;
-                }
+                this.isSimulationMode = !this.isSimulationMode;
                 this.editingNote = null;
-                this.addFormResource = "";
-                this.addFormUEIndex = null;
-                this.isAddModalOpen = true;
+                this.isAddModalOpen = false;
                 this.render();
             };
         }

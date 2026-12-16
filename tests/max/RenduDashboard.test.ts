@@ -96,6 +96,45 @@ test("RenduDashboardMax : aligne Ressources et SAÉ sur la même ligne avec dist
     assert.ok(htmlSim.includes("oge-res-add-btn"));
     assert.equal(html.includes('id="oge-toggle-radar"'), false);
     assert.equal(html.includes("oge-radar-panel"), false);
+
+    // Bouton labo sans bouton reset avant toute simulation
+    const fabInit = rendu.rendreCoucheFlottante(sim, false, null, "", false);
+    assert.ok(fabInit.includes('id="oge-fab-add-note"'));
+    assert.equal(fabInit.includes("M12 5v14M5 12h14"), false, "L'icône + doit être remplacée par une icône labo");
+    assert.equal(fabInit.includes('id="oge-fab-reset-sim"'), false);
+
+    // Après une action de simulation, le bouton reset apparaît au-dessus du bouton labo
+    // et la simulation reste visible même si le mode édition/ajout est désactivé
+    const notesUE = sim.extraireNotesPourUE(0, ue, false);
+    sim.modifierNote({
+        id: notesUE[0].id,
+        label: "DS",
+        originalGrade: notesUE[0].grade,
+        currentGrade: notesUE[0].grade,
+        isCustom: false
+    }, 18, 20);
+    const fabAvecSim = rendu.rendreCoucheFlottante(sim, false, null, "", false);
+    const idxReset = fabAvecSim.indexOf('id="oge-fab-reset-sim"');
+    const idxLabo = fabAvecSim.indexOf('id="oge-fab-add-note"');
+    assert.ok(idxReset !== -1 && idxLabo !== -1 && idxReset < idxLabo, "Le bouton reset doit être placé au-dessus du bouton labo");
+
+    const statsSim = sim.calculerStatsGlobales();
+    const htmlSimMasquee = rendu.rendreDashboard({
+        simulateur: sim,
+        stats: statsSim,
+        evalSem,
+        ectsResult: null,
+        tabs,
+        activeSemNum: 3,
+        expandedUEIndex: 0,
+        poleViewMode: "all",
+        juryDate: null,
+        isSimulationMode: false
+    });
+    assert.ok(htmlSimMasquee.includes("18.00"), "La note simulée reste affichée après désactivation du mode édition");
+    assert.equal(htmlSimMasquee.includes("oge-note-edit-btn"), false, "Les boutons d'édition sont masqués");
+    assert.equal(htmlSimMasquee.includes("oge-res-add-btn"), false, "Les boutons + Note sont masqués");
+    assert.equal(htmlSimMasquee.includes("oge-sim-toolbar"), false, "La barre d'outils simulation est masquée");
 });
 
 test("RenduDashboardMax : affiche le bandeau de nouvelles notes, les pastilles UE et les boutons Vu (#8)", () => {
