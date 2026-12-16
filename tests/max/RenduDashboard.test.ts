@@ -27,12 +27,17 @@ test("RenduDashboardMax : aligne Ressources et SAÉ sur la même ligne avec dist
         stats,
         evalSem,
         ectsResult: null,
-        tabs: [{index: 0, label: "S3", isActive: true}],
+        tabs: [{index: 0, label: "S3", fullLabel: "2026/2027-INFO-BUT-2-CDV-Semestre 3", isActive: true}],
         activeSemNum: 3,
         expandedUEIndex: 0,
         poleViewMode: "all",
         juryDate: null
     });
+
+    const idxSemTabs = html.indexOf('oge-semester-tabs is-compact');
+    const idxHero = html.indexOf('class="oge-hero-card"');
+    assert.ok(idxSemTabs !== -1 && idxHero !== -1 && idxSemTabs < idxHero, "Le sélecteur de semestres doit précéder la carte hero");
+    assert.ok(html.includes('title="2026/2027-INFO-BUT-2-CDV-Semestre 3"'));
 
     const idxTop = html.indexOf('<div class="oge-ue-header-top">');
     const idxTitleGroupEnd = html.indexOf('<div class="oge-ue-score-group">');

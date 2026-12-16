@@ -10,6 +10,7 @@ import {EvaluateurValidationBUT} from "../../core/model/validation/EvaluateurVal
 import {Content} from "../../core/orchestrator/Content";
 import {AbsencesPageView} from "./AbsencesPageView";
 import {DetailsPageView} from "./DetailsPageView";
+import {simplifierOngletsSemestresNatifs} from "./DomUtils";
 import {MaxDashboard} from "./MaxDashboard";
 import {MaxGradeDisplay} from "./MaxGradeDisplay";
 import {OgeShell, extraireNomEtudiant} from "./OgeShell";
@@ -80,6 +81,7 @@ import {PreferencesStockageLocal} from "./storage/PreferencesStockage";
         // Pages natives OGE (home, planning, dossier, absences, résultats...) :
         // applique une classe dédiée pour le thème clair/sombre unifié.
         document.body.classList.add("oge-native-page");
+        simplifierOngletsSemestresNatifs(document);
     };
 
     if (document.readyState === "loading") {

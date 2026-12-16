@@ -2,7 +2,14 @@ import {calculerMoyennePonderee} from "../../core/model/math/MoyennePonderee";
 import {StringParser} from "../../core/model/parsing/StringParser";
 // Réutilise DOMElementBuilder.GetColor (classification Green/Orange/Red/Black) issu d'OGE Parser v5.7 d'Helix (helix7090) — voir README.md (art. L122-6-1 CPI).
 import {DOMElementBuilder} from "../../core/view/DOMElementBuilder";
-import {escapeHtml, inferCompetencyNumber, setHtmlContent} from "./DomUtils";
+import {
+    cleanText,
+    escapeHtml,
+    formaterLibellesSemestresCourts,
+    inferCompetencyNumber,
+    setHtmlContent,
+    simplifierOngletsSemestresNatifs
+} from "./DomUtils";
 import {OgeShell} from "./OgeShell";
 import {OgeTheme} from "./OgeTheme";
 import {CLES_STOCKAGE, IPreferencesStockage} from "./storage/PreferencesStockage";
@@ -372,8 +379,13 @@ export class DetailsPageView {
             ?.textContent?.replace(/\s+/g, " ").trim() ?? "";
         const ues = this.parseTree(detailHeader);
         const allLeaves = ues.flatMap((u) => u.poles.flatMap((p) => p.items));
-        const activeTabText = document.querySelector("#mainFormDetailNote .ui-tabmenuitem.ui-state-active a")
-            ?.textContent?.trim() ?? "default";
+        const detailForm = document.getElementById("mainFormDetailNote");
+        const activeTabEl = detailForm?.querySelector(".ui-tabmenuitem.ui-state-active a");
+        const activeTabText = cleanText(
+            activeTabEl?.getAttribute("data-oge-full-label")
+            || activeTabEl?.getAttribute("title")
+            || activeTabEl?.textContent
+        ) || "default";
 
         const hasSelectedInTree = allLeaves.some((l) => l.isSelected);
         if ((!detailHeader || !hasSelectedInTree) && allLeaves.length > 0 && this.autoSelectedForFormKey !== activeTabText) {
@@ -392,10 +404,26 @@ export class DetailsPageView {
         const detail = this.parseDetailPanel(Boolean(selectedLeaf?.hasNewNote));
         const newNoteLeaves = allLeaves.filter((l) => l.hasNewNote);
 
-        const tabs = Array.from(document.querySelectorAll("#mainFormDetailNote .ui-tabmenuitem")).map((li, index) => ({
-            index,
-            label: li.querySelector("a")?.textContent?.trim() ?? `Semestre ${index + 1}`,
-            isActive: li.classList.contains("ui-state-active")
+        simplifierOngletsSemestresNatifs(detailForm);
+        const rawTabs = Array.from(document.querySelectorAll("#mainFormDetailNote .ui-tabmenuitem")).map((li, index) => {
+            const link = li.querySelector("a");
+            const fullLabel = cleanText(
+                link?.getAttribute("data-oge-full-label")
+                || link?.getAttribute("title")
+                || link?.textContent
+            ) || `Semestre ${index + 1}`;
+            return {
+                index,
+                fullLabel,
+                isActive: li.classList.contains("ui-state-active")
+            };
+        });
+        const shortTabLabels = formaterLibellesSemestresCourts(rawTabs.map(t => t.fullLabel));
+        const tabs = rawTabs.map((t, i) => ({
+            index: t.index,
+            label: shortTabLabels[i] || t.fullLabel,
+            fullLabel: t.fullLabel,
+            isActive: t.isActive
         }));
 
         const avgColor = detail && detail.average !== null ? DOMElementBuilder.GetColor(detail.average) : "Black";
@@ -406,12 +434,15 @@ export class DetailsPageView {
                 <h1 class="oge-sr-only">Détail des notes par matière</h1>
                 <div class="oge-dashboard-body oge-details-body">
                     ${tabs.length > 0 ? `
-                        <div class="oge-semester-tabs" role="tablist" aria-label="Semestres">
-                            ${tabs.map((t) => `
-                                <button type="button" role="tab" aria-selected="${t.isActive}" class="oge-semester-tab ${t.isActive ? "is-active" : ""}" data-action="switch-detail-tab" data-tab-index="${t.index}">
-                                    ${this.escapeHtml(t.label)}
-                                </button>
-                            `).join("")}
+                        <div class="oge-semester-tabs is-compact" role="tablist" aria-label="Semestres">
+                            ${tabs.map((t) => {
+                                const info = this.escapeHtml(t.fullLabel);
+                                return `
+                                    <button type="button" role="tab" aria-selected="${t.isActive}" class="oge-semester-tab ${t.isActive ? "is-active" : ""}" data-action="switch-detail-tab" data-tab-index="${t.index}" title="${info}" aria-label="${info}">
+                                        ${this.escapeHtml(t.label)}
+                                    </button>
+                                `;
+                            }).join("")}
                         </div>
                     ` : ""}
 

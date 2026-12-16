@@ -1,4 +1,4 @@
-import {escapeHtml, setHtmlContent} from "./DomUtils";
+import {cleanText, escapeHtml, setHtmlContent, simplifierOngletsSemestresNatifs} from "./DomUtils";
 import {SemesterStore} from "./SemesterStore";
 
 interface AbsSummary {
@@ -49,8 +49,13 @@ function isRowJustified(tr: Element): boolean {
 }
 
 function detectBonusForActiveTab(store: SemesterStore): string | null {
-    const activeTabTitle = document.querySelector("#ficheEtudiantForm .ui-tabmenuitem.ui-state-active a")?.textContent?.trim() || "";
-    const semMatch = activeTabTitle.match(/Semestre\s*(\d+)/i);
+    const activeLink = document.querySelector("#ficheEtudiantForm .ui-tabmenuitem.ui-state-active a");
+    const activeTabTitle = cleanText(
+        activeLink?.getAttribute("data-oge-full-label")
+        || activeLink?.getAttribute("title")
+        || activeLink?.textContent
+    );
+    const semMatch = activeTabTitle.match(/(?:Semestre|\bS)\s*(\d+)/i);
     const semNum = semMatch ? parseInt(semMatch[1], 10) : null;
     const cached = semNum ? Object.values(store.CachedSemesters).find(s => s.semester === semNum) : undefined;
 
@@ -103,6 +108,7 @@ export class AbsencesPageView {
         document.body.classList.add("oge-native-page", "oge-absences-page");
 
         const render = (): void => {
+            simplifierOngletsSemestresNatifs(document.getElementById("ficheEtudiantForm"));
             const panel = document.getElementById("ficheEtudiantForm:panel");
             if (panel) {
                 this.annotateAndRender(panel);

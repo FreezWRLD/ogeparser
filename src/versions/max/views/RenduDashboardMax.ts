@@ -22,6 +22,7 @@ export type ViewMode = "max" | "raw" | "basic";
 export interface OngletSemestreRendu {
     index: number;
     label: string;
+    fullLabel?: string;
     isActive: boolean;
 }
 
@@ -93,6 +94,19 @@ export class RenduDashboardMax {
             <main class="oge-dashboard" aria-label="Tableau de bord des notes">
                 <h1 class="oge-sr-only">Bilan des notes OGE</h1>
                 <div class="oge-dashboard-body">
+                    ${tabs.length > 0 ? `
+                        <div class="oge-semester-tabs is-compact" role="tablist" aria-label="Semestres">
+                            ${tabs.map(t => {
+                                const info = escapeHtml(t.fullLabel ?? t.label);
+                                return `
+                                    <button type="button" role="tab" aria-selected="${t.isActive}" class="oge-semester-tab ${t.isActive ? "is-active" : ""}" data-action="switch-semester" data-tab-index="${t.index}" title="${info}" aria-label="${info}">
+                                        ${escapeHtml(t.label)}
+                                    </button>
+                                `;
+                            }).join("")}
+                        </div>
+                    ` : ""}
+
                     <div class="oge-hero-card">
                         <div class="oge-hero-top-row">
                             <div class="oge-hero-numbers">
@@ -136,16 +150,6 @@ export class RenduDashboardMax {
                             </div>
                         </div>
                     </div>
-
-                    ${tabs.length > 0 ? `
-                        <div class="oge-semester-tabs" role="tablist" aria-label="Semestres">
-                            ${tabs.map(t => `
-                                <button type="button" role="tab" aria-selected="${t.isActive}" class="oge-semester-tab ${t.isActive ? "is-active" : ""}" data-action="switch-semester" data-tab-index="${t.index}">
-                                    ${escapeHtml(t.label)}
-                                </button>
-                            `).join("")}
-                        </div>
-                    ` : ""}
 
                     <div class="oge-ue-list">
                         ${simulateur.Semestre.UEList.map((ue, idx) => {

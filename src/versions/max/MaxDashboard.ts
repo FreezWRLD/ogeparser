@@ -11,7 +11,14 @@
 import {Semestre} from "../../core/model/elements/Semestre";
 import {IUECalculationStrategy} from "../../core/model/strategies/IUECalculationStrategy";
 import {DonneesCompetenceSemestre, EvaluateurValidationBUT} from "../../core/model/validation/EvaluateurValidationBUT";
-import {formatCoeff, inferCompetencyNumber, setHtmlContent} from "./DomUtils";
+import {
+    cleanText,
+    formatCoeff,
+    formaterLibellesSemestresCourts,
+    inferCompetencyNumber,
+    setHtmlContent,
+    simplifierOngletsSemestresNatifs
+} from "./DomUtils";
 import {renderJourneySection} from "./JourneyRenderer";
 import {OgeShell} from "./OgeShell";
 import {OgeTheme} from "./OgeTheme";
@@ -119,6 +126,7 @@ export class MaxDashboard {
             }
         }
 
+        simplifierOngletsSemestresNatifs(document.getElementById("mainBilanForm"));
         this.updateHeaderControls();
     }
 
@@ -228,26 +236,41 @@ export class MaxDashboard {
         if (!root) return;
 
         const stats = this.simulateur.calculerStatsGlobales();
+        const formEl = document.getElementById("mainBilanForm");
+        simplifierOngletsSemestresNatifs(formEl);
+
         const storeTabs = this.store.Tabs;
         const activeTabIdx = this.selectedTabIndex ?? this.store.ActiveIndex;
-        const semesterTabs = storeTabs.length > 0
+        const rawTabs = storeTabs.length > 0
             ? storeTabs.map((t) => ({
                 index: t.index,
-                label: t.title,
+                fullLabel: t.title,
                 isActive: t.index === activeTabIdx
             }))
-            : Array.from(document.querySelectorAll("#mainBilanForm .ui-tabmenuitem")).map((li, index) => ({
-                index,
-                label: li.querySelector("a")?.textContent?.trim() ?? `Semestre ${index + 1}`,
-                isActive: index === activeTabIdx
-            }));
+            : Array.from(document.querySelectorAll("#mainBilanForm .ui-tabmenuitem")).map((li, index) => {
+                const link = li.querySelector("a");
+                const full = cleanText(link?.getAttribute("data-oge-full-label") || link?.getAttribute("title") || link?.textContent)
+                    || `Semestre ${index + 1}`;
+                return {
+                    index,
+                    fullLabel: full,
+                    isActive: index === activeTabIdx
+                };
+            });
+        const shortLabels = formaterLibellesSemestresCourts(rawTabs.map(t => t.fullLabel));
+        const semesterTabs = rawTabs.map((t, i) => ({
+            index: t.index,
+            label: shortLabels[i] || t.fullLabel,
+            fullLabel: t.fullLabel,
+            isActive: t.isActive
+        }));
 
         const juryDate = this.selectedTabIndex !== null
             ? this.cachedJuryDate
             : (this.readJuryDateFromDom() ?? this.cachedJuryDate);
 
         const activeTab = storeTabs[activeTabIdx];
-        const activeTabTitle = activeTab?.title ?? semesterTabs.find(t => t.isActive)?.label ?? "";
+        const activeTabTitle = activeTab?.title ?? semesterTabs.find(t => t.isActive)?.fullLabel ?? "";
         const activeSemNum = activeTab?.semester ?? null;
 
         const journey = this.store.computeJourney(activeTabTitle ? {

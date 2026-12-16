@@ -119,7 +119,7 @@ export class ParseurBilanHtml {
         const tabs: StoredTabInfo[] = [];
         lis.forEach((li, index) => {
             const a = li.querySelector("a");
-            const title = cleanText(a?.getAttribute("title") || li.textContent);
+            const title = cleanText(a?.getAttribute("data-oge-full-label") || a?.getAttribute("title") || li.textContent);
             if (!title) {
                 return;
             }

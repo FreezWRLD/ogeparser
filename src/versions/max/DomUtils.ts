@@ -99,3 +99,76 @@ export function inferCompetencyNumber(ueName: string, fallbackIndex: number = 0)
     }
     return resultat;
 }
+
+/**
+ * Simplifie un libellé de semestre OGE complet (ex. `2026/2027-INFO-BUT-2-CDV-Semestre 3`)
+ * en un code court lisible (`S3`).
+ */
+export function formaterLibelleSemestreCourt(libelleComplet: string): string {
+    const propre = cleanText(libelleComplet);
+    if (!propre) {
+        return "";
+    }
+    const match = propre.match(/(?:Semestre|\bS)\s*0*(\d+)\b/i);
+    return match ? `S${parseInt(match[1], 10)}` : propre;
+}
+
+/**
+ * Formate une liste de libellés de semestres complets en codes courts (`S1`, `S2`…),
+ * tout en ajoutant l'année universitaire abrégée en cas de doublon (ex. redoublement).
+ */
+export function formaterLibellesSemestresCourts(libelles: readonly string[]): string[] {
+    const courts = libelles.map(formaterLibelleSemestreCourt);
+    const comptes = new Map<string, number>();
+    courts.forEach(c => {
+        if (c) comptes.set(c, (comptes.get(c) ?? 0) + 1);
+    });
+
+    return courts.map((court, idx) => {
+        if (!court || (comptes.get(court) ?? 0) <= 1) {
+            return court;
+        }
+        const brut = cleanText(libelles[idx]);
+        const matchAnnee = brut.match(/(\d{4})\s*\/\s*(\d{4})/);
+        if (matchAnnee) {
+            return `${court} (${matchAnnee[1].slice(2)}–${matchAnnee[2].slice(2)})`;
+        }
+        const matchSimple = brut.match(/\b(20\d{2})\b/);
+        return matchSimple ? `${court} (${matchSimple[1].slice(2)})` : court;
+    });
+}
+
+/**
+ * Remplace visuellement les intitulés longs des onglets natifs PrimeFaces (`.ui-tabmenuitem a`)
+ * par leur forme courte tout en préservant l'intitulé complet dans `data-oge-full-label` et `title`.
+ */
+export function simplifierOngletsSemestresNatifs(racine?: ParentNode | null): void {
+    const cible = racine ?? (typeof document !== "undefined" ? document : null);
+    if (!cible || typeof cible.querySelectorAll !== "function") {
+        return;
+    }
+
+    const liens = Array.from(cible.querySelectorAll<HTMLElement>(".ui-tabmenuitem a"));
+    if (liens.length === 0) {
+        return;
+    }
+
+    const libellesComplets = liens.map(a =>
+        cleanText(a.getAttribute("data-oge-full-label") || a.getAttribute("title") || a.textContent)
+    );
+    const libellesCourts = formaterLibellesSemestresCourts(libellesComplets);
+
+    liens.forEach((a, idx) => {
+        const complet = libellesComplets[idx];
+        const court = libellesCourts[idx];
+        if (!complet || !court) {
+            return;
+        }
+        a.setAttribute("data-oge-full-label", complet);
+        a.setAttribute("title", complet);
+        a.setAttribute("aria-label", complet);
+        if (cleanText(a.textContent) !== court) {
+            a.textContent = court;
+        }
+    });
+}
