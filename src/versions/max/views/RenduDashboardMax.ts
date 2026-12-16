@@ -14,6 +14,7 @@ import {INFO_COMPETENCE_TERMINALE_BUT2, REGLES_BUT_PAR_DEFAUT} from "../../../co
 import {DOMElementBuilder} from "../../../core/view/DOMElementBuilder";
 import {escapeHtml, formatCoeff, inferCompetencyNumber, simplifyUEName} from "../DomUtils";
 import {EditingNoteState, NoteItem, SimulateurNotes, StatsGlobalesSimulees} from "../simulation/SimulateurNotes";
+import {EntreeNoteSuivie} from "../services/SuiviNouvellesNotes";
 import {PointCompetenceRadar, rendreSchemaRadarCompetences} from "./SchemaRadarCompetences";
 
 /** Mode d'affichage disponible dans l'en-tête du tableau de bord */
@@ -40,6 +41,9 @@ export interface DonneesRenduDashboard {
     readonly juryDate: string | null;
     readonly isSimulationMode?: boolean;
     readonly radarOuvert?: boolean;
+    readonly nouvellesNotes?: readonly EntreeNoteSuivie[];
+    readonly empreintesParNoteId?: ReadonlyMap<string, string>;
+    readonly empreintesNouvelles?: ReadonlySet<string>;
 }
 
 const COMPETENCES_TERMINALES_BUT2 = REGLES_BUT_PAR_DEFAUT.competencesTerminalesParAnnee.get(2) ?? new Set<number>();
@@ -82,8 +86,18 @@ export class RenduDashboardMax {
             poleViewMode,
             juryDate,
             isSimulationMode = false,
-            radarOuvert = true
+            radarOuvert = true,
+            nouvellesNotes = [],
+            empreintesParNoteId = new Map<string, string>(),
+            empreintesNouvelles = new Set<string>()
         } = donnees;
+
+        const ueNouvellesCounts = new Map<number, number>();
+        for (const nn of nouvellesNotes) {
+            if (typeof nn.ueIndex === "number") {
+                ueNouvellesCounts.set(nn.ueIndex, (ueNouvellesCounts.get(nn.ueIndex) ?? 0) + 1);
+            }
+        }
 
         const avg = stats.semesterAvg;
         const avgDisplay = avg !== null ? avg.toFixed(2) : "N/A";
@@ -111,6 +125,26 @@ export class RenduDashboardMax {
                                     </button>
                                 `;
                             }).join("")}
+                        </div>
+                    ` : ""}
+
+                    ${nouvellesNotes.length > 0 ? `
+                        <div class="oge-new-notes-bar" role="region" aria-label="Nouvelles notes détectées">
+                            <span class="oge-new-notes-label">Nouvelles notes (${nouvellesNotes.length})</span>
+                            <div class="oge-new-notes-pills">
+                                ${nouvellesNotes.map(nn => `
+                                    <div class="oge-new-note-item">
+                                        <button type="button" class="oge-new-note-pill" data-action="jump-to-ue" data-ue-index="${nn.ueIndex ?? 0}" title="${escapeHtml(`${nn.matiere} · ${nn.libelle} (${nn.noteTexte})`)}">
+                                            <span class="oge-new-dot" aria-hidden="true"></span>
+                                            <span>${escapeHtml(nn.matiere)} · ${escapeHtml(nn.noteTexte)}</span>
+                                        </button>
+                                        <button type="button" class="oge-mark-seen-btn" data-action="mark-note-seen" data-empreinte="${escapeHtml(nn.empreinte)}" title="Marquer cette note comme vue" aria-label="Marquer ${escapeHtml(nn.libelle)} comme vue">Vu</button>
+                                    </div>
+                                `).join("")}
+                            </div>
+                            <button type="button" class="oge-mark-all-seen-btn" data-action="mark-all-notes-seen">
+                                Tout marquer comme vu
+                            </button>
                         </div>
                     ` : ""}
 
@@ -212,6 +246,7 @@ export class RenduDashboardMax {
                             const pctSAE = totalPoles > 0 ? Math.max(0, 100 - pctCC) : 40;
                             const ccColor = DOMElementBuilder.GetColor(ccAvg);
                             const saeColor = DOMElementBuilder.GetColor(saeAvg);
+                            const newCountInUE = ueNouvellesCounts.get(idx) ?? 0;
 
                             return `
                                 <div class="oge-ue-card ${isExpanded ? "is-expanded" : ""} ${isBlockedUE ? "is-blocked" : ""}" data-ue-index="${idx}" data-comp="${compNum}">
@@ -223,6 +258,7 @@ export class RenduDashboardMax {
                                                         ${escapeHtml(shortUEName)}
                                                     </span>
                                                     ${isBlockedUE ? `<span class="oge-ue-blocked-tag" title="${blockedTagTooltip}">Bloqué</span>` : ""}
+                                                    ${newCountInUE > 0 ? `<span class="oge-ue-new-pill" title="${newCountInUE} nouvelle(s) note(s)">+${newCountInUE} nouv.</span>` : ""}
                                                 </div>
                                             </div>
 
@@ -257,7 +293,7 @@ export class RenduDashboardMax {
                                         </div>
                                     </div>
 
-                                    ${isExpanded ? this.rendreNotesDepliees(simulateur, ue, idx, poleViewMode, ccAvg, saeAvg, pctCC, pctSAE, isSimulationMode) : ""}
+                                    ${isExpanded ? this.rendreNotesDepliees(simulateur, ue, idx, poleViewMode, ccAvg, saeAvg, pctCC, pctSAE, isSimulationMode, empreintesParNoteId, empreintesNouvelles) : ""}
                                 </div>
                             `;
                         }).join("")}
@@ -309,7 +345,9 @@ export class RenduDashboardMax {
         saeAvg: number | null,
         pctCC: number,
         pctSAE: number,
-        isSimulationMode: boolean
+        isSimulationMode: boolean,
+        empreintesParNoteId?: ReadonlyMap<string, string>,
+        empreintesNouvelles?: ReadonlySet<string>
     ): string {
         const allNotes = simulateur.extraireNotesPourUE(ueIdx, ue, isSimulationMode);
         const resNotes = allNotes.filter(n => n.pole === "ressources");
@@ -346,7 +384,7 @@ export class RenduDashboardMax {
                             </div>
                             <div class="oge-notes-vertical-list">
                                 ${resNotes.length > 0
-                                    ? this.rendreRessourcesPole(simulateur, resNotes, ue, ueIdx, "ressources", isSimulationMode)
+                                    ? this.rendreRessourcesPole(simulateur, resNotes, ue, ueIdx, "ressources", isSimulationMode, empreintesParNoteId, empreintesNouvelles)
                                     : `<div class="oge-pole-empty">Aucune note dans ce pôle.</div>`}
                             </div>
                         </div>
@@ -363,7 +401,7 @@ export class RenduDashboardMax {
                             </div>
                             <div class="oge-notes-vertical-list">
                                 ${saeNotes.length > 0
-                                    ? this.rendreRessourcesPole(simulateur, saeNotes, ue, ueIdx, "sae", isSimulationMode)
+                                    ? this.rendreRessourcesPole(simulateur, saeNotes, ue, ueIdx, "sae", isSimulationMode, empreintesParNoteId, empreintesNouvelles)
                                     : `<div class="oge-pole-empty">Aucune note dans ce pôle.</div>`}
                             </div>
                         </div>
@@ -379,7 +417,9 @@ export class RenduDashboardMax {
         ue: UE,
         ueIdx: number,
         pole: "ressources" | "sae",
-        isSimulationMode: boolean
+        isSimulationMode: boolean,
+        empreintesParNoteId?: ReadonlyMap<string, string>,
+        empreintesNouvelles?: ReadonlySet<string>
     ): string {
         if (poleNotes.length === 0) {
             return "";
@@ -425,7 +465,7 @@ export class RenduDashboardMax {
                         </div>
                     </div>
                     <div class="oge-res-notes-list">
-                        ${this.rendreNotesGroupees(simulateur, groupNotes, isSimulationMode)}
+                        ${this.rendreNotesGroupees(simulateur, groupNotes, isSimulationMode, empreintesParNoteId, empreintesNouvelles)}
                     </div>
                 </div>
             `;
@@ -438,7 +478,13 @@ export class RenduDashboardMax {
             .replace(/^SA[EÉ]\s*(\d+)\.(?:[A-Za-zÀ-ÿ]+\.)?0*(\d+)\b/i, (_, s, n) => `S${s}.${n}`);
     }
 
-    private rendreNotesGroupees(simulateur: SimulateurNotes, notes: NoteItem[], isSimulationMode: boolean): string {
+    private rendreNotesGroupees(
+        simulateur: SimulateurNotes,
+        notes: NoteItem[],
+        isSimulationMode: boolean,
+        empreintesParNoteId?: ReadonlyMap<string, string>,
+        empreintesNouvelles?: ReadonlySet<string>
+    ): string {
         const typeGroups = new Map<string, {label: string; notes: NoteItem[]}>();
         notes.forEach(n => {
             const label = (n.sectionName || "Note").trim();
@@ -450,7 +496,7 @@ export class RenduDashboardMax {
 
         return Array.from(typeGroups.values()).map(({label, notes: typeNotes}) => {
             if (typeNotes.length === 1) {
-                return this.rendreLigneNote(simulateur, typeNotes[0], isSimulationMode);
+                return this.rendreLigneNote(simulateur, typeNotes[0], isSimulationMode, empreintesParNoteId, empreintesNouvelles);
             }
 
             const groupAvg = isSimulationMode
@@ -474,7 +520,7 @@ export class RenduDashboardMax {
                         </div>
                     </div>
                     <div class="oge-note-group-items">
-                        ${typeNotes.map(n => this.rendrePuceNote(simulateur, n, isSimulationMode)).join("")}
+                        ${typeNotes.map(n => this.rendrePuceNote(simulateur, n, isSimulationMode, empreintesParNoteId, empreintesNouvelles)).join("")}
                     </div>
                 </div>
             `;
@@ -490,12 +536,21 @@ export class RenduDashboardMax {
         return `${isDisabled ? "is-disabled" : ""} ${n.isCustom ? "is-custom" : ""} ${isEdited ? "is-edited" : ""}`.trim();
     }
 
-    private rendreActionsNote(n: NoteItem, isSimulationMode: boolean): string {
+    private rendreActionsNote(
+        n: NoteItem,
+        isSimulationMode: boolean,
+        empreinte?: string,
+        estNouvelle: boolean = false
+    ): string {
         const gradeVal = isSimulationMode ? n.grade : (n.originalGrade ?? n.grade);
         const color = DOMElementBuilder.GetColor(gradeVal);
         const heat = Math.min(1, Math.max(0, (n.coefficient - 1) / 9)).toFixed(2);
         const safeNoteId = escapeHtml(n.id);
         return `
+            ${estNouvelle && empreinte ? `
+                <span class="oge-new-badge">Nouvelle</span>
+                <button type="button" class="oge-mark-seen-btn" data-action="mark-note-seen" data-empreinte="${escapeHtml(empreinte)}" title="Marquer cette note comme vue" aria-label="Marquer cette note comme vue">Vu</button>
+            ` : ""}
             ${isSimulationMode ? `
                 <button class="oge-note-edit-btn" data-action="edit-note" data-note-id="${safeNoteId}" data-ue-index="${n.ueIndex}" type="button" title="Modifier cette note (simulation)" aria-label="Modifier cette note">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -514,33 +569,49 @@ export class RenduDashboardMax {
         `;
     }
 
-    private rendrePuceNote(simulateur: SimulateurNotes, n: NoteItem, isSimulationMode: boolean): string {
+    private rendrePuceNote(
+        simulateur: SimulateurNotes,
+        n: NoteItem,
+        isSimulationMode: boolean,
+        empreintesParNoteId?: ReadonlyMap<string, string>,
+        empreintesNouvelles?: ReadonlySet<string>
+    ): string {
         const safeTitle = escapeHtml(n.sectionName || "Note");
         const safeId = escapeHtml(n.id);
+        const empreinte = empreintesParNoteId?.get(n.id);
+        const estNouvelle = Boolean(empreinte && empreintesNouvelles?.has(empreinte));
         const simAttrs = isSimulationMode
             ? ` data-action="toggle-note" data-note-id="${safeId}" role="button" tabindex="0" aria-pressed="${!simulateur.estDesactivee(n.id)}"`
             : "";
         return `
-            <div class="oge-note-chip ${this.getNoteStateClasses(simulateur, n, isSimulationMode)}"${simAttrs} title="${safeTitle}">
-                ${this.rendreActionsNote(n, isSimulationMode)}
+            <div class="oge-note-chip ${this.getNoteStateClasses(simulateur, n, isSimulationMode)}${estNouvelle ? " is-new-eval" : ""}"${simAttrs} title="${safeTitle}">
+                ${this.rendreActionsNote(n, isSimulationMode, empreinte, estNouvelle)}
             </div>
         `;
     }
 
-    private rendreLigneNote(simulateur: SimulateurNotes, n: NoteItem, isSimulationMode: boolean): string {
+    private rendreLigneNote(
+        simulateur: SimulateurNotes,
+        n: NoteItem,
+        isSimulationMode: boolean,
+        empreintesParNoteId?: ReadonlyMap<string, string>,
+        empreintesNouvelles?: ReadonlySet<string>
+    ): string {
         const safeTitle = escapeHtml(n.sectionName || "Note");
         const safeId = escapeHtml(n.id);
+        const empreinte = empreintesParNoteId?.get(n.id);
+        const estNouvelle = Boolean(empreinte && empreintesNouvelles?.has(empreinte));
         const simAttrs = isSimulationMode
             ? ` data-action="toggle-note" data-note-id="${safeId}" role="button" tabindex="0" aria-pressed="${!simulateur.estDesactivee(n.id)}"`
             : "";
         return `
-            <div class="oge-note-row ${this.getNoteStateClasses(simulateur, n, isSimulationMode)}"${simAttrs} title="${safeTitle}">
+            <div class="oge-note-row ${this.getNoteStateClasses(simulateur, n, isSimulationMode)}${estNouvelle ? " is-new-eval" : ""}"${simAttrs} title="${safeTitle}">
                 <div class="oge-note-row-left">
                     <span class="oge-note-title">${safeTitle}</span>
                 </div>
 
                 <div class="oge-note-row-right">
-                    ${this.rendreActionsNote(n, isSimulationMode)}
+                    ${this.rendreActionsNote(n, isSimulationMode, empreinte, estNouvelle)}
                 </div>
             </div>
         `;

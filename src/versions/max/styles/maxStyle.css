@@ -4743,3 +4743,90 @@ body.oge-theme-light .oge-radar-leg-item i.is-valid { background: #065f46; }
 body.oge-theme-light .oge-radar-leg-item i.is-blocked { background: #6b21a8; }
 body.oge-theme-light .oge-radar-bar-track { background: rgba(15, 23, 42, 0.08); }
 body.oge-theme-light .oge-radar-bar-val.Violet { color: #6b21a8; }
+
+/* Suivi des nouvelles notes (boutons Vu / Tout marquer comme vu et pastilles UE) */
+.oge-new-note-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.oge-mark-seen-btn,
+.oge-mark-all-seen-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  background: rgba(15, 23, 42, 0.55);
+  color: #e0f2fe;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.oge-mark-all-seen-btn {
+  margin-left: auto;
+  padding: 5px 12px;
+  background: rgba(56, 189, 248, 0.18);
+}
+
+.oge-mark-seen-btn:hover,
+.oge-mark-all-seen-btn:hover {
+  background: rgba(56, 189, 248, 0.32);
+  border-color: #7dd3fc;
+  transform: translateY(-1px);
+}
+
+.oge-ue-new-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: rgba(56, 189, 248, 0.18);
+  border: 1px solid rgba(56, 189, 248, 0.48);
+  color: #bae6fd;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+}
+
+.oge-note-row.is-new-eval,
+.oge-note-chip.is-new-eval {
+  border-color: rgba(56, 189, 248, 0.48);
+  background: rgba(56, 189, 248, 0.08);
+}
+
+body.oge-theme-light .oge-mark-seen-btn,
+body.oge-theme-light .oge-mark-all-seen-btn {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(3, 105, 161, 0.42);
+  color: #0c4a6e;
+}
+
+body.oge-theme-light .oge-mark-all-seen-btn {
+  background: rgba(2, 132, 199, 0.14);
+}
+
+body.oge-theme-light .oge-mark-seen-btn:hover,
+body.oge-theme-light .oge-mark-all-seen-btn:hover {
+  background: rgba(2, 132, 199, 0.24);
+  border-color: #0369a1;
+}
+
+body.oge-theme-light .oge-ue-new-pill {
+  background: rgba(2, 132, 199, 0.14);
+  border-color: rgba(3, 105, 161, 0.45);
+  color: #075985;
+}
+
+body.oge-theme-light .oge-note-row.is-new-eval,
+body.oge-theme-light .oge-note-chip.is-new-eval {
+  border-color: rgba(3, 105, 161, 0.45);
+  background: rgba(2, 132, 199, 0.07);
+}

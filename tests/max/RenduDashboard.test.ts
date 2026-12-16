@@ -8,6 +8,7 @@ import {UE} from "../../src/core/model/elements/UE";
 import {StrategieCalculPolesBUT} from "../../src/core/model/strategies/StrategieCalculPolesBUT";
 import {EvaluateurValidationBUT} from "../../src/core/model/validation/EvaluateurValidationBUT";
 import {SimulateurNotes} from "../../src/versions/max/simulation/SimulateurNotes";
+import {construireEmpreinteBilan} from "../../src/versions/max/services/SuiviNouvellesNotes";
 import {RenduDashboardMax} from "../../src/versions/max/views/RenduDashboardMax";
 
 test("RenduDashboardMax : aligne Ressources et SAÉ sur la même ligne avec distinction visuelle (#6)", () => {
@@ -82,4 +83,50 @@ test("RenduDashboardMax : aligne Ressources et SAÉ sur la même ligne avec dist
     assert.ok(htmlSim.includes("oge-res-add-btn"));
     assert.ok(html.includes('id="oge-toggle-radar"'));
     assert.ok(html.includes("oge-radar-panel"));
+});
+
+test("RenduDashboardMax : affiche le bandeau de nouvelles notes, les pastilles UE et les boutons Vu (#8)", () => {
+    const ccNote = new Note({grade: 15.5, coefficient: 2});
+    const resCC = new Ressource(30, [new Section(2, [ccNote], "DS <script>")], "R3.01 Dev");
+    const ue = new UE(1, [resCC], 1, "UE 3.1 Réaliser", new StrategieCalculPolesBUT(), 60, 40);
+    const sem = new Semestre([ue]);
+
+    const sim = new SimulateurNotes(sem, new StrategieCalculPolesBUT());
+    const stats = sim.calculerStatsGlobales();
+    const evalSem = new EvaluateurValidationBUT().evaluerSemestreEnCours(3, [{competence: 1, moyenne: stats.ueAverages[0]}]);
+    const notesUE = sim.extraireNotesPourUE(0, ue, false);
+    const emp = construireEmpreinteBilan(ue.Name, notesUE[0].resourceName, notesUE[0].sectionName, 15.5, 2);
+    const empreintesParNoteId = new Map([[notesUE[0].id, emp]]);
+    const empreintesNouvelles = new Set([emp]);
+
+    const html = new RenduDashboardMax().rendreDashboard({
+        simulateur: sim,
+        stats,
+        evalSem,
+        ectsResult: null,
+        tabs: [{index: 0, label: "S3", fullLabel: "Semestre 3", isActive: true}],
+        activeSemNum: 3,
+        expandedUEIndex: 0,
+        poleViewMode: "all",
+        juryDate: null,
+        nouvellesNotes: [{
+            empreinte: emp,
+            libelle: "R3.01 · DS <script>",
+            matiere: "UE1 · R3.01",
+            noteTexte: "15.50/20",
+            ueIndex: 0
+        }],
+        empreintesParNoteId,
+        empreintesNouvelles
+    });
+
+    assert.ok(html.includes("oge-new-notes-bar"));
+    assert.ok(html.includes("Nouvelles notes (1)"));
+    assert.ok(html.includes("oge-ue-new-pill"));
+    assert.ok(html.includes("+1 nouv."));
+    assert.ok(html.includes('data-action="mark-note-seen"'));
+    assert.ok(html.includes('data-action="mark-all-notes-seen"'));
+    assert.ok(html.includes("Tout marquer comme vu"));
+    assert.ok(html.includes("oge-new-badge"));
+    assert.equal(html.includes("<script>"), false, "Les libellés de notes doivent être échappés");
 });
