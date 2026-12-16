@@ -80,4 +80,6 @@ test("RenduDashboardMax : aligne Ressources et SAÉ sur la même ligne avec dist
     assert.ok(htmlSim.includes("oge-note-edit-btn"));
     assert.ok(htmlSim.includes('data-action="toggle-note"'));
     assert.ok(htmlSim.includes("oge-res-add-btn"));
+    assert.ok(html.includes('id="oge-toggle-radar"'));
+    assert.ok(html.includes("oge-radar-panel"));
 });

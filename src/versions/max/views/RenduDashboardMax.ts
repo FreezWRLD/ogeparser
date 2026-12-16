@@ -14,6 +14,7 @@ import {INFO_COMPETENCE_TERMINALE_BUT2, REGLES_BUT_PAR_DEFAUT} from "../../../co
 import {DOMElementBuilder} from "../../../core/view/DOMElementBuilder";
 import {escapeHtml, formatCoeff, inferCompetencyNumber, simplifyUEName} from "../DomUtils";
 import {EditingNoteState, NoteItem, SimulateurNotes, StatsGlobalesSimulees} from "../simulation/SimulateurNotes";
+import {PointCompetenceRadar, rendreSchemaRadarCompetences} from "./SchemaRadarCompetences";
 
 /** Mode d'affichage disponible dans l'en-tête du tableau de bord */
 export type ViewMode = "max" | "raw" | "basic";
@@ -38,6 +39,7 @@ export interface DonneesRenduDashboard {
     readonly poleViewMode: "all" | "ressources" | "sae";
     readonly juryDate: string | null;
     readonly isSimulationMode?: boolean;
+    readonly radarOuvert?: boolean;
 }
 
 const COMPETENCES_TERMINALES_BUT2 = REGLES_BUT_PAR_DEFAUT.competencesTerminalesParAnnee.get(2) ?? new Set<number>();
@@ -79,7 +81,8 @@ export class RenduDashboardMax {
             expandedUEIndex,
             poleViewMode,
             juryDate,
-            isSimulationMode = false
+            isSimulationMode = false,
+            radarOuvert = true
         } = donnees;
 
         const avg = stats.semesterAvg;
@@ -164,6 +167,19 @@ export class RenduDashboardMax {
                             </div>
                         </div>
                     </div>
+
+                    ${(() => {
+                        const pointsRadar: PointCompetenceRadar[] = simulateur.Semestre.UEList.map((ue, idx) => {
+                            const compNum = inferCompetencyNumber(ue.Name || "", idx);
+                            return {
+                                numero: compNum,
+                                libelle: simplifyUEName(ue.Name, idx),
+                                moyenne: stats.ueAverages[idx],
+                                estBloquee: evalSem.competencesBloquees.has(compNum)
+                            };
+                        });
+                        return rendreSchemaRadarCompetences(pointsRadar, radarOuvert);
+                    })()}
 
                     <div class="oge-ue-list">
                         ${simulateur.Semestre.UEList.map((ue, idx) => {

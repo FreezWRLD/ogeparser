@@ -11,7 +11,8 @@ export const CLES_STOCKAGE = {
     vueDetails: "oge_details_view",
     cacheSemestresPrefix: "oge_semesters_v2:",
     syncSession: "oge_session_bg_synced_v2",
-    cacheShell: "oge_shell_cache_v1"
+    cacheShell: "oge_shell_cache_v1",
+    radarOuvert: "oge_radar_open_v1"
 } as const;
 
 /** Contrat de stockage clé/valeur sécurisé pour les préférences et le cache */
