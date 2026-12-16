@@ -12,7 +12,7 @@ import {UE} from "../../../core/model/elements/UE";
 import {ResultatECTS, ResultatValidationSemestre} from "../../../core/model/validation/EvaluateurValidationBUT";
 import {INFO_COMPETENCE_TERMINALE_BUT2, REGLES_BUT_PAR_DEFAUT} from "../../../core/model/validation/ReglesValidationBUT";
 import {DOMElementBuilder} from "../../../core/view/DOMElementBuilder";
-import {escapeHtml, formatCoeff, inferCompetencyNumber, simplifyUEName} from "../DomUtils";
+import {escapeHtml, formatCoeff, inferCompetencyNumber, OngletSemestreCourt, rendreSelecteurSemestresHtml, simplifyUEName} from "../DomUtils";
 import {SimulateurNotes, StatsGlobalesSimulees, EditingNoteState, NoteItem} from "../simulation/SimulateurNotes";
 import {EntreeNoteSuivie} from "../services/SuiviNouvellesNotes";
 
@@ -20,12 +20,7 @@ import {EntreeNoteSuivie} from "../services/SuiviNouvellesNotes";
 export type ViewMode = "max" | "raw" | "basic";
 
 /** Descripteur d'onglet de semestre prêt pour le rendu */
-export interface OngletSemestreRendu {
-    index: number;
-    label: string;
-    fullLabel?: string;
-    isActive: boolean;
-}
+export type OngletSemestreRendu = OngletSemestreCourt;
 
 /** Données consolidées nécessaires au rendu du tableau de bord */
 export interface DonneesRenduDashboard {
@@ -70,6 +65,13 @@ export class RenduDashboardMax {
     }
 
     /**
+     * Génère le sélecteur de semestres compact destiné à la barre de contrôle supérieure.
+     */
+    public rendreSelecteurSemestres(tabs: readonly OngletSemestreRendu[]): string {
+        return rendreSelecteurSemestresHtml(tabs, "switch-semester");
+    }
+
+    /**
      * Génère le HTML principal du tableau de bord Max pour un semestre donné.
      */
     public rendreDashboard(donnees: DonneesRenduDashboard): string {
@@ -78,7 +80,6 @@ export class RenduDashboardMax {
             stats,
             evalSem,
             ectsResult,
-            tabs,
             activeSemNum,
             expandedUEIndex,
             poleViewMode,
@@ -112,19 +113,6 @@ export class RenduDashboardMax {
             <main class="oge-dashboard${isSimulationMode ? " is-simulation-mode" : ""}" aria-label="Tableau de bord des notes">
                 <h1 class="oge-sr-only">Bilan des notes OGE</h1>
                 <div class="oge-dashboard-body">
-                    ${tabs.length > 0 ? `
-                        <div class="oge-semester-tabs is-compact" role="tablist" aria-label="Semestres">
-                            ${tabs.map(t => {
-                                const info = escapeHtml(t.fullLabel ?? t.label);
-                                return `
-                                    <button type="button" role="tab" aria-selected="${t.isActive}" class="oge-semester-tab ${t.isActive ? "is-active" : ""}" data-action="switch-semester" data-tab-index="${t.index}" title="${info}" aria-label="${info}">
-                                        ${escapeHtml(t.label)}
-                                    </button>
-                                `;
-                            }).join("")}
-                        </div>
-                    ` : ""}
-
                     ${nouvellesNotes.length > 0 ? `
                         <div class="oge-new-notes-bar" role="region" aria-label="Nouvelles notes détectées">
                             <span class="oge-new-notes-label">Nouvelles notes (${nouvellesNotes.length})</span>
@@ -255,19 +243,11 @@ export class RenduDashboardMax {
 
                                         <div class="oge-ue-frames">
                                             <span class="oge-ue-stat-box is-ressources" title="Moyenne du pôle Ressources (coeff ${formatCoeff(poleCCCoeff)}, ${pctCC}%)">
-                                                <span class="oge-pole-box-left">
-                                                    <span class="oge-pole-dot is-ressources" aria-hidden="true"></span>
-                                                    <span class="oge-pole-box-label">Ressources</span>
-                                                    <span class="oge-pole-weight">${pctCC}%</span>
-                                                </span>
+                                                <span class="oge-pole-box-label">Ressources</span>
                                                 <b class="${ccColor}">${ccAvg !== null ? ccAvg.toFixed(2) : "N/A"}</b>
                                             </span>
                                             <span class="oge-ue-stat-box is-sae" title="Moyenne du pôle SAÉ (coeff ${formatCoeff(poleSAECoeff)}, ${pctSAE}%)">
-                                                <span class="oge-pole-box-left">
-                                                    <span class="oge-pole-dot is-sae" aria-hidden="true"></span>
-                                                    <span class="oge-pole-box-label">SAÉ</span>
-                                                    <span class="oge-pole-weight">${pctSAE}%</span>
-                                                </span>
+                                                <span class="oge-pole-box-label">SAÉ</span>
                                                 <b class="${saeColor}">${saeAvg !== null ? saeAvg.toFixed(2) : "N/A"}</b>
                                             </span>
                                         </div>

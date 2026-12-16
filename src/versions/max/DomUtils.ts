@@ -172,3 +172,36 @@ export function simplifierOngletsSemestresNatifs(racine?: ParentNode | null): vo
         }
     });
 }
+
+/** Descripteur d'onglet de semestre court pour le sélecteur de la barre supérieure */
+export interface OngletSemestreCourt {
+    index: number;
+    label: string;
+    fullLabel?: string;
+    isActive: boolean;
+}
+
+/**
+ * Génère le HTML du sélecteur de semestres compact destiné à la barre de contrôle supérieure.
+ */
+export function rendreSelecteurSemestresHtml(
+    tabs: readonly OngletSemestreCourt[],
+    dataAction: string = "switch-semester"
+): string {
+    if (tabs.length === 0) {
+        return "";
+    }
+
+    return `
+        <div class="oge-header-view-selector oge-header-semester-selector" role="tablist" aria-label="Semestres">
+            ${tabs.map(t => {
+                const info = escapeHtml(t.fullLabel ?? t.label);
+                return `
+                    <button type="button" role="tab" aria-selected="${t.isActive}" class="oge-header-view-btn oge-header-semester-btn ${t.isActive ? "is-active" : ""}" data-action="${escapeHtml(dataAction)}" data-tab-index="${t.index}" title="${info}" aria-label="${info}">
+                        ${escapeHtml(t.label)}
+                    </button>
+                `;
+            }).join("")}
+        </div>
+    `;
+}

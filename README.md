@@ -99,8 +99,8 @@
   - `v7.3.0` **Bandeaux des 6 compétences BUT Informatique** : couleurs dédiées (`C1 Réaliser`, `C2 Optimiser`, `C3 Administrer`, `C4 Gérer`, `C5 Conduire`, `C6 Collaborer`), barre de progression intégrée (`8px`) et cadres **Ressources / SAÉ**.
   - `v7.3.0` **Switch Tout / Ressources / SAÉ & vue 2 colonnes** : affichage côte à côte sur grand écran, regroupement des notes de même type et coefficients inline (`xCOEF`).
   - `v7.3.0` **Règles BUT avancées & statut Bloqué (BUT 2)** : détection du statut `Bloqué` (violet) sur `C1`, `C2`, `C6` lorsque `(S3 + S4) / 2 < 10`, gestion des dettes BUT 1 → BUT 2, validation stricte ≥ 10 en BUT 3, lueurs colorées et tooltips explicatifs.
-  - `v10.0.0` **Distinction et alignement Ressources / SAÉ** : alignement des pôles Ressources et SAÉ sur une même ligne dans chaque carte UE avec badges et codes couleur différenciés.
-  - `v10.0.0` **Sélecteurs de semestres compacts** : onglets normalisés (`S1`..`S6` avec désambiguïsation et libellé complet au survol) intégrés dans le dashboard, `detailsEtu.xhtml` et `absencesEtu.xhtml`.
+  - `v10.0.0` **Alignement compact Ressources / SAÉ** : cases épurées et compactes pour les moyennes **Ressources** et **SAÉ** alignées sur une seule ligne dans chaque carte UE (même sur petit écran).
+  - `v10.0.0` **Sélecteurs de semestres dans la barre supérieure** : onglets normalisés (`S1`..`S6` avec désambiguïsation et libellé complet au survol) placés directement dans la barre de contrôle en haut de l'écran (`bilanEtu.xhtml`, `detailsEtu.xhtml`) et simplifiés sur `absencesEtu.xhtml`.
   - `v10.0.0` **Notifications & acquittement des nouvelles notes** : détection persistante des nouvelles notes entre deux visites, bandeau récapitulatif avec lien vers l'UE, pastilles par UE et boutons **Vu** / **Tout marquer comme vu** (synchronisés entre `bilanEtu.xhtml` et `detailsEtu.xhtml`).
   - `v10.0.0` **Fiabilisation du parsing SAÉ & dates** : extraction robuste des moyennes et coefficients SAÉ (même avec balises imbriquées ou ressources neutralisées à coeff 0) et filtrage des dates et mentions programmées (`note programmée`, `à venir`).
 - **Simulateur de notes** :

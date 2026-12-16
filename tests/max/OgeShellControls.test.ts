@@ -315,11 +315,23 @@ test("OgeShell : conserve les boutons Max/Origin/Basic intacts lors du passage a
         if (bBasic) bBasic.onclick = () => { clickedMode = "basic"; };
     });
 
+    let clickedSem = -1;
+    shell.setSemesterControls(`
+        <div class="oge-header-view-selector oge-header-semester-selector" role="tablist">
+            <button id="oge-sem-btn-0" class="oge-header-view-btn is-active" type="button" data-action="switch-semester" data-tab-index="0">S3</button>
+        </div>
+    `, (container) => {
+        const semBtn = container.querySelector("#oge-sem-btn-0") as unknown as MiniElement | null;
+        if (semBtn) semBtn.onclick = () => { clickedSem = 0; };
+    });
+
     const rightControlsBefore = doc.getElementById("oge-shell-right-controls");
+    const semBtnBefore = doc.getElementById("oge-sem-btn-0");
     const btnMaxBefore = doc.getElementById("oge-view-btn-max");
     const btnRawBefore = doc.getElementById("oge-view-btn-raw");
     const btnBasicBefore = doc.getElementById("oge-view-btn-basic");
     assert.ok(rightControlsBefore);
+    assert.ok(semBtnBefore);
     assert.ok(btnMaxBefore);
     assert.ok(btnRawBefore);
     assert.ok(btnBasicBefore);
@@ -327,9 +339,13 @@ test("OgeShell : conserve les boutons Max/Origin/Basic intacts lors du passage a
     // Bascule vers le thème clair puis sombre puis clair
     OgeTheme.setPreference("light");
     assert.equal(doc.body.classList.contains("oge-theme-light"), true);
+    assert.equal(doc.getElementById("oge-sem-btn-0"), semBtnBefore);
     assert.equal(doc.getElementById("oge-view-btn-max"), btnMaxBefore);
     assert.equal(doc.getElementById("oge-view-btn-raw"), btnRawBefore);
     assert.equal(doc.getElementById("oge-view-btn-basic"), btnBasicBefore);
+
+    semBtnBefore?.onclick?.({stopPropagation: () => {}, target: semBtnBefore});
+    assert.equal(clickedSem, 0);
 
     const themeBtns = doc.querySelectorAll("[data-oge-quick-theme]");
     assert.equal(themeBtns.length, 2);

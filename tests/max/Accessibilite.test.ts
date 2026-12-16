@@ -77,10 +77,12 @@ test("RenduDashboardMax & JourneyRenderer : expose landmarks main/h1, ARIA et li
         juryDate: null
     });
 
+    const semTabsHtml = rendu.rendreSelecteurSemestres([{index: 0, label: "S3", isActive: true}]);
+    assert.ok(semTabsHtml.includes('role="tablist"'));
+    assert.ok(semTabsHtml.includes('role="tab" aria-selected="true"'));
+
     assert.ok(dashHtml.includes('<main class="oge-dashboard"'));
     assert.ok(dashHtml.includes('<h1 class="oge-sr-only">'));
-    assert.ok(dashHtml.includes('role="tablist"'));
-    assert.ok(dashHtml.includes('role="tab" aria-selected="true"'));
     assert.ok(dashHtml.includes('role="button" tabindex="0" aria-expanded="true"'));
 
     const modalHtml = rendu.rendreCoucheFlottante(sim, true, null, "");

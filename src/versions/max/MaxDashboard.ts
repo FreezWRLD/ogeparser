@@ -370,6 +370,18 @@ export class MaxDashboard {
             }
         );
 
+        this.shell.setSemesterControls(
+            this.rendu.rendreSelecteurSemestres(semesterTabs),
+            (container) => {
+                container.querySelectorAll<HTMLElement>('[data-action="switch-semester"]').forEach(btn => {
+                    btn.onclick = () => {
+                        const tabIdx = parseInt(btn.dataset.tabIndex ?? "-1", 10);
+                        this.switchToSemesterTab(tabIdx);
+                    };
+                });
+            }
+        );
+
         setHtmlContent(root, this.rendu.rendreDashboard({
             simulateur: this.simulateur,
             stats,
@@ -601,13 +613,6 @@ export class MaxDashboard {
                     this.poleViewMode = pole;
                     this.render();
                 }
-            };
-        });
-
-        root.querySelectorAll<HTMLElement>('[data-action="switch-semester"]').forEach(btn => {
-            btn.onclick = () => {
-                const tabIdx = parseInt(btn.dataset.tabIndex ?? "-1", 10);
-                this.switchToSemesterTab(tabIdx);
             };
         });
 

@@ -14,10 +14,10 @@ Toutes les évolutions notables de **OGE Parser (Max)** sont documentées ici.
 - **Séparation stricte mode Bilan / mode Simulation (`#5`)** :
   - Le tableau de bord affiche désormais par défaut les données officielles strictes (sans aucune simulation active).
   - Entrée explicite dans le **Mode simulation** via le bouton flottant `+`, avec barre d'outils dédiée (`+ Ajouter une note`, `Réinitialiser`, `Quitter la simulation`) et compteur différencié entre notes officielles et simulées.
-- **Distinction et alignement Ressources / SAÉ (`#6`)** :
-  - Alignement des pôles **Ressources** et **SAÉ** sur une même ligne dans chaque carte UE avec badges et codes couleur distincts.
-- **Sélecteurs de semestres déplacés et simplifiés (`#7`)** :
-  - Onglets compacts normalisés (`S1`..`S6`, désambiguïsés en cas de doublons avec libellé complet au survol) intégrés dans le tableau de bord `bilanEtu.xhtml`, la vue `detailsEtu.xhtml` et `absencesEtu.xhtml`.
+- **Alignement compact Ressources / SAÉ (`#6`)** :
+  - Cases épurées et compactes des moyennes **Ressources** et **SAÉ** alignées sur une seule ligne dans chaque carte UE (y compris sur mobile), avec conservation des en-têtes colorés en vue dépliée.
+- **Sélecteurs de semestres déplacés dans la barre supérieure (`#7`)** :
+  - Onglets compacts normalisés (`S1`..`S6`, désambiguïsés en cas de doublons avec libellé complet au survol) intégrés dans la barre de contrôle en haut de l'écran sur `bilanEtu.xhtml` et `detailsEtu.xhtml`, et simplifiés sur `absencesEtu.xhtml`.
 - **Architecture, règles métier BUT & tests (`#17`, `#18`, `#19`, `#21`)** :
   - Refonte SOLID (SRP, DIP, OCP, suppression des singletons), remplacement complet de `NaN` par `number | null`, règles métier BUT configurables (`EvaluateurValidationBUT`, `ReglesValidationBUT` : RCUE, dette BUT 1 → BUT 2, compétences terminales BUT 2, validation stricte ≥ 10 en BUT 3, ECTS configurables) et ajout d'une suite de **39 tests unitaires** (`node:test`).
 - **Documentation & transparence (`#15`, `#16`)** :

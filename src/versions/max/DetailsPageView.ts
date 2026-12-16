@@ -7,6 +7,7 @@ import {
     escapeHtml,
     formaterLibellesSemestresCourts,
     inferCompetencyNumber,
+    rendreSelecteurSemestresHtml,
     setHtmlContent,
     simplifierOngletsSemestresNatifs
 } from "./DomUtils";
@@ -508,23 +509,29 @@ export class DetailsPageView {
         const avgText = detail && detail.average !== null ? detail.average.toFixed(2) : "N/A";
         const newNotesTotalCount = newNoteLeaves.length > 0 ? newNoteLeaves.length : nouvellesPanel.length;
 
+        this.shell.setSemesterControls(
+            rendreSelecteurSemestresHtml(tabs, "switch-detail-tab"),
+            (container) => {
+                container.querySelectorAll<HTMLElement>('[data-action="switch-detail-tab"]').forEach((btn) => {
+                    btn.onclick = () => {
+                        const idx = parseInt(btn.dataset.tabIndex ?? "-1", 10);
+                        const links = document.querySelectorAll("#mainFormDetailNote .ui-tabmenuitem a");
+                        const target = links[idx] as HTMLElement | undefined;
+                        if (target) {
+                            this.selectedLinkId = "";
+                            this.mobileShowDetail = false;
+                            this.autoSelectedForFormKey = "";
+                            target.click();
+                        }
+                    };
+                });
+            }
+        );
+
         this.setHtmlContent(root, `
             <main class="oge-dashboard oge-details-shell" aria-label="Détail des notes par matière">
                 <h1 class="oge-sr-only">Détail des notes par matière</h1>
                 <div class="oge-dashboard-body oge-details-body">
-                    ${tabs.length > 0 ? `
-                        <div class="oge-semester-tabs is-compact" role="tablist" aria-label="Semestres">
-                            ${tabs.map((t) => {
-                                const info = this.escapeHtml(t.fullLabel);
-                                return `
-                                    <button type="button" role="tab" aria-selected="${t.isActive}" class="oge-semester-tab ${t.isActive ? "is-active" : ""}" data-action="switch-detail-tab" data-tab-index="${t.index}" title="${info}" aria-label="${info}">
-                                        ${this.escapeHtml(t.label)}
-                                    </button>
-                                `;
-                            }).join("")}
-                        </div>
-                    ` : ""}
-
                     ${newNotesTotalCount > 0 ? `
                         <div class="oge-new-notes-bar" role="region" aria-label="Nouvelles notes">
                             <span class="oge-new-notes-label">Nouvelles notes (${newNotesTotalCount})</span>
@@ -676,20 +683,6 @@ export class DetailsPageView {
     }
 
     private bindEvents(root: HTMLElement): void {
-        root.querySelectorAll<HTMLElement>('[data-action="switch-detail-tab"]').forEach((btn) => {
-            btn.onclick = () => {
-                const idx = parseInt(btn.dataset.tabIndex ?? "-1", 10);
-                const links = document.querySelectorAll("#mainFormDetailNote .ui-tabmenuitem a");
-                const target = links[idx] as HTMLElement | undefined;
-                if (target) {
-                    this.selectedLinkId = "";
-                    this.mobileShowDetail = false;
-                    this.autoSelectedForFormKey = "";
-                    target.click();
-                }
-            };
-        });
-
         root.querySelectorAll<HTMLElement>('[data-action="toggle-detail-ue"]').forEach((btn) => {
             btn.onclick = () => {
                 const idx = parseInt(btn.dataset.ueIndex ?? "-1", 10);

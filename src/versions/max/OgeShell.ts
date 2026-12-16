@@ -104,6 +104,8 @@ export class OgeShell {
     private metadata: ShellMetadata;
     private isSheetOpen: boolean = false;
     private isStatsOpen: boolean = false;
+    private semesterHtml: string = "";
+    private semesterBinder: ((container: HTMLElement) => void) | null = null;
     private rightHtml: string = "";
     private rightBinder: ((container: HTMLElement) => void) | null = null;
     private statsHtmlProvider: (() => string) | null = null;
@@ -134,12 +136,21 @@ export class OgeShell {
         return this.metadata.student || "etudiant";
     }
 
+    /** Définit le sélecteur de semestres affiché dans la barre de contrôle supérieure */
+    public setSemesterControls(html: string, binder?: (container: HTMLElement) => void): void {
+        this.semesterHtml = html;
+        this.semesterBinder = binder ?? null;
+        this.renderSemesterControls();
+        this.syncHeaderHeight();
+    }
+
     /** Définit les contrôles affichés à droite de la barre supérieure */
     public setRightControls(html: string, binder?: (container: HTMLElement) => void): void {
         this.rightHtml = html;
         this.rightBinder = binder ?? null;
         this.renderRightControls();
         this.renderThemeControls();
+        this.syncHeaderHeight();
     }
 
     /** Définit le fournisseur de contenu et d'événements de la modale Parcours */
@@ -244,6 +255,24 @@ export class OgeShell {
         this.renderSheet();
         this.renderStatsOverlay();
         this.bindGlobalKeys();
+        this.observeHeaderResize();
+    }
+
+    private syncHeaderHeight(): void {
+        const nav = document.getElementById("oge-shell-nav");
+        const height = nav && typeof nav.offsetHeight === "number" ? nav.offsetHeight : 0;
+        if (height > 0) {
+            document.documentElement.style.setProperty("--oge-header-height", `${height}px`);
+        }
+    }
+
+    private observeHeaderResize(): void {
+        const nav = document.getElementById("oge-shell-nav");
+        if (!nav || typeof ResizeObserver === "undefined") {
+            return;
+        }
+        const observer = new ResizeObserver(() => this.syncHeaderHeight());
+        observer.observe(nav);
     }
 
     private renderNav(): void {
@@ -264,6 +293,7 @@ export class OgeShell {
                         <span class="oge-shell-stats-label">Stats</span>
                     </button>
                 </div>
+                <div class="oge-shell-semester-controls" id="oge-shell-semester-controls"></div>
                 <div class="oge-shell-nav-right" id="oge-shell-nav-right">
                     <div class="oge-shell-right-controls" id="oge-shell-right-controls"></div>
                     <div class="oge-shell-theme-controls" id="oge-shell-theme-controls"></div>
@@ -299,8 +329,10 @@ export class OgeShell {
                 };
             }
 
+            this.renderSemesterControls();
             this.renderRightControls();
             this.renderThemeControls();
+            this.syncHeaderHeight();
         }
     }
 
@@ -313,9 +345,23 @@ export class OgeShell {
     }
 
     private ensureRightControlsMounted(): void {
+        const semesterControls = document.getElementById("oge-shell-semester-controls");
+        if (semesterControls && this.semesterHtml && semesterControls.childElementCount === 0) {
+            this.renderSemesterControls();
+        }
         const rightControls = document.getElementById("oge-shell-right-controls");
         if (rightControls && this.rightHtml && rightControls.childElementCount === 0) {
             this.renderRightControls();
+        }
+    }
+
+    private renderSemesterControls(): void {
+        const semesterControls = document.getElementById("oge-shell-semester-controls");
+        if (semesterControls) {
+            setHtmlContent(semesterControls, this.semesterHtml);
+            if (this.semesterBinder) {
+                this.semesterBinder(semesterControls);
+            }
         }
     }
 

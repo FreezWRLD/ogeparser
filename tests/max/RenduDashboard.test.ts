@@ -23,35 +23,41 @@ test("RenduDashboardMax : aligne Ressources et SAÉ sur la même ligne avec dist
     const stats = sim.calculerStatsGlobales();
     const evalSem = new EvaluateurValidationBUT().evaluerSemestreEnCours(3, [{competence: 1, moyenne: stats.ueAverages[0]}]);
 
-    const html = new RenduDashboardMax().rendreDashboard({
+    const tabs = [{index: 0, label: "S3", fullLabel: "2026/2027-INFO-BUT-2-CDV-Semestre 3", isActive: true}];
+    const rendu = new RenduDashboardMax();
+    const semSelectorHtml = rendu.rendreSelecteurSemestres(tabs);
+    assert.ok(semSelectorHtml.includes("oge-header-semester-selector"));
+    assert.ok(semSelectorHtml.includes('data-action="switch-semester"'));
+    assert.ok(semSelectorHtml.includes('title="2026/2027-INFO-BUT-2-CDV-Semestre 3"'));
+
+    const html = rendu.rendreDashboard({
         simulateur: sim,
         stats,
         evalSem,
         ectsResult: null,
-        tabs: [{index: 0, label: "S3", fullLabel: "2026/2027-INFO-BUT-2-CDV-Semestre 3", isActive: true}],
+        tabs,
         activeSemNum: 3,
         expandedUEIndex: 0,
         poleViewMode: "all",
         juryDate: null
     });
 
-    const idxSemTabs = html.indexOf('oge-semester-tabs is-compact');
+    assert.equal(html.includes('oge-semester-tabs is-compact'), false, "Le sélecteur de semestres ne doit plus être dans le corps du dashboard");
     const idxHero = html.indexOf('class="oge-hero-card"');
-    assert.ok(idxSemTabs !== -1 && idxHero !== -1 && idxSemTabs < idxHero, "Le sélecteur de semestres doit précéder la carte hero");
-    assert.ok(html.includes('title="2026/2027-INFO-BUT-2-CDV-Semestre 3"'));
+    assert.ok(idxHero !== -1);
 
     const idxTop = html.indexOf('<div class="oge-ue-header-top">');
     const idxTitleGroupEnd = html.indexOf('<div class="oge-ue-score-group">');
     const idxFrames = html.indexOf('<div class="oge-ue-frames">');
-    assert.ok(idxTop !== -1 && idxTitleGroupEnd !== -1 && idxFrames !== -1);
+    const idxProgress = html.indexOf('<div class="oge-ue-progress-track"');
+    assert.ok(idxTop !== -1 && idxTitleGroupEnd !== -1 && idxFrames !== -1 && idxProgress !== -1);
     assert.ok(idxFrames > idxTitleGroupEnd, ".oge-ue-frames doit être placé sous .oge-ue-header-top");
 
-    assert.ok(html.includes("oge-ue-stat-box is-ressources"));
-    assert.ok(html.includes("oge-ue-stat-box is-sae"));
-    assert.ok(html.includes("oge-pole-dot is-ressources"));
-    assert.ok(html.includes("oge-pole-dot is-sae"));
-    assert.ok(html.includes("60%"));
-    assert.ok(html.includes("40%"));
+    const framesHtml = html.slice(idxFrames, idxProgress);
+    assert.ok(framesHtml.includes("oge-ue-stat-box is-ressources"));
+    assert.ok(framesHtml.includes("oge-ue-stat-box is-sae"));
+    assert.equal(framesHtml.includes("oge-pole-dot"), false, "Les points de couleur doivent être retirés des cases UE");
+    assert.equal(framesHtml.includes("oge-pole-weight"), false, "Les pourcentages doivent être retirés des cases UE");
     assert.ok(html.includes("14.50"));
     assert.ok(html.includes("16.00"));
     assert.ok(html.includes("oge-pole-header is-ressources"));
