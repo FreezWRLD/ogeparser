@@ -261,7 +261,7 @@ export class OgeShell {
                     </button>
                     <button type="button" class="oge-shell-stats-btn ${this.isStatsOpen ? "is-active" : ""}" id="oge-shell-stats-btn" aria-label="Parcours et statistiques" title="Parcours & comparaisons entre semestres">
                         ${renderIcon("chart")}
-                        <span>Stats</span>
+                        <span class="oge-shell-stats-label">Stats</span>
                     </button>
                 </div>
                 <div class="oge-shell-nav-right" id="oge-shell-nav-right">
