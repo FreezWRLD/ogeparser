@@ -55,4 +55,29 @@ test("RenduDashboardMax : aligne Ressources et SAÉ sur la même ligne avec dist
     assert.ok(html.includes("16.00"));
     assert.ok(html.includes("oge-pole-header is-ressources"));
     assert.ok(html.includes("oge-pole-header is-sae"));
+
+    // Mode Bilan (par défaut) : aucune action de simulation dans les cartes
+    assert.equal(html.includes("oge-note-edit-btn"), false);
+    assert.equal(html.includes('data-action="toggle-note"'), false);
+    assert.equal(html.includes("oge-res-add-btn"), false);
+    assert.equal(html.includes("oge-sim-toolbar"), false);
+
+    // Mode Simulation activé : barre dédiée, + Note, crayon et toggle visibles
+    const htmlSim = new RenduDashboardMax().rendreDashboard({
+        simulateur: sim,
+        stats,
+        evalSem,
+        ectsResult: null,
+        tabs: [{index: 0, label: "S3", fullLabel: "2026/2027-INFO-BUT-2-CDV-Semestre 3", isActive: true}],
+        activeSemNum: 3,
+        expandedUEIndex: 0,
+        poleViewMode: "all",
+        juryDate: null,
+        isSimulationMode: true
+    });
+    assert.ok(htmlSim.includes("oge-sim-toolbar"));
+    assert.ok(htmlSim.includes('id="oge-exit-sim-mode"'));
+    assert.ok(htmlSim.includes("oge-note-edit-btn"));
+    assert.ok(htmlSim.includes('data-action="toggle-note"'));
+    assert.ok(htmlSim.includes("oge-res-add-btn"));
 });

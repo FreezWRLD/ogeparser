@@ -58,6 +58,7 @@ export class MaxDashboard {
 
     private expandedUEIndex: number | null = null;
     private poleViewMode: "all" | "ressources" | "sae" = "all";
+    private isSimulationMode: boolean = false;
     private isAddModalOpen: boolean = false;
     private addFormResource: string = "";
     private addFormUEIndex: number | null = null;
@@ -132,6 +133,7 @@ export class MaxDashboard {
 
     private resetUiModalState(): void {
         this.expandedUEIndex = null;
+        this.isSimulationMode = false;
         this.isAddModalOpen = false;
         this.addFormResource = "";
         this.addFormUEIndex = null;
@@ -235,7 +237,9 @@ export class MaxDashboard {
         const root = document.getElementById(this.ROOT_ID);
         if (!root) return;
 
-        const stats = this.simulateur.calculerStatsGlobales();
+        const stats = this.isSimulationMode
+            ? this.simulateur.calculerStatsGlobales()
+            : this.simulateur.calculerStatsOfficielles();
         const formEl = document.getElementById("mainBilanForm");
         simplifierOngletsSemestresNatifs(formEl);
 
@@ -330,7 +334,8 @@ export class MaxDashboard {
             activeSemNum,
             expandedUEIndex: this.expandedUEIndex,
             poleViewMode: this.poleViewMode,
-            juryDate
+            juryDate,
+            isSimulationMode: this.isSimulationMode
         }));
 
         this.renderFloatingLayer();
@@ -353,7 +358,8 @@ export class MaxDashboard {
                 this.simulateur,
                 this.isAddModalOpen,
                 this.editingNote,
-                this.addFormResource
+                this.addFormResource,
+                this.isSimulationMode
             )
         );
     }
@@ -423,6 +429,7 @@ export class MaxDashboard {
 
         root.querySelectorAll<HTMLElement>('[data-action="toggle-note"]').forEach(row => {
             const basculer = (e: Event) => {
+                if (!this.isSimulationMode) return;
                 const target = e.target as HTMLElement;
                 const cliqueActionInterne = Boolean(target.closest('[data-action="remove-custom-note"], [data-action="edit-note"], button'));
                 const noteId = row.dataset.noteId;
@@ -433,6 +440,7 @@ export class MaxDashboard {
             };
             row.onclick = basculer;
             row.onkeydown = (e) => {
+                if (!this.isSimulationMode) return;
                 if (e.key === "Enter" || e.key === " ") {
                     const target = e.target as HTMLElement;
                     if (!target.closest("button")) {
@@ -446,6 +454,7 @@ export class MaxDashboard {
         root.querySelectorAll<HTMLElement>('[data-action="edit-note"]').forEach(btn => {
             btn.onclick = (e) => {
                 e.stopPropagation();
+                if (!this.isSimulationMode) return;
                 const noteId = btn.dataset.noteId ?? "";
                 const ueIdx = parseInt(btn.dataset.ueIndex ?? "-1", 10);
                 const ue = this.simulateur.Semestre.UEList[ueIdx];
@@ -471,6 +480,7 @@ export class MaxDashboard {
         root.querySelectorAll<HTMLElement>('[data-action="remove-custom-note"]').forEach(btn => {
             btn.onclick = (e) => {
                 e.stopPropagation();
+                if (!this.isSimulationMode) return;
                 const noteId = btn.dataset.noteId;
                 if (noteId) {
                     this.simulateur.supprimerNotePersonnalisee(noteId);
@@ -482,6 +492,7 @@ export class MaxDashboard {
         root.querySelectorAll<HTMLElement>('[data-action="start-add-note-res"]').forEach(btn => {
             btn.onclick = (e) => {
                 e.stopPropagation();
+                if (!this.isSimulationMode) return;
                 const ueVal = parseInt(btn.dataset.ue ?? "-1", 10);
                 this.editingNote = null;
                 this.addFormResource = btn.dataset.resName ?? "";
@@ -490,6 +501,28 @@ export class MaxDashboard {
                 this.render();
             };
         });
+
+        const openAddToolbarBtn = document.getElementById("oge-sim-open-add");
+        if (openAddToolbarBtn) {
+            openAddToolbarBtn.onclick = () => {
+                this.isSimulationMode = true;
+                this.editingNote = null;
+                this.addFormResource = "";
+                this.addFormUEIndex = null;
+                this.isAddModalOpen = true;
+                this.render();
+            };
+        }
+
+        const exitSimBtn = document.getElementById("oge-exit-sim-mode");
+        if (exitSimBtn) {
+            exitSimBtn.onclick = () => {
+                this.isSimulationMode = false;
+                this.isAddModalOpen = false;
+                this.editingNote = null;
+                this.render();
+            };
+        }
 
         const resetBtn = document.getElementById("oge-reset-all-sim");
         if (resetBtn) {
@@ -502,7 +535,7 @@ export class MaxDashboard {
         const copyBtn = document.getElementById("oge-copy-synthesis");
         if (copyBtn) {
             copyBtn.onclick = () => {
-                const text = this.simulateur.genererTexteSynthese();
+                const text = this.simulateur.genererTexteSynthese(this.isSimulationMode);
                 navigator.clipboard.writeText(text).then(() => {
                     copyBtn.textContent = "Synthèse copiée";
                     setTimeout(() => {
@@ -536,6 +569,13 @@ export class MaxDashboard {
         if (fabBtn) {
             fabBtn.onclick = (e) => {
                 e.stopPropagation();
+                if (!this.isSimulationMode) {
+                    this.isSimulationMode = true;
+                    this.editingNote = null;
+                    this.isAddModalOpen = false;
+                    this.render();
+                    return;
+                }
                 this.editingNote = null;
                 this.addFormResource = "";
                 this.addFormUEIndex = null;

@@ -105,3 +105,30 @@ test("SimulateurNotes (DIP) : délègue bien le calcul à la stratégie injecté
     const stats = sim.calculerStatsUE(0, semestre.UEList[0]);
     assert.equal(stats.average, 17.25);
 });
+
+test("SimulateurNotes : calculerStatsOfficielles et extraireNotesPourUE(..., false) ignorent les simulations actives (#5)", () => {
+    const semestre = creerSemestreTest();
+    const sim = new SimulateurNotes(semestre, new StrategieCalculPolesBUT());
+
+    const notesInit = sim.extraireNotesPourUE(0, semestre.UEList[0]);
+    sim.basculerNote(notesInit[0].id);
+    sim.ajouterNotePersonnalisee({
+        nomRessource: "R1.01 Initiation Dev",
+        noteBrute: 20,
+        bareme: 20,
+        coefficient: 2,
+        repliquer: false,
+        ueIndexCible: 0,
+        ueIndexFallback: 0
+    });
+
+    const statsSim = sim.calculerStatsGlobales();
+    const statsOff = sim.calculerStatsOfficielles();
+    assert.equal(statsSim.isSimulated, true);
+    assert.equal(statsOff.isSimulated, false);
+    assert.equal(statsOff.ueAverages[0], 12);
+    assert.equal(sim.compterNotesOfficielles(), 5);
+    assert.equal(sim.compterNotesPubliees(), 6);
+    assert.equal(sim.extraireNotesPourUE(0, semestre.UEList[0], false).length, 3);
+    assert.equal(sim.extraireNotesPourUE(0, semestre.UEList[0], true).length, 4);
+});
