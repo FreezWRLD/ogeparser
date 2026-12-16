@@ -1,12 +1,12 @@
 {
   "name": "oge-parser",
-  "version": "9.0.0",
+  "version": "10.0.0",
   "description": "Suite d'extensions pour calculer et analyser les moyennes sur le bilan des notes de OGE (IUT Dijon)",
   "main": "Model/ContentScript.bundle.js",
   "scripts": {
     "dev": "node scripts/dev.js",
     "typecheck": "tsc --noEmit",
-    "test": "tsc -p tsconfig.test.json && node --test \".test-dist/tests/**/*.test.js\"",
+    "test": "tsc -p tsconfig.test.json && node scripts/test.js",
     "build": "webpack",
     "build:basic": "webpack --env version=basic",
     "build:origin": "webpack --env version=origin",

@@ -11,7 +11,7 @@ import zipfile
 VERSIONS = {
     "basic": "5.7.0",
     "origin": "5.8.0",
-    "max": "9.0.0"
+    "max": "10.0.0"
 }
 TARGETS = ["chrome", "firefox"]
 REPO_URL = "https://github.com/FreezWRLD/ogeparser"
@@ -161,6 +161,39 @@ def pack_firefox_selfhosted(version):
     return True
 
 
+def pack_source(version):
+    if version != "max":
+        return False
+
+    ver_str = VERSIONS.get(version, "10.0.0")
+    zip_path = os.path.join("dist", f"oge-parser-{version}-source-v{ver_str}.zip")
+    include_dirs = ("src", "manifests", os.path.join("assets", "icons"), "scripts", "tests")
+    include_files = (
+        "package.json",
+        "package-lock.json",
+        "tsconfig.json",
+        "tsconfig.test.json",
+        "webpack.config.js",
+        "README.md",
+        "CHANGELOG.md",
+    )
+
+    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
+        for file_name in include_files:
+            if os.path.isfile(file_name):
+                z.write(file_name, file_name)
+        for dir_name in include_dirs:
+            if not os.path.isdir(dir_name):
+                continue
+            for root, _, files in os.walk(dir_name):
+                for file in files:
+                    full_path = os.path.join(root, file)
+                    z.write(full_path, full_path)
+
+    print(f"Created {zip_path} ({os.path.getsize(zip_path)} bytes)")
+    return True
+
+
 def main():
     selected_version = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] != "all" else None
     selected_target = sys.argv[2] if len(sys.argv) > 2 and sys.argv[2] != "all" else None
@@ -175,6 +208,7 @@ def main():
                 count += 1
         pack_userscript(v)
         pack_firefox_selfhosted(v)
+        pack_source(v)
     print(f"\nDone: {count} zip packages created.")
 
 

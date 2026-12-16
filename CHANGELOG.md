@@ -1,0 +1,71 @@
+# Changelog — OGE Parser
+
+Toutes les évolutions notables de **OGE Parser (Max)** sont documentées ici.
+
+## [v10.0.0] — 2026-12-16
+
+### Nouveautés (v10.0.0)
+
+- **Détection persistante et acquittement des nouvelles notes (`#8`)** :
+  - Repérage automatique des nouvelles évaluations publiées entre deux visites sur `bilanEtu.xhtml` et `detailsEtu.xhtml`, avec sauvegarde par étudiant et par semestre.
+  - Bandeau récapitulatif en haut du bilan avec raccourci vers l'UE concernée, pastilles de compteur sur les cartes UE, badge sur les notes concernées et boutons individuels **Vu** / **Tout marquer comme vu** (faisant aussi disparaître les badges natifs OGE après acquittement).
+- **Schéma radar des compétences (`#9`)** :
+  - Panneau repliable **Profil de compétences** affichant un graphique polygonal/hexagonal SVG des moyennes de compétences par rapport au seuil de validation (`10/20`) et au plancher (`8/20`), avec légende explicite et repli automatique en barres sous 3 compétences.
+- **Séparation stricte mode Bilan / mode Simulation (`#5`)** :
+  - Le tableau de bord affiche désormais par défaut les données officielles strictes (sans aucune simulation active).
+  - Entrée explicite dans le **Mode simulation** via le bouton flottant `+`, avec barre d'outils dédiée (`+ Ajouter une note`, `Réinitialiser`, `Quitter la simulation`) et compteur différencié entre notes officielles et simulées.
+- **Distinction et alignement Ressources / SAÉ (`#6`)** :
+  - Alignement des pôles **Ressources** et **SAÉ** sur une même ligne dans chaque carte UE avec badges et codes couleur distincts.
+- **Sélecteurs de semestres déplacés et simplifiés (`#7`)** :
+  - Onglets compacts normalisés (`S1`..`S6`, désambiguïsés en cas de doublons avec libellé complet au survol) intégrés dans le tableau de bord `bilanEtu.xhtml`, la vue `detailsEtu.xhtml` et `absencesEtu.xhtml`.
+- **Architecture, règles métier BUT & tests (`#17`, `#18`, `#19`, `#21`)** :
+  - Refonte SOLID (SRP, DIP, OCP, suppression des singletons), remplacement complet de `NaN` par `number | null`, règles métier BUT configurables (`EvaluateurValidationBUT`, `ReglesValidationBUT` : RCUE, dette BUT 1 → BUT 2, compétences terminales BUT 2, validation stricte ≥ 10 en BUT 3, ECTS configurables) et ajout d'une suite de **39 tests unitaires** (`node:test`).
+- **Documentation & transparence (`#15`, `#16`)** :
+  - Ajout des crédits explicites à **Helix (`helix7090`)**, auteur original d'OGE Parser v5.7, mention du statut de projet étudiant non officiel de l'IUT de Dijon et bouton **Chrome Web Store** dans le README.
+
+### Corrections & Sécurité
+
+- **Parsing SAÉ, coefficients et dates (`#12`, `#13`)** : extraction fiable des moyennes et coefficients SAÉ (y compris avec `<span>` inséré avant le coefficient ou ressource neutralisée à coefficient `0`), et filtrage des dates et mentions programmées (`note programmée`, `à venir`) lors du parsing des notes.
+- **Boutons de mode en thème clair (`#14`)** : conservation des boutons **Max / Origin / Basic** lors du basculement vers le mode clair et adoption propre des nœuds DOM via `importNode`.
+- **Barre supérieure sur mobile (`#4`)** : suppression des superpositions de boutons sur petits écrans.
+- **Accessibilité WCAG AA (`#10`)** : amélioration des contrastes en modes Clair/Sombre, ajout d'attributs ARIA (`role`, `aria-expanded`, `aria-pressed`, `aria-label`) et visibilité du focus clavier.
+- **Sécurité XSS (`#20`)** : échappement systématique des données OGE et saisies utilisateur (`escapeHtml`, `setHtmlContent`) et suppression du code mort.
+
+### Packs à déployer (v10.0.0)
+
+- **Chrome Web Store** : `dist/oge-parser-max-chrome-v10.0.0.zip`
+- **Firefox Add-ons (AMO)** : `dist/oge-parser-max-firefox-v10.0.0.zip` + archive source `dist/oge-parser-max-source-v10.0.0.zip`
+- **Userscripts** : `dist/oge-parser-max.user.js` (`dist/oge-parser-origin.user.js`, `dist/oge-parser-basic.user.js`)
+- **Firefox auto-hébergé** : `dist/oge-parser-max-firefox-selfhosted-unsigned-v10.0.0.zip` + `dist/updates.json`
+
+---
+
+## [v9.0.0] — 2026-12-14
+
+- **Page Assiduité (`absencesEtu.xhtml`)** : récapitulatif heures d'absences et retards (justifiés/injustifiés), bulle de statut **Bonus / Malus (Article 15)** et thèmes Clair/Sombre.
+- **Page Résultats (`resultatEtu.xhtml`)** : cartes de décision du jury stylisées et boutons de téléchargement PDF pleine largeur.
+- **Accueil & pages natives (`home.xhtml`, `dossierEtu.xhtml`, `planningEtu.xhtml`)** : thèmes Clair/Sombre unifiés (dont FullCalendar) et bordures des tuiles d'accueil harmonisées.
+- **Injection `document_start`** : application immédiate du thème pour supprimer le flash blanc.
+- **Origin au défilement** : fond radial fixe (`body.oge-show-raw-tables::before`) éliminant la séparation horizontale.
+
+## [v8.0.0] — 2026-12-14
+
+- **Simulateur** : coefficient configurable jusqu'à `40` et case à cocher pour répliquer ou non une note simulée sur les autres UE partageant la matière.
+
+## [v7.3.0] — 2026-12-14
+
+- **Enveloppe unifiée (`/oge/*`)** : menu latéral moderne, bascule rapide Clair/Sombre et liens de signalement de bugs.
+- **Synchronisation silencieuse & Stats** : préchargement des semestres en arrière-plan, changement instantané en mémoire, panneau **Parcours & comparaisons** (timeline S1–S6, courbes, RCUE).
+- **Compétences & BUT 2** : bandeaux couleur `C1`–`C6`, switch Tout / Ressources / SAÉ, coefficients inline `xCOEF`, statut violet **Bloqué** en BUT 2 (`C1`, `C2`, `C6`) et fiche `detailsEtu.xhtml` ancrée au défilement.
+
+## [v7.2.0 / v7.2.1] — 2026-12-10
+
+- Ajout de la vue dédiée **Par matière (`detailsEtu.xhtml`)**, packaging **Userscripts** (`.user.js`) et support **Safari macOS** via CI.
+
+## [v7.1.0] — 2026-12-09
+
+- Simulation par modification directe d'une note existante (crayon, barème au choix, bouton Rétablir) et corrections de contrastes/superpositions.
+
+## [v7.0.0 / v7.0.1] — 2026-12-07
+
+- Refonte modulaire **Basic (`v5.7.0`) / Origin (`v5.8.0`) / Max (`v7.0.0`)**, tableau de bord Max, thèmes Clair/Sombre, simulateur d'ajout/désactivation de notes et publication AMO.

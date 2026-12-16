@@ -23,6 +23,9 @@
     <a href="#installation-universelle">
       <img src="https://img.shields.io/badge/Installer_l'extension-2ea44f?style=for-the-badge&logo=javascript&logoColor=white" alt="Installer l'extension" />
     </a>
+    <a href="https://chromewebstore.google.com/detail/oge-parser-max/hkfcnjcedlbdedgoeeadhbdllmkgipfb?hl=fr">
+      <img src="https://img.shields.io/badge/Chrome_Web_Store-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Chrome Web Store" />
+    </a>
     <a href="https://addons.mozilla.org/firefox/addon/oge-parser-max/">
       <img src="https://img.shields.io/badge/Firefox-FF7139?style=for-the-badge&logo=firefox-browser&logoColor=white" alt="Firefox" />
     </a>
@@ -78,27 +81,44 @@
 - [Les 3 versions disponibles](#les-3-extensions)
 - [Crédits, origine du projet & propriété intellectuelle](#credits-et-propriete-intellectuelle)
 - [Architecture du projet](#developpement)
-- [Compilation et empaquetage](#compilation-et-empaquetage)
+- [Compilation et empaquetage](#compilation-tests-et-empaquetage)
+- [Changelog](CHANGELOG.md)
 
 ---
 
 ## Fonctionnalités
 
 <details open>
-<summary><strong>Découvrir les fonctionnalités de OGE Parser Max</strong></summary>
+<summary><strong>Découvrir les fonctionnalités de OGE Parser (avec la version d'apparition à gauche de chaque nom)</strong></summary>
 
 - **Bilan étudiant (`bilanEtu.xhtml`)** :
-  - Bandeaux des **6 compétences BUT Informatique** en couleur (`Réaliser`, `Optimiser`, `Administrer`, `Gérer`, `Conduire`, `Collaborer`) avec barre de progression intégrée et cadres **Ressources** / **SAÉ**.
-  - Vue dépliée avec switch **Tout / Ressources / SAÉ**, affichage côte à côte sur grand écran et regroupement des notes de même type.
-  - **Simulateur de notes** : ajout, modification ou désactivation temporaire de notes avec recalcul instantané des moyennes, du suivi par compétence (ou ECTS lorsque renseignés) et du statut (`Valide`, `Passe`, `Invalide`, `Bloqué` en BUT 2 sur C1/C2/C6 ou dette BUT 1 non validée, et validation stricte ≥ 10 en BUT 3).
-  - Bascule instantanée entre les vues **Max**, **Origin** et **Basic** + mémorisation du dernier semestre sélectionné.
+  - `v5.7.0` **Calcul des moyennes par UE, pôles et matières** : calcul automatique des moyennes (UE, Pôle Ressources, Pôle SAÉ, Ressources et SAÉ) selon la pondération officielle BUT, colorées selon le barème (`Vert` ≥ 10, `Orange` 8–10, `Rouge` < 8, `Noir` N/A) et recalculées au changement d'onglet AJAX.
+  - `v5.8.0` **Mode Origin (glassmorphisme)** : tableau OGE natif restylisé en cartes translucides, hiérarchie de pastilles, coefficients `xNombre` colorés (`1` à `10`) et support complet des anciens semestres post-jury à 6 colonnes (`Vous`, `Promo`, `Mini`, `Maxi`, `Rang`).
+  - `v7.0.0` **Tableau de bord Max & bascule multi-vues** : dashboard interactif regroupé par ressource/SAÉ avec moyenne générale, statut (`Valide`, `Passe`, `Invalide`), suivi des compétences / ECTS, barres de progression et bascule instantanée entre **Max**, **Origin** et **Basic**.
+  - `v7.0.0` **Thème Clair / Sombre** : thème persisté et appliqué aux 3 vues (`Max`, `Origin`, `Basic`).
+  - `v7.3.0` **Bandeaux des 6 compétences BUT Informatique** : couleurs dédiées (`C1 Réaliser`, `C2 Optimiser`, `C3 Administrer`, `C4 Gérer`, `C5 Conduire`, `C6 Collaborer`), barre de progression intégrée (`8px`) et cadres **Ressources / SAÉ**.
+  - `v7.3.0` **Switch Tout / Ressources / SAÉ & vue 2 colonnes** : affichage côte à côte sur grand écran, regroupement des notes de même type et coefficients inline (`xCOEF`).
+  - `v7.3.0` **Règles BUT avancées & statut Bloqué (BUT 2)** : détection du statut `Bloqué` (violet) sur `C1`, `C2`, `C6` lorsque `(S3 + S4) / 2 < 10`, gestion des dettes BUT 1 → BUT 2, validation stricte ≥ 10 en BUT 3, lueurs colorées et tooltips explicatifs.
+  - `v10.0.0` **Distinction et alignement Ressources / SAÉ** : alignement des pôles Ressources et SAÉ sur une même ligne dans chaque carte UE avec badges et codes couleur différenciés.
+  - `v10.0.0` **Sélecteurs de semestres compacts** : onglets normalisés (`S1`..`S6` avec désambiguïsation et libellé complet au survol) intégrés dans le dashboard, `detailsEtu.xhtml` et `absencesEtu.xhtml`.
+  - `v10.0.0` **Schéma radar des compétences** : panneau repliable affichant un graphique polygonal/hexagonal des moyennes de compétences face aux seuils (`10/20` et `8/20`), avec repli en barres sous 3 compétences.
+  - `v10.0.0` **Notifications & acquittement des nouvelles notes** : détection persistante des nouvelles notes entre deux visites, bandeau récapitulatif avec lien vers l'UE, pastilles par UE et boutons **Vu** / **Tout marquer comme vu** (synchronisés entre `bilanEtu.xhtml` et `detailsEtu.xhtml`).
+  - `v10.0.0` **Fiabilisation du parsing SAÉ & dates** : extraction robuste des moyennes et coefficients SAÉ (même avec balises imbriquées ou ressources neutralisées à coeff 0) et filtrage des dates et mentions programmées (`note programmée`, `à venir`).
+- **Simulateur de notes** :
+  - `v7.0.0` **Ajout, désactivation et propagation de notes** : activation/désactivation d'une note au clic, modale d'ajout (bouton `+` / `+ Note` par ressource avec combobox, steppers `-`/`+` et barème personnalisable) avec recalcul instantané des moyennes, compétences/ECTS et statut.
+  - `v7.1.0` **Modification directe d'une note existante** : bouton crayon au survol/focus ouvrant la modale préremplie sur le barème souhaité, contour pointillé bleu et bouton **Rétablir**.
+  - `v8.0.0` **Coefficient jusqu'à 40 & réplication optionnelle** : coefficient configurable jusqu'à `40` et case à cocher pour choisir de répliquer ou non une note simulée sur les autres UE partageant la matière.
+  - `v10.0.0` **Séparation stricte mode Bilan / mode Simulation** : affichage officiel par défaut isolé de toute simulation, entrée explicite dans le mode Simulation, barre d'outils dédiée (`+ Ajouter une note`, `Réinitialiser`, `Quitter la simulation`) et compteur de notes officielles vs simulées.
 - **Synchronisation silencieuse & Statistiques** :
-  - Synchronisation automatique en arrière-plan dès l'ouverture d'OGE (sans logo de chargement) et changement de semestre sans latence.
-  - Bouton **Stats** en haut à gauche ouvrant le panneau **Parcours & comparaisons** (timeline S1–S6, graphique d'évolution, courbes par compétence, bilans annuels RCUE).
-- **Détail par matière (`detailsEtu.xhtml`)** :
-  - Navigation latérale par UE/pôle, repérage des nouvelles notes et fiche de détail ancrée au défilement.
-- **Interface unifiée sur tout OGE** :
-  - Menu latéral moderne accessible sur toutes les pages, bascule rapide **Clair / Sombre** en haut à droite et liens directs vers les signalements de bugs.
+  - `v7.3.0` **Synchronisation automatique en arrière-plan** : préchargement silencieux de tous les semestres dès l'ouverture d'OGE (sans logo de chargement PrimeFaces), changement de semestre sans latence et mémorisation du dernier semestre sélectionné.
+  - `v7.3.0` **Panneau Stats — Parcours & comparaisons** : bouton **Stats** en haut à gauche ouvrant la timeline S1–S6, le graphique d'évolution, les courbes par compétence et les bilans annuels RCUE.
+- **Autres pages OGE & Interface unifiée** :
+  - `v7.2.0` **Vue Par matière (`detailsEtu.xhtml`)** : navigation latérale par UE/pôle, repérage des nouvelles notes et fiches détaillées (ancrées au défilement depuis `v7.3.0`, avec acquittement `Vu` depuis `v10.0.0`).
+  - `v7.3.0` **Enveloppe unifiée sur tout OGE (`/oge/*`)** : menu latéral moderne accessible sur toutes les pages, bascule rapide **Clair / Sombre** en haut à droite et liens de signalement de bugs (Extension + OGE).
+  - `v9.0.0` **Page Assiduité (`absencesEtu.xhtml`)** : récapitulatif des heures d'absences et retards (justifiés / injustifiés), bulle de statut **Bonus / Malus (Article 15)** (`< 10h` / B2E / SUAPS, `-2%`, `-5%`, risque de réorientation) et harmonisation Clair/Sombre.
+  - `v9.0.0` **Page Résultats (`resultatEtu.xhtml`)** : cartes de décision du jury stylisées et boutons de téléchargement PDF en grille responsive pleine largeur.
+  - `v9.0.0` **Pages natives unifiées & injection `document_start`** : thèmes Clair/Sombre sur `home.xhtml`, `dossierEtu.xhtml` et `planningEtu.xhtml` (FullCalendar) et application instantanée des styles dès `document_start` sans flash blanc.
+  - `v10.0.0` **Accessibilité WCAG AA & responsive mobile** : contrastes renforcés, attributs ARIA et focus clavier, barre supérieure sans superposition sur mobile et préservation des boutons de mode en thème clair.
 
 </details>
 
@@ -126,7 +146,8 @@ Fonctionne sur **Chrome, Edge, Brave, Firefox, Safari (macOS/iOS)** et **Android
 
 ### PC : Chrome / Edge / Brave (Chromium)
 
-- **Via Userscript** *(recommandé, mises à jour automatiques)* : installe [Violentmonkey](https://violentmonkey.github.io/) puis ouvre [**Max**](https://github.com/FreezWRLD/ogeparser/releases/latest/download/oge-parser-max.user.js).
+- **Via Chrome Web Store** *(recommandé sur PC, mises à jour automatiques)* : installe directement [**OGE Parser (Max)** sur le Chrome Web Store](https://chromewebstore.google.com/detail/oge-parser-max/hkfcnjcedlbdedgoeeadhbdllmkgipfb?hl=fr).
+- **Via Userscript** *(mises à jour automatiques)* : installe [Violentmonkey](https://violentmonkey.github.io/) puis ouvre [**Max**](https://github.com/FreezWRLD/ogeparser/releases/latest/download/oge-parser-max.user.js).
 - **Via archive `.zip` manuelle** *(sans mise à jour automatique)* :
   1. Télécharge et décompresse l'archive Chrome depuis les [Releases GitHub](https://github.com/FreezWRLD/ogeparser/releases/latest).
   2. Ouvre `chrome://extensions/` (ou `edge://extensions/`, `brave://extensions/`) et active le **Mode développeur**.
@@ -277,8 +298,8 @@ Variantes ciblées : `npm run dist:max`, `npm run dist:origin`, `npm run dist:ba
 
 Fichiers produits dans `dist/` :
 - **Userscripts** : `dist/oge-parser-max.user.js`, `dist/oge-parser-origin.user.js`, `dist/oge-parser-basic.user.js`
-- **Chrome Web Store / non-empaqueté** : `dist/oge-parser-max-chrome-v9.0.0.zip` (et `origin`, `basic`)
-- **Firefox Add-ons (AMO)** : `dist/oge-parser-max-firefox-v9.0.0.zip` (et `origin`, `basic`)
-- **Firefox auto-hébergé** : `dist/oge-parser-max-firefox-selfhosted-unsigned-v9.0.0.zip` + `dist/updates.json`
+- **Chrome Web Store / non-empaqueté** : `dist/oge-parser-max-chrome-v10.0.0.zip` (et `origin`, `basic`)
+- **Firefox Add-ons (AMO)** : `dist/oge-parser-max-firefox-v10.0.0.zip` + archive source `dist/oge-parser-max-source-v10.0.0.zip` (et `origin`, `basic`)
+- **Firefox auto-hébergé** : `dist/oge-parser-max-firefox-selfhosted-unsigned-v10.0.0.zip` + `dist/updates.json`
 
 </details>
