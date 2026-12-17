@@ -838,6 +838,11 @@ body.oge-theme-light .oge-sheet-row.is-current {
   }
 }
 
+body.oge-shell-active:has(#oge-max-root):not(.oge-show-raw-tables, .oge-show-basic-tables),
+body.oge-shell-active:has(#oge-details-root):not(.oge-details-native) {
+  overflow: hidden;
+}
+
 /* ==========================================================================
    Calques Pleine Page Tableau Max & Détail des Notes
    ========================================================================== */
@@ -1034,33 +1039,25 @@ body.oge-shell-active.oge-show-basic-tables #mainBilanForm {
 .oge-hero-status.is-valid {
   background: var(--oge-color-valid-bg);
   color: var(--oge-color-valid);
-  border-color: rgba(16, 185, 129, 0.5);
-  box-shadow: 0 0 18px rgba(16, 185, 129, 0.42);
-  text-shadow: 0 0 10px rgba(16, 185, 129, 0.45);
+  border-color: rgba(16, 185, 129, 0.48);
 }
 
 .oge-hero-status.is-pass {
   background: var(--oge-color-warning-bg);
   color: var(--oge-color-warning);
-  border-color: rgba(245, 158, 11, 0.52);
-  box-shadow: 0 0 18px rgba(245, 158, 11, 0.42);
-  text-shadow: 0 0 10px rgba(245, 158, 11, 0.45);
+  border-color: rgba(245, 158, 11, 0.48);
 }
 
 .oge-hero-status.is-invalid {
   background: var(--oge-color-danger-bg);
   color: var(--oge-color-danger);
-  border-color: rgba(244, 63, 94, 0.52);
-  box-shadow: 0 0 18px rgba(244, 63, 94, 0.42);
-  text-shadow: 0 0 10px rgba(244, 63, 94, 0.45);
+  border-color: rgba(244, 63, 94, 0.48);
 }
 
 .oge-hero-status.is-blocked {
   background: rgba(168, 85, 247, 0.18);
   color: #c084fc;
-  border-color: rgba(168, 85, 247, 0.55);
-  box-shadow: 0 0 20px rgba(168, 85, 247, 0.48);
-  text-shadow: 0 0 10px rgba(168, 85, 247, 0.45);
+  border-color: rgba(168, 85, 247, 0.5);
 }
 
 body.oge-theme-light .oge-hero-status.is-blocked {
@@ -1317,7 +1314,6 @@ body.oge-theme-light .oge-hero-status.is-blocked {
   background: rgba(168, 85, 247, 0.22);
   color: #d8b4fe;
   border: 1px solid rgba(168, 85, 247, 0.5);
-  box-shadow: 0 0 10px rgba(168, 85, 247, 0.35);
 }
 
 body.oge-theme-light .oge-ue-blocked-tag {
@@ -1367,12 +1363,10 @@ body.oge-theme-light .oge-ue-blocked-tag {
 
 .oge-pole-dot.is-ressources {
   background: #38bdf8;
-  box-shadow: 0 0 6px rgba(56, 189, 248, 0.55);
 }
 
 .oge-pole-dot.is-sae {
   background: #fbbf24;
-  box-shadow: 0 0 6px rgba(251, 191, 36, 0.55);
 }
 
 .oge-ue-stat-box b {
@@ -1402,8 +1396,9 @@ body.oge-theme-light .oge-pole-dot.is-sae {
   box-shadow: none;
 }
 
-@media (max-width: 480px) {
+@media (max-width: 520px) {
   .oge-ue-frames {
+    flex-wrap: wrap;
     gap: 6px;
   }
 
@@ -1454,7 +1449,6 @@ body.oge-theme-light .oge-pole-dot.is-sae {
   color: #d8b4fe;
   border-color: rgba(168, 85, 247, 0.52);
   background: rgba(168, 85, 247, 0.2);
-  box-shadow: 0 0 12px rgba(168, 85, 247, 0.35);
 }
 
 body.oge-theme-light .oge-ue-badge.Violet {
@@ -3907,23 +3901,20 @@ body.oge-theme-light .oge-abs-status-wrap {
 
 .oge-abs-status.is-valid {
   background: var(--oge-color-valid-bg);
-  border-color: rgba(16, 185, 129, 0.5);
+  border-color: rgba(16, 185, 129, 0.48);
   color: var(--oge-color-valid);
-  box-shadow: 0 0 16px rgba(16, 185, 129, 0.35);
 }
 
 .oge-abs-status.is-warning {
   background: var(--oge-color-warning-bg);
-  border-color: rgba(245, 158, 11, 0.5);
+  border-color: rgba(245, 158, 11, 0.48);
   color: var(--oge-color-warning);
-  box-shadow: 0 0 16px rgba(245, 158, 11, 0.35);
 }
 
 .oge-abs-status.is-danger {
   background: var(--oge-color-danger-bg);
-  border-color: rgba(244, 63, 94, 0.55);
+  border-color: rgba(244, 63, 94, 0.52);
   color: var(--oge-color-danger);
-  box-shadow: 0 0 18px rgba(244, 63, 94, 0.4);
 }
 
 .oge-abs-hint {
@@ -5265,6 +5256,7 @@ body.oge-theme-light .oge-new-mod-tag {
 
 /* ==========================================================================
    Statistiques officielles du jury (semestres passés : Vous / Promo / Min / Max / Rang)
+   Palette alignée sur les couleurs de base de l'extension (neutre + sémantique notes/rangs).
    ========================================================================== */
 .oge-ue-stat-box-values {
   display: inline-flex;
@@ -5275,19 +5267,19 @@ body.oge-theme-light .oge-new-mod-tag {
 
 .oge-jury-adj-star {
   margin-left: 2px;
-  color: var(--oge-accent-blue);
-  font-weight: 800;
+  color: var(--oge-text-tertiary);
+  font-weight: 700;
 }
 
 .oge-jury-hero-panel {
   margin-top: 14px;
-  padding: 12px 14px;
+  padding: 13px 15px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--oge-glass-card);
+  border: 1px solid var(--oge-glass-border);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 11px;
 }
 
 .oge-jury-hero-head {
@@ -5303,7 +5295,7 @@ body.oge-theme-light .oge-new-mod-tag {
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--oge-accent-blue);
+  color: var(--oge-text-secondary);
 }
 
 .oge-jury-hero-badges {
@@ -5316,9 +5308,9 @@ body.oge-theme-light .oge-new-mod-tag {
 .oge-jury-adj-pill {
   padding: 2px 8px;
   border-radius: 9999px;
-  background: rgba(56, 189, 248, 0.14);
-  border: 1px solid rgba(56, 189, 248, 0.34);
-  color: #38bdf8;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: var(--oge-text-secondary);
   font-size: 11px;
   font-weight: 700;
 }
@@ -5342,7 +5334,7 @@ body.oge-theme-light .oge-new-mod-tag {
   padding: 8px 10px;
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.09);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -5419,15 +5411,15 @@ body.oge-theme-light .oge-new-mod-tag {
 }
 
 .oge-jury-rank-badge.is-bon {
-  background: rgba(56, 189, 248, 0.16);
-  border-color: rgba(56, 189, 248, 0.4);
-  color: #38bdf8;
+  background: rgba(234, 179, 8, 0.16);
+  border-color: rgba(234, 179, 8, 0.4);
+  color: #fde047;
 }
 
 .oge-jury-rank-badge.is-moyen {
-  background: rgba(245, 158, 11, 0.16);
-  border-color: rgba(245, 158, 11, 0.4);
-  color: #fbbf24;
+  background: rgba(249, 115, 22, 0.16);
+  border-color: rgba(249, 115, 22, 0.42);
+  color: #fb923c;
 }
 
 .oge-jury-rank-badge.is-faible {
@@ -5453,7 +5445,7 @@ body.oge-theme-light .oge-new-mod-tag {
   position: relative;
   height: 8px;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.09);
   overflow: visible;
 }
 
@@ -5462,7 +5454,7 @@ body.oge-theme-light .oge-new-mod-tag {
 }
 
 .oge-jury-gauge.is-mini .oge-jury-gauge-track {
-  height: 4px;
+  height: 5px;
 }
 
 .oge-jury-gauge-range {
@@ -5470,7 +5462,7 @@ body.oge-theme-light .oge-new-mod-tag {
   top: 0;
   bottom: 0;
   border-radius: 9999px;
-  background: rgba(56, 189, 248, 0.28);
+  background: rgba(226, 232, 240, 0.24);
 }
 
 .oge-jury-gauge-mid {
@@ -5479,17 +5471,17 @@ body.oge-theme-light .oge-new-mod-tag {
   top: -1px;
   bottom: -1px;
   width: 1px;
-  background: rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.26);
 }
 
 .oge-jury-gauge-promo {
   position: absolute;
-  top: -2px;
-  bottom: -2px;
+  top: -3px;
+  bottom: -3px;
   width: 2px;
   transform: translateX(-50%);
   border-radius: 2px;
-  background: #cbd5e1;
+  background: #e2e8f0;
 }
 
 .oge-jury-gauge-you {
@@ -5500,8 +5492,8 @@ body.oge-theme-light .oge-new-mod-tag {
   transform: translate(-50%, -50%);
   border-radius: 9999px;
   border: 2px solid #0f1015;
-  background: var(--oge-accent-blue);
-  box-shadow: 0 0 8px rgba(56, 189, 248, 0.45);
+  background: var(--oge-text-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
 }
 
 .oge-jury-gauge.is-compact .oge-jury-gauge-you {
@@ -5510,22 +5502,23 @@ body.oge-theme-light .oge-new-mod-tag {
 }
 
 .oge-jury-gauge.is-mini .oge-jury-gauge-you {
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
   border-width: 1.5px;
 }
 
-.oge-jury-gauge-you.Green { background: #34d399; box-shadow: 0 0 8px rgba(52, 211, 153, 0.5); }
-.oge-jury-gauge-you.Orange { background: #fbbf24; box-shadow: 0 0 8px rgba(251, 191, 36, 0.5); }
-.oge-jury-gauge-you.Red { background: #fb7185; box-shadow: 0 0 8px rgba(251, 113, 133, 0.5); }
+.oge-jury-gauge-you.Green { background: var(--oge-color-valid); }
+.oge-jury-gauge-you.Orange { background: var(--oge-color-warning); }
+.oge-jury-gauge-you.Red { background: var(--oge-color-danger); }
 .oge-jury-gauge-you.Black { background: #f8fafc; }
 
 .oge-jury-gauge-legend {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  font-size: 10.5px;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font-size: 11px;
   color: var(--oge-text-tertiary);
 }
 
@@ -5543,25 +5536,32 @@ body.oge-theme-light .oge-new-mod-tag {
   width: 14px;
   height: 5px;
   border-radius: 9999px;
-  background: rgba(56, 189, 248, 0.4);
+  background: rgba(226, 232, 240, 0.36);
 }
 
 .oge-jury-leg-item i.is-promo {
   width: 2px;
-  height: 9px;
-  background: #cbd5e1;
+  height: 10px;
+  background: #e2e8f0;
 }
 
 .oge-jury-leg-item i.is-you {
   width: 8px;
   height: 8px;
   border-radius: 9999px;
-  background: #34d399;
+  background: var(--oge-color-valid);
 }
+
+.oge-jury-leg-item i.is-you.Green { background: var(--oge-color-valid); }
+.oge-jury-leg-item i.is-you.Orange { background: var(--oge-color-warning); }
+.oge-jury-leg-item i.is-you.Red { background: var(--oge-color-danger); }
+.oge-jury-leg-item i.is-you.Black { background: #f8fafc; }
 
 /* Stats sur carte UE */
 .oge-ue-jury-block {
   margin-top: 2px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -5571,9 +5571,9 @@ body.oge-theme-light .oge-new-mod-tag {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px 12px;
-  font-size: 11.5px;
-  color: var(--oge-text-tertiary);
+  gap: 6px 14px;
+  font-size: 12px;
+  color: var(--oge-text-secondary);
 }
 
 .oge-ue-jm-item {
@@ -5597,13 +5597,13 @@ body.oge-theme-light .oge-new-mod-tag {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px 10px;
-  padding: 6px 10px;
+  gap: 6px 12px;
+  padding: 7px 10px;
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  font-size: 11px;
-  color: var(--oge-text-tertiary);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  font-size: 11.5px;
+  color: var(--oge-text-secondary);
 }
 
 .oge-pj-item {
@@ -5626,21 +5626,22 @@ body.oge-theme-light .oge-new-mod-tag {
   margin-left: auto;
 }
 
-/* Bandeau 5 colonnes par ressource / SAÉ dépliée */
+/* Bandeau 5 colonnes intégré sous l'en-tête de chaque ressource / SAÉ dépliée */
 .oge-res-jury-strip {
-  padding: 6px 8px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  padding: 9px 12px 10px;
+  border-radius: 0;
+  background: rgba(255, 255, 255, 0.025);
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
 }
 
 .oge-res-jury-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 4px;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.45fr) minmax(0, 0.75fr) minmax(0, 0.75fr) minmax(0, 1fr);
+  gap: 8px;
   align-items: center;
 }
 
@@ -5652,7 +5653,7 @@ body.oge-theme-light .oge-new-mod-tag {
 }
 
 .oge-rj-label {
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -5662,9 +5663,9 @@ body.oge-theme-light .oge-new-mod-tag {
 .oge-rj-val {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   flex-wrap: wrap;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--oge-text-primary);
@@ -5675,27 +5676,57 @@ body.oge-theme-light .oge-new-mod-tag {
 .oge-rj-val.Red { color: var(--oge-color-danger); }
 
 /* Thème clair WCAG 2.1 AA */
-body.oge-theme-light .oge-jury-hero-panel,
-body.oge-theme-light .oge-pole-jury-bar,
-body.oge-theme-light .oge-res-jury-strip {
-  background: rgba(255, 255, 255, 0.72);
+body.oge-theme-light .oge-jury-hero-panel {
+  background: rgba(255, 255, 255, 0.78);
   border-color: rgba(15, 23, 42, 0.12);
 }
 
+body.oge-theme-light .oge-pole-jury-bar {
+  background: rgba(255, 255, 255, 0.85);
+  border-color: rgba(15, 23, 42, 0.11);
+  color: #334155;
+}
+
+body.oge-theme-light .oge-res-jury-strip {
+  background: rgba(15, 23, 42, 0.025);
+  border-bottom-color: rgba(15, 23, 42, 0.09);
+}
+
+body.oge-theme-light .oge-ue-jury-block {
+  border-top-color: rgba(15, 23, 42, 0.08);
+}
+
+body.oge-theme-light .oge-ue-jury-metrics {
+  color: #334155;
+}
+
+body.oge-theme-light .oge-ue-jm-item b,
+body.oge-theme-light .oge-pj-item b,
+body.oge-theme-light .oge-rj-val {
+  color: #0f172a;
+}
+
+body.oge-theme-light .oge-rj-label {
+  color: #475569;
+}
+
 body.oge-theme-light .oge-jury-kpi {
-  background: rgba(233, 241, 247, 0.68);
+  background: #ffffff;
   border-color: rgba(15, 23, 42, 0.1);
 }
 
-body.oge-theme-light .oge-jury-hero-title,
+body.oge-theme-light .oge-jury-hero-title {
+  color: #334155;
+}
+
 body.oge-theme-light .oge-jury-adj-star {
-  color: #0369a1;
+  color: #475569;
 }
 
 body.oge-theme-light .oge-jury-adj-pill {
-  background: rgba(3, 105, 161, 0.12);
-  border-color: rgba(3, 105, 161, 0.32);
-  color: #0369a1;
+  background: rgba(15, 23, 42, 0.06);
+  border-color: rgba(15, 23, 42, 0.16);
+  color: #334155;
 }
 
 body.oge-theme-light .oge-jury-kpi-value.Green,
@@ -5721,39 +5752,40 @@ body.oge-theme-light .oge-jury-delta.is-neg {
 }
 
 body.oge-theme-light .oge-jury-rank-badge.is-excellent {
-  background: rgba(6, 95, 70, 0.12);
+  background: rgba(16, 185, 129, 0.14);
   border-color: rgba(6, 95, 70, 0.32);
   color: #065f46;
 }
 
 body.oge-theme-light .oge-jury-rank-badge.is-bon {
-  background: rgba(3, 105, 161, 0.12);
-  border-color: rgba(3, 105, 161, 0.32);
-  color: #0369a1;
+  background: rgba(234, 179, 8, 0.16);
+  border-color: rgba(133, 77, 14, 0.34);
+  color: #854d0e;
 }
 
 body.oge-theme-light .oge-jury-rank-badge.is-moyen {
-  background: rgba(146, 64, 14, 0.12);
-  border-color: rgba(146, 64, 14, 0.32);
-  color: #92400e;
+  background: rgba(249, 115, 22, 0.14);
+  border-color: rgba(154, 52, 18, 0.34);
+  color: #9a3412;
 }
 
 body.oge-theme-light .oge-jury-rank-badge.is-faible {
-  background: rgba(159, 18, 57, 0.12);
+  background: rgba(244, 63, 94, 0.14);
   border-color: rgba(159, 18, 57, 0.32);
   color: #9f1239;
 }
 
 body.oge-theme-light .oge-jury-gauge-track {
-  background: rgba(15, 23, 42, 0.12);
+  background: rgba(15, 23, 42, 0.11);
 }
 
-body.oge-theme-light .oge-jury-gauge-range {
-  background: rgba(3, 105, 161, 0.25);
+body.oge-theme-light .oge-jury-gauge-range,
+body.oge-theme-light .oge-jury-leg-item i.is-range {
+  background: rgba(100, 116, 139, 0.32);
 }
 
 body.oge-theme-light .oge-jury-gauge-mid {
-  background: rgba(15, 23, 42, 0.3);
+  background: rgba(15, 23, 42, 0.26);
 }
 
 body.oge-theme-light .oge-jury-gauge-promo,
@@ -5763,14 +5795,18 @@ body.oge-theme-light .oge-jury-leg-item i.is-promo {
 
 body.oge-theme-light .oge-jury-gauge-you {
   border-color: #ffffff;
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.28);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.28);
 }
 
 body.oge-theme-light .oge-jury-gauge-you.Green,
-body.oge-theme-light .oge-jury-leg-item i.is-you { background: #065f46; }
-body.oge-theme-light .oge-jury-gauge-you.Orange { background: #92400e; }
-body.oge-theme-light .oge-jury-gauge-you.Red { background: #9f1239; }
-body.oge-theme-light .oge-jury-gauge-you.Black { background: #0f172a; }
+body.oge-theme-light .oge-jury-leg-item i.is-you,
+body.oge-theme-light .oge-jury-leg-item i.is-you.Green { background: #065f46; }
+body.oge-theme-light .oge-jury-gauge-you.Orange,
+body.oge-theme-light .oge-jury-leg-item i.is-you.Orange { background: #92400e; }
+body.oge-theme-light .oge-jury-gauge-you.Red,
+body.oge-theme-light .oge-jury-leg-item i.is-you.Red { background: #9f1239; }
+body.oge-theme-light .oge-jury-gauge-you.Black,
+body.oge-theme-light .oge-jury-leg-item i.is-you.Black { background: #0f172a; }
 
 /* Responsif mobile */
 @media (max-width: 640px) {
@@ -5779,8 +5815,19 @@ body.oge-theme-light .oge-jury-gauge-you.Black { background: #0f172a; }
   }
 
   .oge-res-jury-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 8px 6px;
+  }
+
+  .oge-res-jury-cell:nth-child(1),
+  .oge-res-jury-cell:nth-child(2) {
+    grid-column: span 3;
+  }
+
+  .oge-res-jury-cell:nth-child(3),
+  .oge-res-jury-cell:nth-child(4),
+  .oge-res-jury-cell:nth-child(5) {
+    grid-column: span 2;
   }
 
   .oge-ue-jm-item.is-rank,
@@ -5789,8 +5836,12 @@ body.oge-theme-light .oge-jury-gauge-you.Black { background: #0f172a; }
   }
 }
 
-@media (max-width: 420px) {
+@media (max-width: 480px) {
   .oge-jury-kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .oge-jury-kpi:last-child {
+    grid-column: 1 / -1;
   }
 }

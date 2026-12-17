@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "OGE Parser (Max)",
-  "version": "11.0.0",
+  "version": "12.0.0",
   "description": "OGE Parser - Tableau de bord et calculateur de moyennes BUT (basé sur le projet original d'Helix / helix7090)",
   "icons": {
     "16": "icons/icon-16.png",

@@ -1,4 +1,4 @@
-# OGE Parser — Max (`v11.0.0`)
+# OGE Parser — Max (`v12.0.0`)
 
 Version complète d'OGE Parser avec tableau de bord interactif, bascule multi-vues, thèmes Clair/Sombre et simulateur de notes multi-UE.
 
@@ -19,7 +19,7 @@ Version complète d'OGE Parser avec tableau de bord interactif, bascule multi-vu
   - Activation/désactivation de chaque note au clic.
   - Bouton flottant **labo** (disponible sur toutes les vues) pour activer/désactiver le mode édition sans effacer la simulation en cours, avec bouton de réinitialisation au-dessus dès qu'une simulation est active, et boutons `+ Note` par ressource avec combobox, steppers `-`/`+` et barème personnalisable (ex. `/20`, `/10`).
   - Propagation automatique d'une note simulée sur toutes les UEs partageant la ressource.
-- **Navigation entre semestres** directement depuis le dashboard et support des anciens semestres post-jury.
+- **Navigation entre semestres** directement depuis la barre supérieure (`S1`..`S6`), support complet des anciens semestres post-jury avec comparaison promotion (`Vous`, `Promo`, `Min`, `Max`, `Rang`, jauges 0–20) et timeline d'évolution de la moyenne et des statuts BUT.
 
 ## Compilation, tests & packaging
 ```bash
