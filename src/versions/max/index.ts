@@ -18,6 +18,7 @@ import {OgeTheme} from "./OgeTheme";
 import {SemesterStore} from "./SemesterStore";
 import {CalculateurParcours} from "./services/CalculateurParcours";
 import {ClientAjaxOge} from "./services/ClientAjaxOge";
+import {HistoriqueMoyennes} from "./services/HistoriqueMoyennes";
 import {ParseurBilanHtml} from "./services/ParseurBilanHtml";
 import {SuiviNouvellesNotes} from "./services/SuiviNouvellesNotes";
 import {PreferencesStockageLocal} from "./storage/PreferencesStockage";
@@ -55,13 +56,14 @@ import {PreferencesStockageLocal} from "./storage/PreferencesStockage";
             preferences,
             () => extraireNomEtudiant(preferences)
         );
-        const shell = new OgeShell(store, preferences);
+        const historiqueMoyennes = new HistoriqueMoyennes(preferences, () => extraireNomEtudiant(preferences));
+        const shell = new OgeShell(store, preferences, historiqueMoyennes);
         const suiviNotes = new SuiviNouvellesNotes(preferences, () => extraireNomEtudiant(preferences));
 
         void store.syncSilently(false);
 
         if (window.location.pathname.includes("detailsEtu.xhtml") || document.getElementById("mainFormDetailNote")) {
-            DetailsPageView.SetupWithAjaxObserver(shell, preferences, suiviNotes);
+            DetailsPageView.SetupWithAjaxObserver(shell, preferences, suiviNotes, historiqueMoyennes);
             return;
         }
 
@@ -74,7 +76,7 @@ import {PreferencesStockageLocal} from "./storage/PreferencesStockage";
             // Utilise directement Content et MaxGradeDisplay (héritant de MainPageGradeDisplay), issus d'Helix (helix7090)
             const content = new Content(
                 strategie,
-                new MaxGradeDisplay({strategie, evaluateur, store, shell, preferences, suiviNotes})
+                new MaxGradeDisplay({strategie, evaluateur, store, shell, preferences, suiviNotes, historiqueMoyennes})
             );
             Content.SetupWithAjaxObserver(content);
             return;

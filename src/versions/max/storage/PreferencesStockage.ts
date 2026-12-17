@@ -12,7 +12,8 @@ export const CLES_STOCKAGE = {
     cacheSemestresPrefix: "oge_semesters_v4:",
     syncSession: "oge_session_bg_synced_v4",
     cacheShell: "oge_shell_cache_v1",
-    notesVuesPrefix: "oge_seen_notes_v1:"
+    notesVuesPrefix: "oge_seen_notes_v1:",
+    historiqueMoyennesPrefix: "oge_avg_history_v1:"
 } as const;
 
 /** Contrat de stockage clé/valeur sécurisé pour les préférences et le cache */

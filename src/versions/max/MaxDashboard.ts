@@ -25,6 +25,11 @@ import {extraireNomEtudiant, OgeShell} from "./OgeShell";
 import {OgeTheme} from "./OgeTheme";
 import {SemesterStore, StoredSemester} from "./SemesterStore";
 import {
+    HistoriqueMoyennes,
+    PointTimelineEvolution,
+    StatutEvolution
+} from "./services/HistoriqueMoyennes";
+import {
     construireEmpreinteBilan,
     EntreeNoteSuivie,
     SuiviNouvellesNotes
@@ -32,6 +37,7 @@ import {
 import {EditingNoteState, SimulateurNotes} from "./simulation/SimulateurNotes";
 import {CLES_STOCKAGE, IPreferencesStockage} from "./storage/PreferencesStockage";
 import {RenduDashboardMax, ViewMode} from "./views/RenduDashboardMax";
+import {rendreTimelineEvolution} from "./views/RenduTimelineEvolution";
 
 export type {ViewMode};
 export type {NoteItem} from "./simulation/SimulateurNotes";
@@ -43,6 +49,7 @@ export interface DependancesDashboardMax {
     readonly shell: OgeShell;
     readonly preferences: IPreferencesStockage;
     readonly suiviNotes?: SuiviNouvellesNotes;
+    readonly historiqueMoyennes?: HistoriqueMoyennes;
 }
 
 /**
@@ -58,6 +65,7 @@ export class MaxDashboard {
     private readonly shell: OgeShell;
     private readonly preferences: IPreferencesStockage;
     private readonly suiviNotes: SuiviNouvellesNotes;
+    private readonly historiqueMoyennes: HistoriqueMoyennes;
 
     private selectedTabIndex: number | null = null;
     private cachedJuryDate: string | null = null;
@@ -87,6 +95,8 @@ export class MaxDashboard {
         this.preferences = dependances.preferences;
         this.suiviNotes = dependances.suiviNotes
             ?? new SuiviNouvellesNotes(this.preferences, () => extraireNomEtudiant(this.preferences));
+        this.historiqueMoyennes = dependances.historiqueMoyennes
+            ?? new HistoriqueMoyennes(this.preferences, () => extraireNomEtudiant(this.preferences));
         this.simulateur = new SimulateurNotes(semester, dependances.strategie);
 
         const saved = this.preferences.lireTexte(CLES_STOCKAGE.vueDashboard);
@@ -362,8 +372,46 @@ export class MaxDashboard {
         const ectsResult = this.evaluateur.calculerEctsValides(this.simulateur.Semestre.UEList, stats.ueAverages);
         const hasMissingTabs = storeTabs.some(t => !this.store.hasFullDetails(this.store.CachedSemesters[t.title]));
 
+        const cleSemestreHistorique = activeTabTitle || "semestre-courant";
+        const statsOfficiels = hasSimulationData
+            ? this.simulateur.calculerStatsOfficielles()
+            : stats;
+        const evalSemOfficiel = hasSimulationData
+            ? this.evaluateur.evaluerSemestreEnCours(
+                activeSemNum,
+                this.simulateur.Semestre.UEList.map((ue, idx) => ({
+                    competence: inferCompetencyNumber(ue.Name || "", idx),
+                    moyenne: statsOfficiels.ueAverages[idx]
+                })),
+                competencesAutreSem,
+                historiqueBUT1
+            )
+            : evalSem;
+
+        if (statsOfficiels.semesterAvg !== null) {
+            this.historiqueMoyennes.enregistrerSnapshot(cleSemestreHistorique, {
+                timestampMs: Date.now(),
+                moyenne: statsOfficiels.semesterAvg,
+                statut: evalSemOfficiel.statut,
+                libelle: "Relevé du bilan"
+            });
+        }
+
+        const pointsTimelineBruts = this.historiqueMoyennes.construireTimeline(
+            cleSemestreHistorique,
+            (moyenne): StatutEvolution => (
+                moyenne >= 10 ? "valide" : (moyenne >= 8 ? "passe" : "invalide")
+            )
+        );
+        const timelinePoints: PointTimelineEvolution[] = pointsTimelineBruts.map((pt, index) => (
+            index === pointsTimelineBruts.length - 1 && evalSemOfficiel.statut === "bloque"
+                ? {...pt, statut: "bloque", estBloque: true}
+                : pt
+        ));
+        const timelineModalHtml = rendreTimelineEvolution(timelinePoints, {repliable: false, compact: true});
+
         this.shell.setStatsProvider(
-            () => renderJourneySection(journey, storeTabs, activeTabIdx, this.store.IsSyncing, hasMissingTabs),
+            () => renderJourneySection(journey, storeTabs, activeTabIdx, this.store.IsSyncing, hasMissingTabs, timelineModalHtml),
             (modalBody) => {
                 modalBody.querySelectorAll<HTMLElement>('[data-action="switch-semester"]').forEach(btn => {
                     btn.onclick = () => {

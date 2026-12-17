@@ -5,7 +5,9 @@ import {cleanText, escapeHtml, setHtmlContent} from "./DomUtils";
 import {OgeTheme, ThemePreference} from "./OgeTheme";
 import {SemesterStore} from "./SemesterStore";
 import {renderJourneySection} from "./JourneyRenderer";
+import {HistoriqueMoyennes} from "./services/HistoriqueMoyennes";
 import {CLES_STOCKAGE, IPreferencesStockage} from "./storage/PreferencesStockage";
+import {rendreTimelineEvolution} from "./views/RenduTimelineEvolution";
 
 /** Lien de navigation extrait du menu OGE natif */
 export interface ShellLink {
@@ -101,6 +103,7 @@ export class OgeShell {
     private readonly ROOT_ID = "oge-shell-root";
     private readonly store: SemesterStore;
     private readonly stockage: IPreferencesStockage;
+    private readonly historiqueMoyennes?: HistoriqueMoyennes;
     private metadata: ShellMetadata;
     private isSheetOpen: boolean = false;
     private isStatsOpen: boolean = false;
@@ -116,10 +119,12 @@ export class OgeShell {
      *
      * @param store Gestionnaire multi-semestres.
      * @param stockage Abstraction de stockage local.
+     * @param historiqueMoyennes Historique optionnel pour la timeline dans Stats.
      */
-    public constructor(store: SemesterStore, stockage: IPreferencesStockage) {
+    public constructor(store: SemesterStore, stockage: IPreferencesStockage, historiqueMoyennes?: HistoriqueMoyennes) {
         this.store = store;
         this.stockage = stockage;
+        this.historiqueMoyennes = historiqueMoyennes;
         this.metadata = this.collectMetadata();
         this.mount();
         OgeTheme.onChange(() => {
@@ -414,6 +419,13 @@ export class OgeShell {
                 setHtmlContent(slot, "");
             } else {
                 const store = this.store;
+                const activeTitle = store.Tabs[store.ActiveIndex]?.title ?? "";
+                const timelineHtml = this.historiqueMoyennes && activeTitle
+                    ? rendreTimelineEvolution(
+                        this.historiqueMoyennes.construireTimeline(activeTitle),
+                        {repliable: false, compact: true}
+                    )
+                    : undefined;
                 const bodyHtml = this.statsHtmlProvider
                     ? this.statsHtmlProvider()
                     : renderJourneySection(
@@ -421,7 +433,8 @@ export class OgeShell {
                         store.Tabs,
                         store.ActiveIndex,
                         store.IsSyncing,
-                        store.Tabs.some(t => !store.hasFullDetails(store.CachedSemesters[t.title]))
+                        store.Tabs.some(t => !store.hasFullDetails(store.CachedSemesters[t.title])),
+                        timelineHtml
                     );
 
                 setHtmlContent(slot, `
