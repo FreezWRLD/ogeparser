@@ -14,6 +14,10 @@ import {
 import {extraireNomEtudiant, OgeShell} from "./OgeShell";
 import {OgeTheme} from "./OgeTheme";
 import {
+    EvaluationDatee,
+    HistoriqueMoyennes
+} from "./services/HistoriqueMoyennes";
+import {
     construireEmpreinteDetail,
     construireEmpreinteMatiereDetail,
     EntreeNoteSuivie,
@@ -83,6 +87,7 @@ export class DetailsPageView {
     private readonly shell: OgeShell;
     private readonly preferences: IPreferencesStockage;
     private readonly suiviNotes: SuiviNouvellesNotes;
+    private readonly historiqueMoyennes: HistoriqueMoyennes;
 
     private currentViewMode: DetailsViewMode = "max";
     private selectedLinkId: string = "";
@@ -101,13 +106,15 @@ export class DetailsPageView {
      * @param shell Enveloppe de navigation unifiée OGE Max.
      * @param preferences Stockage des préférences utilisateur.
      * @param suiviNotes Service optionnel de suivi des nouvelles notes.
+     * @param historiqueMoyennes Service optionnel d'historique d'évolution des moyennes.
      */
     public static SetupWithAjaxObserver(
         shell: OgeShell,
         preferences: IPreferencesStockage,
-        suiviNotes?: SuiviNouvellesNotes
+        suiviNotes?: SuiviNouvellesNotes,
+        historiqueMoyennes?: HistoriqueMoyennes
     ): DetailsPageView {
-        const view = new DetailsPageView(shell, preferences, suiviNotes);
+        const view = new DetailsPageView(shell, preferences, suiviNotes, historiqueMoyennes);
 
         const observeTarget = document.querySelector(".layout-content") ?? document.body;
         if (observeTarget && typeof MutationObserver !== "undefined") {
@@ -139,16 +146,20 @@ export class DetailsPageView {
      * @param shell Enveloppe OgeShell partagée.
      * @param preferences Service de persistance des préférences.
      * @param suiviNotes Service optionnel de suivi des nouvelles notes.
+     * @param historiqueMoyennes Service optionnel d'historique d'évolution des moyennes.
      */
     public constructor(
         shell: OgeShell,
         preferences: IPreferencesStockage,
-        suiviNotes?: SuiviNouvellesNotes
+        suiviNotes?: SuiviNouvellesNotes,
+        historiqueMoyennes?: HistoriqueMoyennes
     ) {
         this.shell = shell;
         this.preferences = preferences;
         this.suiviNotes = suiviNotes
             ?? new SuiviNouvellesNotes(this.preferences, () => extraireNomEtudiant(this.preferences));
+        this.historiqueMoyennes = historiqueMoyennes
+            ?? new HistoriqueMoyennes(this.preferences, () => extraireNomEtudiant(this.preferences));
         const savedView = this.preferences.lireTexte(CLES_STOCKAGE.vueDetails);
         if (savedView === "max" || savedView === "native") {
             this.currentViewMode = savedView;
@@ -444,6 +455,7 @@ export class DetailsPageView {
         const scopePanel = `details-panel:${activeTabText}:${panelTitle || "aucune"}`;
 
         const entreesPanel: EntreeNoteSuivie[] = [];
+        const evalsDatees: EvaluationDatee[] = [];
         const empreintesForceesPanel = new Set<string>();
         const empreinteParEvalRow = new Map<DetailEvalRow, string>();
 
@@ -470,8 +482,23 @@ export class DetailsPageView {
                     if (r.isNew) {
                         empreintesForceesPanel.add(emp);
                     }
+                    if (r.gradeOn20 !== null && r.dateMs > 0) {
+                        evalsDatees.push({
+                            id: `${emp}|${r.coeff.toFixed(2)}`,
+                            dateTexte: r.dateText,
+                            timestampMs: r.dateMs,
+                            noteSur20: r.gradeOn20,
+                            coefficient: r.coeff,
+                            matiere: detail.subjectTitle || selectedLeaf?.name || "",
+                            libelle: r.label || sec.title || "Évaluation"
+                        });
+                    }
                 }
             }
+        }
+
+        if (evalsDatees.length > 0) {
+            this.historiqueMoyennes.enregistrerEvaluationsDatees(activeTabText || "semestre-courant", evalsDatees);
         }
 
         const nouvellesPanel = detail

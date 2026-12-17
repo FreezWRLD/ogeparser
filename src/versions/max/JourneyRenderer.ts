@@ -154,13 +154,15 @@ function renderJourneyChart(you: (number | null)[], promo: (number | null)[], se
  * @param activeTabIndex Index de l'onglet actif.
  * @param isSyncing Indique si une synchronisation asynchrone est en cours.
  * @param hasMissingTabs Indique si des semestres restent à récupérer.
+ * @param timelineHtmlFragment Fragment HTML optionnel affichant la timeline d'évolution.
  */
 export function renderJourneySection(
     journey: JourneyData,
     tabs: StoredTabInfo[],
     activeTabIndex: number,
     isSyncing: boolean,
-    hasMissingTabs: boolean
+    hasMissingTabs: boolean,
+    timelineHtmlFragment?: string
 ): string {
     const activeTab = tabs[activeTabIndex];
     const selectedSem = activeTab?.semester ?? null;
@@ -348,6 +350,7 @@ export function renderJourneySection(
             </div>
             <div class="oge-timeline" role="group" aria-label="Frise des semestres S1 à S6">${timelineHtml}</div>
             ${radarHtml}
+            ${timelineHtmlFragment ?? ""}
             ${chartHtml}
             ${compsHtml}
             ${yearsHtml}
