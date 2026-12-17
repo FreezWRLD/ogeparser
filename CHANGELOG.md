@@ -2,6 +2,37 @@
 
 Toutes les évolutions notables de **OGE Parser (Max)** sont documentées ici.
 
+## [v12.0.0] — 2026-12-17
+
+### Nouveautés & Améliorations (v12.0.0)
+
+- **Statistiques officielles du jury sur les semestres passés (`#39`)** :
+  - Ajout du panneau **Bilan officiel du jury** dans l'en-tête des semestres clôturés (`Vous`, `Promo`, `Min`, `Max`, `Rang`, indicateur d'ajustement jury `*`, meilleur rang) et d'une jauge horizontale 0–20 (étendue Min–Max, seuil 10/20, repère Promo et position Vous).
+  - Affichage des classements par quartile sur les cartes UE et les cases Ressources/SAÉ, barre de comparaison sur l'en-tête de pôle déplié et bandeau 5 colonnes intégré sur chaque ressource/SAÉ.
+- **Timeline d'évolution de la moyenne & statuts BUT (`#11`, `#36`)** :
+  - Historique chronologique SVG des moyennes du semestre face aux seuils `10/20` et `8/20`, jalons récents datés et suivi du statut (`Valide`, `Passe`, `Invalide`, `Bloqué`) dans la fenêtre **Stats** et sur `detailsEtu.xhtml`.
+- **Sélecteur de semestres unique (`#39`)** :
+  - Masquage du sélecteur de semestres natif redondant en modes `Origin`, `Basic` et `Détail Natif` lorsque la barre supérieure unifiée (`OgeShell`) est active.
+- **Style des tableaux de comparaison, ergonomie & accessibilité WCAG AA** :
+  - Alignement des comparatifs promo/jury sur les couleurs de base de l'extension : suppression des halos lumineux (`box-shadow`/`text-shadow`) et des accents cyan style « Halo », et coloration des badges de rang selon l'échelle 4 tons (`Vert` / `Jaune` / `Orange` / `Rouge`).
+  - Bandeau comparatif par ressource intégré pleine largeur, grilles mobiles réorganisées sans troncature ni collision (en `Max` et sur les tableaux `Origin` post-jury à 6 colonnes), suppression du double défilement sur `bilanEtu`/`detailsEtu`, légende de jauge synchronisée avec la couleur de la note et attributs `aria-label` explicites sur les classements et écarts.
+
+### Corrections (v12.0.0)
+
+- **Détection globale des nouvelles notes sur « Par matière » (`#38`)** :
+  - Repérage automatique des nouvelles notes dès l'ouverture de `detailsEtu.xhtml` par comparaison des compteurs `(N notes)` avant même de cliquer sur une matière, et synchronisation de l'acquittement `Vu` avec le bilan.
+- **Filtrage des dates courtes programmées (`#34`, `#35`)** :
+  - Ignorance des dates courtes (`dd/mm`) et mentions programmées (`note programmée`, `à venir`) lors du parsing des notes, et correction de régressions mineures v11.
+
+### Packs à déployer (v12.0.0)
+
+- **Chrome Web Store** : `dist/oge-parser-max-chrome-v12.0.0.zip`
+- **Firefox Add-ons (AMO)** : `dist/oge-parser-max-firefox-v12.0.0.zip` + archive source `dist/oge-parser-max-source-v12.0.0.zip`
+- **Userscripts** : `dist/oge-parser-max.user.js` (`dist/oge-parser-origin.user.js`, `dist/oge-parser-basic.user.js`)
+- **Firefox auto-hébergé** : `dist/oge-parser-max-firefox-selfhosted-unsigned-v12.0.0.zip` + `dist/updates.json`
+
+---
+
 ## [v11.0.0] — 2026-12-16
 
 ### Nouveautés & Améliorations (v11.0.0)
