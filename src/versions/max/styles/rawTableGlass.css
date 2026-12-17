@@ -715,9 +715,9 @@ body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(
   }
 
   body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    row-gap: 10px;
-    column-gap: 6px;
+    grid-template-columns: minmax(4.2rem, 1.25fr) repeat(3, minmax(0, 0.85fr)) minmax(3.5rem, 1fr);
+    row-gap: 8px;
+    column-gap: 4px;
   }
 
   body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:first-child {
@@ -762,6 +762,22 @@ body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(
     min-width: 4rem;
     height: 2.6rem;
     font-size: 1.1rem;
+  }
+}
+
+@media (max-width: 480px) {
+  body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(2) > span,
+  body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr:is(.cell_BUT_RESSOURCE, .cell_BUT_SAE):has(> td:nth-child(6)) > td:nth-child(2) > span,
+  body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) thead tr:has(> td:nth-child(6)) > td:nth-child(2) > span {
+    min-width: 3.35rem;
+    height: 1.75rem;
+    padding: 0 0.5rem;
+    font-size: 0.8rem;
+  }
+
+  body.oge-show-raw-tables table:has(tr.cell_BUT_RESSOURCE) tr:has(> td:nth-child(6)) > td:nth-child(6) > span {
+    padding: 2px 6px;
+    font-size: 0.72rem !important;
   }
 }
 

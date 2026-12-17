@@ -341,6 +341,8 @@ test("RenduDashboardMax : affiche Vous, Promo, Min, Max et Rang pour les semestr
     assert.ok(htmlFinal.includes("oge-ue-jury-block"));
     assert.ok(htmlFinal.includes("oge-pole-jury-bar"));
     assert.ok(htmlFinal.includes("oge-res-jury-strip"));
+    assert.ok(htmlFinal.includes('aria-label="Classement de la matière — 7e sur 84 (Top 9 %)"'), "Les badges de rang doivent exposer un aria-label lisible");
+    assert.ok(htmlFinal.includes('class="is-you Green"'), "La légende de la jauge doit refléter la couleur de la note");
     assert.ok(htmlFinal.includes("R2.02 Systèmes"), "Une matière sans notes détaillées mais classée par le jury doit apparaître");
     assert.equal(htmlFinal.includes("<script>"), false, "Les libellés doivent rester échappés");
 

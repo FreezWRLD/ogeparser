@@ -35,7 +35,8 @@ function formatEcart(vous: number | null, promo: number | null): string {
     const diff = Math.round((vous - promo) * 100) / 100;
     const signe = diff >= 0 ? "+" : "";
     const cls = diff >= 0 ? "is-pos" : "is-neg";
-    return `<span class="oge-jury-delta ${cls}" title="Écart par rapport à la moyenne de promotion">${signe}${diff.toFixed(2)}</span>`;
+    const ecartAria = escapeHtml(`Écart avec la promotion : ${signe}${diff.toFixed(2)} points`);
+    return `<span class="oge-jury-delta ${cls}" title="Écart par rapport à la moyenne de promotion" aria-label="${ecartAria}">${signe}${diff.toFixed(2)}</span>`;
 }
 
 /**
@@ -63,7 +64,7 @@ export class RenduStatsJury implements IRenduStatsJury {
         const suffixeTop = `${rang.position}e sur ${rang.effectif} (Top ${topPct} %)`;
         const tooltip = escapeHtml(contexte ? `${contexte} — ${suffixeTop}` : suffixeTop);
         const debut = prefixe ? escapeHtml(prefixe) : "";
-        return `<span class="oge-jury-rank-badge is-${tonalite}" title="${tooltip}">${debut}${rang.position}/${rang.effectif}</span>`;
+        return `<span class="oge-jury-rank-badge is-${tonalite}" title="${tooltip}" aria-label="${tooltip}">${debut}${rang.position}/${rang.effectif}</span>`;
     }
 
     /** Rend la synthèse globale du jury dans la carte héro du semestre passé. */
@@ -146,7 +147,7 @@ export class RenduStatsJury implements IRenduStatsJury {
                     <span>0</span>
                     <span class="oge-jury-leg-item"><i class="is-range"></i>Étendue Min–Max</span>
                     <span class="oge-jury-leg-item"><i class="is-promo"></i>Promo</span>
-                    <span class="oge-jury-leg-item"><i class="is-you"></i>Vous</span>
+                    <span class="oge-jury-leg-item"><i class="is-you ${youColor}"></i>Vous</span>
                     <span>20</span>
                 </div>
             </section>

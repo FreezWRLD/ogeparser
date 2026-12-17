@@ -36,14 +36,14 @@ function contrastRatio(fgHex: string, bgHex: string): number {
 
 test("Palette sombre & claire : respecte le ratio de contraste WCAG 2.1 AA (>= 4.5:1) (#10)", () => {
     const darkBg = "#0f1015";
-    const darkColors = ["#f8fafc", "#d5dfeb", "#a8b7cc", "#94a3b8", "#38bdf8", "#34d399", "#fbbf24", "#fb7185", "#d8b4fe"];
+    const darkColors = ["#f8fafc", "#d5dfeb", "#a8b7cc", "#94a3b8", "#38bdf8", "#34d399", "#fde047", "#fbbf24", "#fb923c", "#fb7185", "#d8b4fe"];
     for (const fg of darkColors) {
         const ratio = contrastRatio(fg, darkBg);
         assert.ok(ratio >= 4.5, `Contraste insuffisant en mode sombre pour ${fg} sur ${darkBg} (${ratio.toFixed(2)})`);
     }
 
     const lightBg = "#e9f1f7";
-    const lightColors = ["#0f172a", "#1e293b", "#334155", "#475569", "#0369a1", "#065f46", "#92400e", "#9f1239", "#6b21a8", "#be123c", "#c2410c", "#854d0e", "#047857", "#7e22ce"];
+    const lightColors = ["#0f172a", "#1e293b", "#334155", "#475569", "#0369a1", "#065f46", "#92400e", "#9a3412", "#9f1239", "#6b21a8", "#be123c", "#c2410c", "#854d0e", "#047857", "#7e22ce"];
     for (const fg of lightColors) {
         const ratio = contrastRatio(fg, lightBg);
         assert.ok(ratio >= 4.5, `Contraste insuffisant en mode clair pour ${fg} sur ${lightBg} (${ratio.toFixed(2)})`);
