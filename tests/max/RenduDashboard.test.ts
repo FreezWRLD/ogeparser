@@ -91,6 +91,7 @@ test("RenduDashboardMax : aligne Ressources et SAÉ sur la même ligne avec dist
     });
     assert.ok(htmlSim.includes("oge-sim-toolbar"));
     assert.ok(htmlSim.includes('id="oge-exit-sim-mode"'));
+    assert.ok(htmlSim.includes("Quitter la simulation"));
     assert.ok(htmlSim.includes("oge-note-edit-btn"));
     assert.ok(htmlSim.includes('data-action="toggle-note"'));
     assert.ok(htmlSim.includes("oge-res-add-btn"));
@@ -119,6 +120,20 @@ test("RenduDashboardMax : aligne Ressources et SAÉ sur la même ligne avec dist
     assert.ok(idxReset !== -1 && idxLabo !== -1 && idxReset < idxLabo, "Le bouton reset doit être placé au-dessus du bouton labo");
 
     const statsSim = sim.calculerStatsGlobales();
+    const htmlSimEditionActive = rendu.rendreDashboard({
+        simulateur: sim,
+        stats: statsSim,
+        evalSem,
+        ectsResult: null,
+        tabs,
+        activeSemNum: 3,
+        expandedUEIndex: 0,
+        poleViewMode: "all",
+        juryDate: null,
+        isSimulationMode: true
+    });
+    assert.ok(htmlSimEditionActive.includes("Masquer l'édition"));
+
     const htmlSimMasquee = rendu.rendreDashboard({
         simulateur: sim,
         stats: statsSim,

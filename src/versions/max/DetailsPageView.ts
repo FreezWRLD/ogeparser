@@ -305,6 +305,16 @@ export class DetailsPageView {
         return trouve ? trouve[1] : "Neutral";
     }
 
+    private lireTexteCellule(cell: Element | undefined): string {
+        if (!cell) return "";
+        if (typeof cell.cloneNode === "function") {
+            const clone = cell.cloneNode(true) as Element;
+            clone.querySelectorAll?.(".ui-column-title").forEach((el) => el.remove());
+            return clone.textContent?.replace(/\s+/g, " ").trim() ?? "";
+        }
+        return cell.textContent?.replace(/\s+/g, " ").trim() ?? "";
+    }
+
     private parseDetailPanel(selectedLeafHasNew: boolean): DetailPanelData | null {
         const panel = document.querySelector('#mainFormDetailNote [id$="listeEvaluation_content"]')
             ?? document.querySelector('#mainFormDetailNote [id$="listeEvaluation"]');
@@ -328,26 +338,28 @@ export class DetailsPageView {
                 const tds = Array.from(tr.querySelectorAll(":scope > td"));
                 if (tds.length < 4) return;
 
-                const dateRaw = tds[0].textContent?.replace(/\s+/g, " ").trim() ?? "";
+                const dateRaw = this.lireTexteCellule(tds[0]);
                 const dateMatch = dateRaw.match(/\d{2}\/\d{2}\/\d{4}/);
                 const dateText = dateMatch ? dateMatch[0] : dateRaw.replace(/^Examen du\s*/i, "").trim();
                 const dateMs = this.parseDateMs(dateText);
-                if (dateMs > maxDateMs) maxDateMs = dateMs;
 
-                const label = tds[1]?.textContent?.replace(/\s+/g, " ").trim() ?? "";
-                const gradeCellText = tds[2]?.textContent?.replace(/\s+/g, " ").trim() ?? "";
+                const label = this.lireTexteCellule(tds[1]);
+                const gradeCellText = this.lireTexteCellule(tds[2]);
                 const detailNote = StringParser.ExtraireNoteCelluleDetail(gradeCellText);
                 const rawGrade = detailNote.noteBrute;
                 const bareme = detailNote.bareme;
                 const gradeOn20 = rawGrade !== null ? (rawGrade / bareme) * 20 : null;
+                if (!detailNote.estProgrammee && dateMs > maxDateMs) {
+                    maxDateMs = dateMs;
+                }
 
-                const coefText = tds[3]?.textContent?.replace(/\s+/g, " ").trim() ?? "";
+                const coefText = this.lireTexteCellule(tds[3]);
                 const coefMatch = coefText.match(/(\d+(?:[.,]\d+)?)/);
                 const rowCoeff = coefMatch ? parseFloat(coefMatch[1].replace(",", ".")) : 1;
 
                 const rankCell = tds[4];
                 const rankSpan = rankCell?.querySelector('span[style*="bold"], span:last-of-type') as HTMLElement | null;
-                const rankRaw = rankCell?.textContent?.replace(/Rang/i, "").replace(/\s+/g, " ").trim() ?? "";
+                const rankRaw = this.lireTexteCellule(rankCell).replace(/Rang/i, "").replace(/\s+/g, " ").trim();
                 const rankTone = this.detectRankTone(rankSpan);
 
                 const rowHtmlText = tr.textContent ?? "";
@@ -360,7 +372,7 @@ export class DetailsPageView {
                     rawGrade,
                     bareme,
                     gradeOn20,
-                    coeff: Number.isFinite(rowCoeff) && rowCoeff > 0 ? rowCoeff : 1,
+                    coeff: Number.isFinite(rowCoeff) && rowCoeff >= 0 ? rowCoeff : 1,
                     rank: rankRaw,
                     rankTone,
                     isNew: isExplicitNew,
@@ -374,7 +386,7 @@ export class DetailsPageView {
             );
             sections.push({
                 title,
-                coeff: Number.isFinite(coeff) && coeff > 0 ? coeff : 1,
+                coeff: Number.isFinite(coeff) && coeff >= 0 ? coeff : 1,
                 average: secAvg,
                 rows
             });
@@ -384,7 +396,7 @@ export class DetailsPageView {
         if (selectedLeafHasNew && !hasAnyExplicitNew && maxDateMs > 0) {
             sections.forEach((s) => {
                 s.rows.forEach((r) => {
-                    if (r.dateMs === maxDateMs) r.isNew = true;
+                    if (!r.isScheduled && r.dateMs === maxDateMs) r.isNew = true;
                 });
             });
         }

@@ -88,3 +88,86 @@ test("StringParser.GetNotesFromSectionInnerText : retourne un tableau vide sans 
     assert.deepEqual(StringParser.GetNotesFromSectionInnerText("Aucune note"), []);
     assert.deepEqual(StringParser.GetNotesFromSectionInnerText(""), []);
 });
+
+test("StringParser : filtre les dates courtes programmées (18/12) sans casser les notes décimales (#34)", () => {
+    assert.equal(StringParser.EstFractionDate("18", "12"), true);
+    assert.equal(StringParser.EstFractionDate("05", "12"), true);
+    assert.equal(StringParser.EstFractionDate("12", "01"), true);
+    assert.equal(StringParser.EstFractionDate("15", "20"), false);
+    assert.equal(StringParser.EstFractionDate("8.5", "10"), false);
+    assert.equal(StringParser.EstFractionDate("18.0", "12.0"), false);
+    assert.equal(StringParser.EstFractionDate("10", "10"), false);
+    assert.equal(StringParser.EstFractionDate("7", "10"), false);
+
+    assert.deepEqual(StringParser.ExtraireNoteCelluleDetail("18/12"), {
+        noteBrute: null,
+        bareme: 20,
+        estProgrammee: true,
+        datePublication: "18/12"
+    });
+    assert.deepEqual(StringParser.ExtraireNoteCelluleDetail("Note18/12"), {
+        noteBrute: null,
+        bareme: 20,
+        estProgrammee: true,
+        datePublication: "18/12"
+    });
+    assert.deepEqual(StringParser.ExtraireNoteCelluleDetail("Note18/12/2026"), {
+        noteBrute: null,
+        bareme: 20,
+        estProgrammee: true,
+        datePublication: "18/12/2026"
+    });
+    assert.deepEqual(StringParser.ExtraireNoteCelluleDetail("18/12 à 18h00"), {
+        noteBrute: null,
+        bareme: 20,
+        estProgrammee: true,
+        datePublication: "18/12"
+    });
+    assert.deepEqual(StringParser.ExtraireNoteCelluleDetail("Affichée : 18/12"), {
+        noteBrute: null,
+        bareme: 20,
+        estProgrammee: true,
+        datePublication: "18/12"
+    });
+    assert.deepEqual(StringParser.ExtraireNoteCelluleDetail("05/12"), {
+        noteBrute: null,
+        bareme: 20,
+        estProgrammee: true,
+        datePublication: "05/12"
+    });
+    assert.deepEqual(StringParser.ExtraireNoteCelluleDetail("12/01"), {
+        noteBrute: null,
+        bareme: 20,
+        estProgrammee: true,
+        datePublication: "12/01"
+    });
+    assert.deepEqual(StringParser.ExtraireNoteCelluleDetail("18-12-2026"), {
+        noteBrute: null,
+        bareme: 20,
+        estProgrammee: true,
+        datePublication: "18-12-2026"
+    });
+
+    // Vraies notes y compris note bonus avec décimales (ex. 18.00/12 -> 30.00/20)
+    assert.deepEqual(StringParser.ExtraireNoteCelluleDetail("18.00/12"), {
+        noteBrute: 18,
+        bareme: 12,
+        estProgrammee: false,
+        datePublication: null
+    });
+    assert.equal(StringParser.NormalizeGrade("18.0/12.0"), 30);
+    assert.equal(StringParser.NormalizeGrade("10/10"), 20);
+    assert.equal(StringParser.NormalizeGrade("7/10"), 14);
+    assert.equal(StringParser.NormalizeGrade("18/12"), null);
+    assert.equal(StringParser.NormalizeGrade("05/12"), null);
+
+    assert.deepEqual(
+        StringParser.GetNotesFromSectionInnerText("Quiz [ 18/12 (1.0) ] (1.0)"),
+        []
+    );
+    assert.deepEqual(
+        StringParser.GetNotesFromSectionInnerText("Quiz [ 18.0/12.0 (1.0) ] (1.0)"),
+        [{grade: 30, coefficient: 1}]
+    );
+});
+

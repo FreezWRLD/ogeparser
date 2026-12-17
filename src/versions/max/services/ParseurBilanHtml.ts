@@ -203,7 +203,7 @@ export class ParseurBilanHtml {
                     : `R${rIdx + 1}`;
                 const rName = parser.RessourceName(idx, rIdx) || fallbackResName;
                 const rCoeffParsed = parser.RessourceCoefficient(idx, rIdx);
-                const rCoeff = rCoeffParsed > 0 ? rCoeffParsed : 1;
+                const rCoeff = Number.isFinite(rCoeffParsed) && rCoeffParsed >= 0 ? rCoeffParsed : 0;
 
                 const secCount = parser.SectionCount(idx, rIdx);
                 const sections: StoredSection[] = [];
@@ -217,7 +217,7 @@ export class ParseurBilanHtml {
                     notesCount += notes.length;
                     sections.push({
                         name: secName,
-                        coef: secCoeffParsed > 0 ? secCoeffParsed : 1,
+                        coef: Number.isFinite(secCoeffParsed) && secCoeffParsed >= 0 ? secCoeffParsed : 0,
                         notes
                     });
                 }
