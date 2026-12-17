@@ -149,7 +149,7 @@ export class RenduDashboardMax {
                                         Réinitialiser
                                     </button>
                                 ` : ""}
-                                <button id="oge-exit-sim-mode" class="oge-sim-toolbar-btn" type="button">Quitter la simulation</button>
+                                <button id="oge-exit-sim-mode" class="oge-sim-toolbar-btn" type="button">${stats.isSimulated ? "Masquer l'édition" : "Quitter la simulation"}</button>
                             </div>
                         </div>
                     ` : ""}

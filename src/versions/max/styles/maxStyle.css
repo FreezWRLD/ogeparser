@@ -863,6 +863,8 @@ body.oge-theme-light .oge-sheet-row.is-current {
 
 body.oge-show-raw-tables #oge-max-root,
 body.oge-show-basic-tables #oge-max-root,
+body.oge-show-raw-tables #oge-floating-layer,
+body.oge-show-basic-tables #oge-floating-layer,
 body.oge-details-native #oge-details-root {
   display: none !important;
 }
@@ -1967,7 +1969,7 @@ body.oge-theme-light .oge-note-group {
   }
 }
 
-/* Pile de boutons flottants simulation / reset en bas à droite (visible sur Max, Origin et Basic) */
+/* Pile de boutons flottants simulation / reset en bas à droite (visible uniquement en mode Max) */
 .oge-fab-stack {
   position: fixed;
   bottom: 24px;

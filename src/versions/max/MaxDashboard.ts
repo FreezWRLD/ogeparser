@@ -122,6 +122,10 @@ export class MaxDashboard {
         if (root) {
             root.style.display = isMax ? "block" : "none";
         }
+        const floatingLayer = document.getElementById("oge-floating-layer");
+        if (floatingLayer) {
+            floatingLayer.style.display = isMax ? "" : "none";
+        }
 
         document.body.classList.toggle("oge-show-raw-tables", mode === "raw");
         document.body.classList.toggle("oge-show-basic-tables", mode === "basic");
@@ -293,6 +297,7 @@ export class MaxDashboard {
         const scopeBilan = `bilan:${activeTabTitle || "semestre-courant"}`;
         const entreesSuivies: EntreeNoteSuivie[] = [];
         const empreintesParNoteId = new Map<string, string>();
+        const occurrencesEmpreinte = new Map<string, number>();
         this.simulateur.Semestre.UEList.forEach((ue, ueIdx) => {
             const ueNom = ue.Name || `UE ${ueIdx + 1}`;
             const matiereUE = simplifyUEName(ueNom, ueIdx);
@@ -300,13 +305,16 @@ export class MaxDashboard {
             for (const n of notesOfficielles) {
                 if (n.isCustom) continue;
                 const noteVal = n.originalGrade ?? n.grade;
-                const empreinte = construireEmpreinteBilan(
+                const baseEmpreinte = construireEmpreinteBilan(
                     ueNom,
                     n.resourceName,
                     n.sectionName,
                     noteVal,
                     n.coefficient
                 );
+                const occurrence = (occurrencesEmpreinte.get(baseEmpreinte) ?? 0) + 1;
+                occurrencesEmpreinte.set(baseEmpreinte, occurrence);
+                const empreinte = occurrence === 1 ? baseEmpreinte : `${baseEmpreinte}#${occurrence}`;
                 empreintesParNoteId.set(n.id, empreinte);
                 const cleanRes = this.simulateur.supprimerCoeffFinal(n.resourceName) || n.resourceName;
                 entreesSuivies.push({

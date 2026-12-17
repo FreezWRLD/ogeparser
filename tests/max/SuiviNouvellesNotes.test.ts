@@ -122,4 +122,34 @@ describe("SuiviNouvellesNotes", () => {
         assert.equal(apresMarquage.length, 0);
         assert.equal(service.estMarqueeVueExplicitement("details-matieres:S3", empMatiere), true);
     });
+
+    it("distingue deux notes identiques dans la même section via suffixe d'occurrence", () => {
+        const stockage = new StockageMemoire();
+        const service = new SuiviNouvellesNotes(stockage, () => "Alice Martin");
+
+        const baseEmp = construireEmpreinteBilan("UE1.1", "R1.01", "TP", 14.0, 1);
+        const note1: EntreeNoteSuivie = {
+            empreinte: baseEmp,
+            libelle: "R1.01 · TP",
+            matiere: "UE1.1 · R1.01",
+            noteTexte: "14.00/20",
+            ueIndex: 0
+        };
+        assert.equal(service.detecterNouvellesNotes("bilan:Semestre 1", [note1]).length, 0);
+
+        const note2: EntreeNoteSuivie = {
+            empreinte: `${baseEmp}#2`,
+            libelle: "R1.01 · TP",
+            matiere: "UE1.1 · R1.01",
+            noteTexte: "14.00/20",
+            ueIndex: 0
+        };
+        const detectees = service.detecterNouvellesNotes("bilan:Semestre 1", [note1, note2]);
+        assert.equal(detectees.length, 1);
+        assert.equal(detectees[0].empreinte, `${baseEmp}#2`);
+
+        service.marquerVue("bilan:Semestre 1", `${baseEmp}#2`);
+        assert.equal(service.detecterNouvellesNotes("bilan:Semestre 1", [note1, note2]).length, 0);
+    });
 });
+
