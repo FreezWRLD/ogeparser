@@ -203,6 +203,58 @@ test("RenduDashboardMax : affiche le bandeau de nouvelles notes, les pastilles U
     assert.equal(html.includes("<script>"), false, "Les libellés de notes doivent être échappés");
 });
 
+test("RenduDashboardMax : affiche les tags UE regroupés, le badge Modifiée, data-cles et ueNouvellesCounts multi-UE", () => {
+    const noteUe1 = new Note({grade: 16.5, coefficient: 2});
+    const noteUe2 = new Note({grade: 16.5, coefficient: 2});
+    const ue1 = new UE(1, [new Ressource(30, [new Section(2, [noteUe1], "TP <img/>")], "R3.01 Dev")], 1, "UE 3.1 Réaliser", new StrategieCalculPolesBUT(), 60, 40);
+    const ue2 = new UE(2, [new Ressource(30, [new Section(2, [noteUe2], "TP <img/>")], "R3.01 Dev")], 1, "UE 3.2 Optimiser", new StrategieCalculPolesBUT(), 60, 40);
+    const sem = new Semestre([ue1, ue2]);
+
+    const sim = new SimulateurNotes(sem, new StrategieCalculPolesBUT());
+    const stats = sim.calculerStatsGlobales();
+    const evalSem = new EvaluateurValidationBUT().evaluerSemestreEnCours(3, [
+        {competence: 1, moyenne: stats.ueAverages[0]},
+        {competence: 2, moyenne: stats.ueAverages[1]}
+    ]);
+    const notes1 = sim.extraireNotesPourUE(0, ue1, false);
+    const emp1 = construireEmpreinteBilan(ue1.Name, notes1[0].resourceName, notes1[0].sectionName, 16.5, 2);
+
+    const html = new RenduDashboardMax().rendreDashboard({
+        simulateur: sim,
+        stats,
+        evalSem,
+        ectsResult: null,
+        tabs: [{index: 0, label: "S3", fullLabel: "Semestre 3", isActive: true}],
+        activeSemNum: 3,
+        expandedUEIndex: 0,
+        poleViewMode: "all",
+        juryDate: null,
+        nouvellesNotes: [{
+            empreinte: emp1,
+            libelle: "R3.01 Dev · TP <img/>",
+            matiere: "R3.01 Dev",
+            noteTexte: "14.00 → 16.50/20",
+            ueIndex: 0,
+            ues: ["UE3.1", "UE3.2"],
+            estModifiee: true,
+            clesAcquittement: ["cle-ue1", "cle-ue2"],
+            cleMatiere: "r3.01"
+        }],
+        empreintesParNoteId: new Map([[notes1[0].id, emp1]]),
+        empreintesNouvelles: new Set([emp1]),
+        ueNouvellesCounts: new Map([[0, 1], [1, 1]])
+    });
+
+    assert.ok(html.includes("oge-new-ue-tags"), "Les tags d'UE regroupées doivent être rendus");
+    assert.ok(html.includes("UE3.1, UE3.2"), "Les codes UE3.1, UE3.2 doivent apparaître dans .oge-new-ue-tags");
+    assert.equal(html.includes("UE3.1 / UE3.2"), false, "Les codes UE ne doivent pas être dupliqués dans le libellé matière");
+    assert.ok(html.includes("oge-new-mod-tag"), "Le tag Modifiée doit être affiché");
+    assert.ok(html.includes('data-cles="cle-ue1;;cle-ue2"'), "L'attribut data-cles doit contenir toutes les clés d'acquittement");
+    const nbPillsUe = (html.match(/\+1 nouv\./g) ?? []).length;
+    assert.equal(nbPillsUe, 2, "Les deux cartes UE partageant la matière doivent afficher +1 nouv.");
+    assert.equal(html.includes("<img/>"), false, "Les libellés doivent rester échappés");
+});
+
 test("RenduDashboardMax : affiche Vous, Promo, Min, Max et Rang pour les semestres passés et masque le doublon en cours", () => {
     const res1 = new Ressource(20, [new Section(1, [new Note({grade: 17.31, coefficient: 1})], "DS <script>")], "R2.01 Dev Web");
     const resSansDetail = new Ressource(15, [], "R2.02 Systèmes");
@@ -315,5 +367,3 @@ test("maxStyle.css : masque le sélecteur de semestres natif en Origin, Basic et
     assert.ok(css.includes("body.oge-shell-active.oge-show-basic-tables #mainBilanForm .ui-tabmenu"));
     assert.ok(css.includes("body.oge-shell-active.oge-details-native #mainFormDetailNote .ui-tabmenu"));
 });
-
-

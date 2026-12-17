@@ -37,6 +37,7 @@ export interface DonneesRenduDashboard {
     readonly juryDate: string | null;
     readonly isSimulationMode?: boolean;
     readonly nouvellesNotes?: readonly EntreeNoteSuivie[];
+    readonly ueNouvellesCounts?: ReadonlyMap<number, number>;
     readonly empreintesParNoteId?: ReadonlyMap<string, string>;
     readonly empreintesNouvelles?: ReadonlySet<string>;
     readonly syntheseJury?: SyntheseJurySemestre | null;
@@ -105,10 +106,12 @@ export class RenduDashboardMax {
             syntheseJury = null
         } = donnees;
 
-        const ueNouvellesCounts = new Map<number, number>();
-        for (const nn of nouvellesNotes) {
-            if (typeof nn.ueIndex === "number") {
-                ueNouvellesCounts.set(nn.ueIndex, (ueNouvellesCounts.get(nn.ueIndex) ?? 0) + 1);
+        const ueNouvellesCounts = new Map<number, number>(donnees.ueNouvellesCounts ?? []);
+        if (ueNouvellesCounts.size === 0) {
+            for (const nn of nouvellesNotes) {
+                if (typeof nn.ueIndex === "number") {
+                    ueNouvellesCounts.set(nn.ueIndex, (ueNouvellesCounts.get(nn.ueIndex) ?? 0) + 1);
+                }
             }
         }
 
@@ -140,15 +143,26 @@ export class RenduDashboardMax {
                         <div class="oge-new-notes-bar" role="region" aria-label="Nouvelles notes détectées">
                             <span class="oge-new-notes-label">Nouvelles notes (${nouvellesNotes.length})</span>
                             <div class="oge-new-notes-pills">
-                                ${nouvellesNotes.map(nn => `
-                                    <div class="oge-new-note-item">
-                                        <button type="button" class="oge-new-note-pill" data-action="jump-to-ue" data-ue-index="${nn.ueIndex ?? 0}" title="${escapeHtml(`${nn.matiere} · ${nn.libelle} (${nn.noteTexte})`)}">
-                                            <span class="oge-new-dot" aria-hidden="true"></span>
-                                            <span>${escapeHtml(nn.matiere)} · ${escapeHtml(nn.noteTexte)}</span>
-                                        </button>
-                                        <button type="button" class="oge-mark-seen-btn" data-action="mark-note-seen" data-empreinte="${escapeHtml(nn.empreinte)}" title="Marquer cette note comme vue" aria-label="Marquer ${escapeHtml(nn.libelle)} comme vue">Vu</button>
-                                    </div>
-                                `).join("")}
+                                ${nouvellesNotes.map(nn => {
+                                    const clesAttr = nn.clesAcquittement?.length ? nn.clesAcquittement.join(";;") : nn.empreinte;
+                                    const ueTags = nn.ues && nn.ues.length > 0
+                                        ? `<span class="oge-new-ue-tags">${escapeHtml(nn.ues.join(", "))}</span>`
+                                        : "";
+                                    const modTag = nn.estModifiee
+                                        ? `<span class="oge-new-mod-tag">Modifiée</span>`
+                                        : "";
+                                    return `
+                                        <div class="oge-new-note-item">
+                                            <button type="button" class="oge-new-note-pill" data-action="jump-to-ue" data-ue-index="${nn.ueIndex ?? 0}" title="${escapeHtml(`${nn.matiere} · ${nn.libelle} (${nn.noteTexte})`)}">
+                                                <span class="oge-new-dot" aria-hidden="true"></span>
+                                                ${ueTags}
+                                                <span>${escapeHtml(nn.matiere)} · ${escapeHtml(nn.noteTexte)}</span>
+                                                ${modTag}
+                                            </button>
+                                            <button type="button" class="oge-mark-seen-btn" data-action="mark-note-seen" data-empreinte="${escapeHtml(nn.empreinte)}" data-cles="${escapeHtml(clesAttr)}" title="Marquer cette note comme vue" aria-label="Marquer ${escapeHtml(nn.libelle)} comme vue">Vu</button>
+                                        </div>
+                                    `;
+                                }).join("")}
                             </div>
                             <button type="button" class="oge-mark-all-seen-btn" data-action="mark-all-notes-seen">
                                 Tout marquer comme vu

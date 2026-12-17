@@ -31,6 +31,7 @@ import {
     JourneyYearRow,
     SurchargeSemestreActif
 } from "./services/CalculateurParcours";
+import {SuiviNouvellesNotes} from "./services/SuiviNouvellesNotes";
 
 export type {
     StoredTabInfo,
@@ -63,6 +64,7 @@ export class SemesterStore {
     private tabs: StoredTabInfo[] = [];
     private activeIndex: number = 0;
     private syncing: boolean = false;
+    private activePageChecked: boolean = false;
     private readonly listeners: Set<() => void> = new Set();
 
     private readonly parseurBilan: ParseurBilanHtml;
@@ -70,6 +72,7 @@ export class SemesterStore {
     private readonly calculateurParcours: CalculateurParcours;
     private readonly stockage: IPreferencesStockage;
     private readonly obtenirNomEtudiant: () => string;
+    private readonly suiviNotes?: SuiviNouvellesNotes;
 
     /**
      * Crée un gestionnaire de semestres avec toutes ses dépendances injectées (sans singleton).
@@ -79,19 +82,22 @@ export class SemesterStore {
      * @param calculateurParcours Calculateur des synthèses de parcours et validations BUT.
      * @param stockage Couche de persistance locale et de session.
      * @param obtenirNomEtudiant Fournisseur du nom de l'étudiant pour isoler le cache local.
+     * @param suiviNotes Service optionnel de suivi des nouvelles notes alimenté à chaque mise à jour du cache.
      */
     public constructor(
         parseurBilan: ParseurBilanHtml,
         clientAjax: ClientAjaxOge,
         calculateurParcours: CalculateurParcours,
         stockage: IPreferencesStockage,
-        obtenirNomEtudiant: () => string
+        obtenirNomEtudiant: () => string,
+        suiviNotes?: SuiviNouvellesNotes
     ) {
         this.parseurBilan = parseurBilan;
         this.clientAjax = clientAjax;
         this.calculateurParcours = calculateurParcours;
         this.stockage = stockage;
         this.obtenirNomEtudiant = obtenirNomEtudiant;
+        this.suiviNotes = suiviNotes;
         this.loadFromStorage();
     }
 
@@ -212,9 +218,16 @@ export class SemesterStore {
             }
         }
 
-        this.cache[stored.key] = stored;
+        this.stockerSemestre(stored);
         this.saveToStorage();
         return stored;
+    }
+
+    /** Enregistre un semestre en cache tout en détectant les nouvelles notes par comparaison */
+    private stockerSemestre(stored: StoredSemester): void {
+        const precedent = this.cache[stored.key];
+        this.cache[stored.key] = stored;
+        this.suiviNotes?.enregistrerComparaisonSemestres(stored.key, precedent, stored);
     }
 
     /** Compte le nombre total de notes individuelles portées par un `Semestre` */
@@ -250,13 +263,14 @@ export class SemesterStore {
             const alreadySessionSynced = this.stockage.lireSession(CLES_STOCKAGE.syncSession) === "1";
             const needsAnyMissing = this.tabs.length === 0
                 || this.tabs.some(t => !this.hasFullDetails(this.cache[t.title]));
+            const startedOffBilan = !document.getElementById("mainBilanForm");
+            const isQuickActiveCheck = !forceAll && alreadySessionSynced && !needsAnyMissing;
 
-            if (!forceAll && alreadySessionSynced && !needsAnyMissing) {
+            if (isQuickActiveCheck && (!startedOffBilan || this.activePageChecked)) {
                 return;
             }
 
             this.syncing = true;
-            const startedOffBilan = !document.getElementById("mainBilanForm");
             try {
                 let formRoot: ParentNode | null = document.getElementById("mainBilanForm");
                 let docViewState: string | null = null;
@@ -283,9 +297,17 @@ export class SemesterStore {
                 const activeTab = tabs[activeIndex] ?? tabs[0];
                 if (activeTab) {
                     const activeStored = this.parseurBilan.parserFormulaireBilan(formRoot, activeTab);
-                    this.cache[activeStored.key] = activeStored;
+                    this.stockerSemestre(activeStored);
                     this.saveToStorage();
                     this.notify();
+                }
+
+                if (startedOffBilan) {
+                    this.activePageChecked = true;
+                }
+
+                if (isQuickActiveCheck) {
+                    return;
                 }
 
                 let currentVS = viewState || docViewState;
@@ -316,7 +338,7 @@ export class SemesterStore {
                     let result = await postTab(tab.index);
                     if (result && result.actualTab && result.actualTab.index !== tab.index) {
                         const strayStored = this.parseurBilan.parserFormulaireBilan(result.fragDoc, result.actualTab);
-                        this.cache[strayStored.key] = strayStored;
+                        this.stockerSemestre(strayStored);
                         result = await postTab(tab.index);
                     }
                     if (!result) {
@@ -326,7 +348,7 @@ export class SemesterStore {
                     const resolvedTab = result.actualTab ?? tab;
                     lastFetchedIndex = resolvedTab.index;
                     const parsedTab = this.parseurBilan.parserFormulaireBilan(result.fragDoc, resolvedTab);
-                    this.cache[parsedTab.key] = parsedTab;
+                    this.stockerSemestre(parsedTab);
                     this.saveToStorage();
                     this.notify();
                 }

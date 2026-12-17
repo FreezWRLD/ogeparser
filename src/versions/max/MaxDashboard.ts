@@ -36,6 +36,7 @@ import {
 import {
     construireEmpreinteBilan,
     EntreeNoteSuivie,
+    regrouperNouvellesNotes,
     SuiviNouvellesNotes
 } from "./services/SuiviNouvellesNotes";
 import {EditingNoteState, SimulateurNotes} from "./simulation/SimulateurNotes";
@@ -315,19 +316,27 @@ export class MaxDashboard {
         const activeTabTitle = activeTab?.title ?? semesterTabs.find(t => t.isActive)?.fullLabel ?? "";
         const activeSemNum = activeTab?.semester ?? null;
 
-        const scopeBilan = `bilan:${activeTabTitle || "semestre-courant"}`;
-        const entreesSuivies: EntreeNoteSuivie[] = [];
+        const cleSemestre = activeTabTitle || "semestre-courant";
         const empreintesParNoteId = new Map<string, string>();
         const occurrencesEmpreinte = new Map<string, number>();
+        const indexParUeCode = new Map<string, number>();
         this.simulateur.Semestre.UEList.forEach((ue, ueIdx) => {
-            const ueNom = ue.Name || `UE ${ueIdx + 1}`;
-            const matiereUE = simplifyUEName(ueNom, ueIdx);
+            const rawUeNom = ue.Name || `UE ${ueIdx + 1}`;
+            const ueNom = cleanText(ue.Name) || `UE ${ueIdx + 1}`;
+            const codeMatch = ueNom.match(/UE\s*(\d+)\s*\.\s*(\d+)/i);
+            const codeNormalise = codeMatch
+                ? `UE${parseInt(codeMatch[1], 10)}.${inferCompetencyNumber(ueNom, ueIdx)}`
+                : `UE${ueIdx + 1}`;
+            indexParUeCode.set(codeNormalise, ueIdx);
+            indexParUeCode.set(simplifyUEName(ueNom, ueIdx), ueIdx);
+            indexParUeCode.set(ueNom, ueIdx);
+            indexParUeCode.set(rawUeNom, ueIdx);
             const notesOfficielles = this.simulateur.extraireNotesPourUE(ueIdx, ue, false);
             for (const n of notesOfficielles) {
                 if (n.isCustom) continue;
                 const noteVal = n.originalGrade ?? n.grade;
                 const baseEmpreinte = construireEmpreinteBilan(
-                    ueNom,
+                    rawUeNom,
                     n.resourceName,
                     n.sectionName,
                     noteVal,
@@ -337,20 +346,41 @@ export class MaxDashboard {
                 occurrencesEmpreinte.set(baseEmpreinte, occurrence);
                 const empreinte = occurrence === 1 ? baseEmpreinte : `${baseEmpreinte}#${occurrence}`;
                 empreintesParNoteId.set(n.id, empreinte);
-                const cleanRes = this.simulateur.supprimerCoeffFinal(n.resourceName) || n.resourceName;
-                entreesSuivies.push({
-                    empreinte,
-                    libelle: `${cleanRes} · ${n.sectionName}`,
-                    matiere: `${matiereUE} · ${cleanRes}`,
-                    noteTexte: noteVal !== null ? `${noteVal.toFixed(2)}/20` : "N/A",
-                    ueIndex: ueIdx
-                });
             }
         });
-        const nouvellesNotes = this.suiviNotes.detecterNouvellesNotes(scopeBilan, entreesSuivies);
-        const empreintesNouvelles = new Set<string>(nouvellesNotes.map(n => n.empreinte));
-        this.currentSeenScopeKey = scopeBilan;
-        this.currentNewFingerprints = nouvellesNotes.map(n => n.empreinte);
+        const actives = this.suiviNotes.obtenirNouvellesNotesActives(cleSemestre);
+        const regroupees = regrouperNouvellesNotes(actives, indexParUeCode);
+        const nouvellesNotes: EntreeNoteSuivie[] = regroupees.map((r) => {
+            const cleanRes = this.simulateur.supprimerCoeffFinal(r.ressourceNom) || r.ressourceNom;
+            const libelle = r.sectionNom && r.sectionNom !== r.ressourceNom
+                ? `${cleanRes} · ${r.sectionNom}`
+                : cleanRes;
+            const noteTexte = r.estModifiee && r.ancienneNote !== null
+                ? `${r.ancienneNote.toFixed(2)} → ${r.note.toFixed(2)}/20`
+                : `${r.note.toFixed(2)}/20`;
+            return {
+                empreinte: r.empreintes[0] ?? r.cles[0] ?? r.cleMatiere,
+                libelle,
+                matiere: cleanRes,
+                noteTexte,
+                ueIndex: r.premierUeIndex >= 0 ? r.premierUeIndex : undefined,
+                ues: r.ues,
+                estModifiee: r.estModifiee,
+                clesAcquittement: r.cles,
+                cleMatiere: r.cleMatiere
+            };
+        });
+        const ueNouvellesCounts = new Map<number, number>();
+        for (const a of actives) {
+            const ueIdx = indexParUeCode.get(a.ueCode)
+                ?? (a.ueIndex >= 0 && a.ueIndex < this.simulateur.Semestre.UEList.length ? a.ueIndex : -1);
+            if (ueIdx >= 0) {
+                ueNouvellesCounts.set(ueIdx, (ueNouvellesCounts.get(ueIdx) ?? 0) + 1);
+            }
+        }
+        const empreintesNouvelles = new Set<string>(actives.map(a => a.empreinte));
+        this.currentSeenScopeKey = cleSemestre;
+        this.currentNewFingerprints = actives.map(a => a.empreinte);
 
         const storedActif = this.store.getStoredByTabIndex(activeTabIdx)
             ?? (storeTabs.length === 0 ? Object.values(this.store.CachedSemesters)[0] ?? null : null);
@@ -475,6 +505,7 @@ export class MaxDashboard {
             nouvellesNotes,
             empreintesParNoteId,
             empreintesNouvelles,
+            ueNouvellesCounts,
             syntheseJury
         }));
 
@@ -702,9 +733,12 @@ export class MaxDashboard {
         root.querySelectorAll<HTMLElement>('[data-action="mark-note-seen"]').forEach(btn => {
             btn.onclick = (e) => {
                 e.stopPropagation();
-                const empreinte = btn.dataset.empreinte ?? "";
-                if (!empreinte) return;
-                this.suiviNotes.marquerVue(this.currentSeenScopeKey, empreinte);
+                const rawCles = btn.dataset.cles ?? "";
+                const cles = rawCles
+                    ? rawCles.split(";;").map(c => c.trim()).filter(Boolean)
+                    : (btn.dataset.empreinte ? [btn.dataset.empreinte] : []);
+                if (cles.length === 0) return;
+                this.suiviNotes.marquerNotesActivesVues(this.currentSeenScopeKey, cles);
                 this.render();
             };
         });
@@ -713,7 +747,7 @@ export class MaxDashboard {
         if (markAllSeenBtn) {
             markAllSeenBtn.onclick = (e) => {
                 e.stopPropagation();
-                this.suiviNotes.marquerToutesVues(this.currentSeenScopeKey, this.currentNewFingerprints);
+                this.suiviNotes.marquerSemestreToutVu(this.currentSeenScopeKey, this.currentNewFingerprints);
                 this.render();
             };
         }

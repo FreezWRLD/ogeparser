@@ -5234,6 +5234,35 @@ body.oge-theme-light .oge-evo-ms-status.is-passe { background: rgba(180, 83, 9, 
 body.oge-theme-light .oge-evo-ms-status.is-invalide { background: rgba(159, 18, 57, 0.12); color: #9f1239; }
 body.oge-theme-light .oge-evo-ms-status.is-bloque { background: rgba(107, 33, 168, 0.14); color: #6b21a8; }
 
+.oge-new-ue-tags {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(56, 189, 248, 0.22);
+  color: #e0f2fe;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.oge-new-mod-tag {
+  padding: 1px 6px;
+  border-radius: 9999px;
+  background: rgba(245, 158, 11, 0.22);
+  color: #fde68a;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+body.oge-theme-light .oge-new-ue-tags {
+  background: rgba(2, 132, 199, 0.16);
+  color: #075985;
+}
+
+body.oge-theme-light .oge-new-mod-tag {
+  background: rgba(180, 83, 9, 0.15);
+  color: #92400e;
+}
+
 /* ==========================================================================
    Statistiques officielles du jury (semestres passés : Vous / Promo / Min / Max / Rang)
    ========================================================================== */
@@ -5765,4 +5794,3 @@ body.oge-theme-light .oge-jury-gauge-you.Black { background: #0f172a; }
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-

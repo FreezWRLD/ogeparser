@@ -53,21 +53,22 @@ import {RenduStatsJury} from "./views/RenduStatsJury";
         const parseurBilan = new ParseurBilanHtml(strategie, analyseurJury);
         const clientAjax = new ClientAjaxOge();
         const calculateurParcours = new CalculateurParcours(evaluateur);
+        const suiviNotes = new SuiviNouvellesNotes(preferences, () => extraireNomEtudiant(preferences));
         const store = new SemesterStore(
             parseurBilan,
             clientAjax,
             calculateurParcours,
             preferences,
-            () => extraireNomEtudiant(preferences)
+            () => extraireNomEtudiant(preferences),
+            suiviNotes
         );
         const historiqueMoyennes = new HistoriqueMoyennes(preferences, () => extraireNomEtudiant(preferences));
         const shell = new OgeShell(store, preferences, historiqueMoyennes);
-        const suiviNotes = new SuiviNouvellesNotes(preferences, () => extraireNomEtudiant(preferences));
 
         void store.syncSilently(false);
 
         if (window.location.pathname.includes("detailsEtu.xhtml") || document.getElementById("mainFormDetailNote")) {
-            DetailsPageView.SetupWithAjaxObserver(shell, preferences, suiviNotes, historiqueMoyennes);
+            DetailsPageView.SetupWithAjaxObserver(shell, preferences, suiviNotes, historiqueMoyennes, store);
             return;
         }
 

@@ -13,6 +13,7 @@ import {
 } from "./DomUtils";
 import {extraireNomEtudiant, OgeShell} from "./OgeShell";
 import {OgeTheme} from "./OgeTheme";
+import {SemesterStore} from "./SemesterStore";
 import {
     EvaluationDatee,
     HistoriqueMoyennes
@@ -21,6 +22,7 @@ import {
     construireEmpreinteDetail,
     construireEmpreinteMatiereDetail,
     EntreeNoteSuivie,
+    normaliserCleMatiere,
     SuiviNouvellesNotes
 } from "./services/SuiviNouvellesNotes";
 import {CLES_STOCKAGE, IPreferencesStockage} from "./storage/PreferencesStockage";
@@ -88,12 +90,14 @@ export class DetailsPageView {
     private readonly preferences: IPreferencesStockage;
     private readonly suiviNotes: SuiviNouvellesNotes;
     private readonly historiqueMoyennes: HistoriqueMoyennes;
+    private readonly store?: SemesterStore;
 
     private currentViewMode: DetailsViewMode = "max";
     private selectedLinkId: string = "";
     private mobileShowDetail: boolean = false;
     private collapsedUEIndices: Set<number> = new Set<number>();
     private autoSelectedForFormKey: string = "";
+    private currentDetailCleSemestre: string = "semestre-courant";
     private currentDetailScopeMatieres: string = "details-matieres:default";
     private currentDetailScopePanel: string = "details-panel:default";
     private currentDetailNewSubjectEmpreintes: string[] = [];
@@ -107,14 +111,16 @@ export class DetailsPageView {
      * @param preferences Stockage des préférences utilisateur.
      * @param suiviNotes Service optionnel de suivi des nouvelles notes.
      * @param historiqueMoyennes Service optionnel d'historique d'évolution des moyennes.
+     * @param store Gestionnaire multi-semestres optionnel pour réagir aux détections en arrière-plan.
      */
     public static SetupWithAjaxObserver(
         shell: OgeShell,
         preferences: IPreferencesStockage,
         suiviNotes?: SuiviNouvellesNotes,
-        historiqueMoyennes?: HistoriqueMoyennes
+        historiqueMoyennes?: HistoriqueMoyennes,
+        store?: SemesterStore
     ): DetailsPageView {
-        const view = new DetailsPageView(shell, preferences, suiviNotes, historiqueMoyennes);
+        const view = new DetailsPageView(shell, preferences, suiviNotes, historiqueMoyennes, store);
 
         const observeTarget = document.querySelector(".layout-content") ?? document.body;
         if (observeTarget && typeof MutationObserver !== "undefined") {
@@ -147,15 +153,18 @@ export class DetailsPageView {
      * @param preferences Service de persistance des préférences.
      * @param suiviNotes Service optionnel de suivi des nouvelles notes.
      * @param historiqueMoyennes Service optionnel d'historique d'évolution des moyennes.
+     * @param store Gestionnaire multi-semestres optionnel.
      */
     public constructor(
         shell: OgeShell,
         preferences: IPreferencesStockage,
         suiviNotes?: SuiviNouvellesNotes,
-        historiqueMoyennes?: HistoriqueMoyennes
+        historiqueMoyennes?: HistoriqueMoyennes,
+        store?: SemesterStore
     ) {
         this.shell = shell;
         this.preferences = preferences;
+        this.store = store;
         this.suiviNotes = suiviNotes
             ?? new SuiviNouvellesNotes(this.preferences, () => extraireNomEtudiant(this.preferences));
         this.historiqueMoyennes = historiqueMoyennes
@@ -165,6 +174,9 @@ export class DetailsPageView {
             this.currentViewMode = savedView;
         }
         this.init();
+        if (this.store) {
+            this.store.onChange(() => this.refresh());
+        }
     }
 
     private getOverlayMountTarget(): HTMLElement {
@@ -433,12 +445,39 @@ export class DetailsPageView {
             activeTabEl?.getAttribute("data-oge-full-label")
             || activeTabEl?.getAttribute("title")
             || activeTabEl?.textContent
-        ) || "default";
+        );
+        const cleSemestre = activeTabText
+            || this.store?.Tabs[this.store.ActiveIndex]?.title
+            || "semestre-courant";
+
+        this.suiviNotes.synchroniserCompteursArbreDetails(
+            cleSemestre,
+            allLeaves.map((l) => ({
+                nom: l.name,
+                noteCount: l.noteCount,
+                hasNewNote: l.hasNewNote
+            }))
+        );
+        const matieresSignaleesGlobales = this.suiviNotes.obtenirMatieresAvecNouvellesNotes(cleSemestre);
+        const activesGlobales = this.suiviNotes.obtenirNouvellesNotesActives(cleSemestre);
+        const scopeDetailsMatieres = `details-matieres:${cleSemestre}`;
+
+        const estFeuilleSignaleeAvantClic = (leaf: DetailLeafNode): boolean => {
+            const cleMat = normaliserCleMatiere(leaf.name);
+            if (cleMat !== "" && matieresSignaleesGlobales.has(cleMat)) {
+                return true;
+            }
+            if (!leaf.hasNewNote) {
+                return false;
+            }
+            const empMat = construireEmpreinteMatiereDetail(leaf.name);
+            return !this.suiviNotes.estMarqueeVueExplicitement(scopeDetailsMatieres, empMat);
+        };
 
         const hasSelectedInTree = allLeaves.some((l) => l.isSelected);
-        if ((!detailHeader || !hasSelectedInTree) && allLeaves.length > 0 && this.autoSelectedForFormKey !== activeTabText) {
-            this.autoSelectedForFormKey = activeTabText;
-            const preferred = allLeaves.find((l) => l.hasNewNote)
+        if ((!detailHeader || !hasSelectedInTree) && allLeaves.length > 0 && this.autoSelectedForFormKey !== cleSemestre) {
+            this.autoSelectedForFormKey = cleSemestre;
+            const preferred = allLeaves.find((l) => estFeuilleSignaleeAvantClic(l))
                 ?? allLeaves.find((l) => l.noteCount > 0)
                 ?? allLeaves[0];
             if (preferred) {
@@ -450,14 +489,18 @@ export class DetailsPageView {
 
         const selectedLeaf = allLeaves.find((l) => l.isSelected);
         const detail = this.parseDetailPanel(Boolean(selectedLeaf?.hasNewNote));
-        const scopeDetailsMatieres = `details-matieres:${activeTabText}`;
         const panelTitle = detail?.subjectTitle || selectedLeaf?.name || "";
-        const scopePanel = `details-panel:${activeTabText}:${panelTitle || "aucune"}`;
+        const scopePanel = `details-panel:${cleSemestre}:${panelTitle || "aucune"}`;
+        const selectedCleMatiere = normaliserCleMatiere(panelTitle);
+        const notesActivesMatiere = selectedCleMatiere
+            ? activesGlobales.filter((n) => n.cleMatiere === selectedCleMatiere)
+            : [];
 
         const entreesPanel: EntreeNoteSuivie[] = [];
         const evalsDatees: EvaluationDatee[] = [];
         const empreintesForceesPanel = new Set<string>();
         const empreinteParEvalRow = new Map<DetailEvalRow, string>();
+        const candidatsGradues: Array<{secTitle: string; row: DetailEvalRow; emp: string}> = [];
 
         if (detail) {
             for (const sec of detail.sections) {
@@ -482,6 +525,9 @@ export class DetailsPageView {
                     if (r.isNew) {
                         empreintesForceesPanel.add(emp);
                     }
+                    if (r.gradeOn20 !== null) {
+                        candidatsGradues.push({secTitle: sec.title, row: r, emp});
+                    }
                     if (r.gradeOn20 !== null && r.dateMs > 0) {
                         evalsDatees.push({
                             id: `${emp}|${r.coeff.toFixed(2)}`,
@@ -497,8 +543,55 @@ export class DetailsPageView {
             }
         }
 
+        if (detail && notesActivesMatiere.length > 0 && candidatsGradues.length > 0) {
+            const restants = [...candidatsGradues];
+            let matchesGlobaux = 0;
+
+            for (const nn of notesActivesMatiere) {
+                if (nn.note === null) continue;
+                const noteCible = nn.note;
+                const cleSecCible = normaliserCleMatiere(nn.sectionNom);
+
+                let idxMatch = restants.findIndex((c) => {
+                    if (c.row.gradeOn20 === null || Math.abs(c.row.gradeOn20 - noteCible) > 0.02) {
+                        return false;
+                    }
+                    if (!cleSecCible) return false;
+                    const cleSecRow = normaliserCleMatiere(c.secTitle);
+                    const cleLabelRow = normaliserCleMatiere(c.row.label);
+                    return cleSecRow === cleSecCible
+                        || cleLabelRow === cleSecCible
+                        || cleSecRow.includes(cleSecCible)
+                        || cleSecCible.includes(cleSecRow);
+                });
+
+                if (idxMatch < 0) {
+                    idxMatch = restants.findIndex(
+                        (c) => c.row.gradeOn20 !== null && Math.abs(c.row.gradeOn20 - noteCible) <= 0.02
+                    );
+                }
+
+                if (idxMatch >= 0) {
+                    const [matched] = restants.splice(idxMatch, 1);
+                    empreintesForceesPanel.add(matched.emp);
+                    matchesGlobaux++;
+                }
+            }
+
+            if (matchesGlobaux === 0 && empreintesForceesPanel.size === 0) {
+                const candidatsNonVus = candidatsGradues.filter(
+                    (c) => !this.suiviNotes.estMarqueeVueExplicitement(scopePanel, c.emp)
+                );
+                const triesRecents = [...candidatsNonVus].sort((a, b) => b.row.dateMs - a.row.dateMs);
+                const nbACibler = Math.min(notesActivesMatiere.length, triesRecents.length);
+                for (let i = 0; i < nbACibler; i++) {
+                    empreintesForceesPanel.add(triesRecents[i].emp);
+                }
+            }
+        }
+
         if (evalsDatees.length > 0) {
-            this.historiqueMoyennes.enregistrerEvaluationsDatees(activeTabText || "semestre-courant", evalsDatees);
+            this.historiqueMoyennes.enregistrerEvaluationsDatees(cleSemestre, evalsDatees);
         }
 
         const nouvellesPanel = detail
@@ -507,15 +600,12 @@ export class DetailsPageView {
         const panelUnseenSet = new Set<string>(nouvellesPanel.map(n => n.empreinte));
 
         const isLeafUnseen = (leaf: DetailLeafNode): boolean => {
-            const empMat = construireEmpreinteMatiereDetail(leaf.name);
-            if (this.suiviNotes.estMarqueeVueExplicitement(scopeDetailsMatieres, empMat)) {
-                return false;
-            }
-            return leaf.hasNewNote || (leaf.isSelected && panelUnseenSet.size > 0);
+            return estFeuilleSignaleeAvantClic(leaf) || (leaf.isSelected && panelUnseenSet.size > 0);
         };
 
         const newNoteLeaves = allLeaves.filter(l => isLeafUnseen(l));
 
+        this.currentDetailCleSemestre = cleSemestre;
         this.currentDetailScopeMatieres = scopeDetailsMatieres;
         this.currentDetailScopePanel = scopePanel;
         this.currentDetailNewSubjectEmpreintes = newNoteLeaves.map(l => construireEmpreinteMatiereDetail(l.name));
@@ -544,9 +634,19 @@ export class DetailsPageView {
             isActive: t.isActive
         }));
 
+        const newNoteLeavesBannerMap = new Map<string, DetailLeafNode>();
+        for (const leaf of newNoteLeaves) {
+            const cle = normaliserCleMatiere(leaf.name) || leaf.linkId;
+            const existante = newNoteLeavesBannerMap.get(cle);
+            if (!existante || (!existante.isSelected && leaf.isSelected)) {
+                newNoteLeavesBannerMap.set(cle, leaf);
+            }
+        }
+        const newNoteLeavesBanner = Array.from(newNoteLeavesBannerMap.values());
+
         const avgColor = detail && detail.average !== null ? DOMElementBuilder.GetColor(detail.average) : "Black";
         const avgText = detail && detail.average !== null ? detail.average.toFixed(2) : "N/A";
-        const newNotesTotalCount = newNoteLeaves.length > 0 ? newNoteLeaves.length : nouvellesPanel.length;
+        const newNotesTotalCount = newNoteLeavesBanner.length > 0 ? newNoteLeavesBanner.length : nouvellesPanel.length;
 
         this.shell.setSemesterControls(
             rendreSelecteurSemestresHtml(tabs, "switch-detail-tab"),
@@ -575,7 +675,7 @@ export class DetailsPageView {
                         <div class="oge-new-notes-bar" role="region" aria-label="Nouvelles notes">
                             <span class="oge-new-notes-label">Nouvelles notes (${newNotesTotalCount})</span>
                             <div class="oge-new-notes-pills">
-                                ${newNoteLeaves.length > 0 ? newNoteLeaves.map((leaf) => `
+                                ${newNoteLeavesBanner.length > 0 ? newNoteLeavesBanner.map((leaf) => `
                                     <div class="oge-new-note-item">
                                         <button type="button" class="oge-new-note-pill ${leaf.isSelected ? "is-active" : ""}" data-action="select-subject" data-link-id="${this.escapeHtml(leaf.linkId)}">
                                             <span class="oge-new-dot" aria-hidden="true"></span>
@@ -756,6 +856,12 @@ export class DetailsPageView {
                         this.currentDetailScopeMatieres,
                         construireEmpreinteMatiereDetail(this.currentSelectedSubjectTitle)
                     );
+                    if (this.currentDetailCleSemestre) {
+                        this.suiviNotes.marquerMatiereVue(
+                            this.currentDetailCleSemestre,
+                            this.currentSelectedSubjectTitle
+                        );
+                    }
                 }
                 this.refresh();
             };
@@ -770,7 +876,13 @@ export class DetailsPageView {
                     this.currentDetailScopeMatieres,
                     construireEmpreinteMatiereDetail(subjectName)
                 );
-                if (subjectName === this.currentSelectedSubjectTitle && this.currentDetailNewRowEmpreintes.length > 0) {
+                const cleSubject = normaliserCleMatiere(subjectName);
+                if (this.currentDetailCleSemestre) {
+                    this.suiviNotes.marquerMatiereVue(this.currentDetailCleSemestre, subjectName);
+                }
+                const estMatiereSelectionnee = subjectName === this.currentSelectedSubjectTitle
+                    || (cleSubject !== "" && cleSubject === normaliserCleMatiere(this.currentSelectedSubjectTitle));
+                if (estMatiereSelectionnee && this.currentDetailNewRowEmpreintes.length > 0) {
                     this.suiviNotes.marquerToutesVues(this.currentDetailScopePanel, this.currentDetailNewRowEmpreintes);
                 }
                 this.refresh();
@@ -789,6 +901,12 @@ export class DetailsPageView {
                     this.currentDetailScopePanel,
                     this.currentDetailNewRowEmpreintes
                 );
+                if (this.currentDetailCleSemestre) {
+                    const clesRestantes = this.suiviNotes
+                        .obtenirNouvellesNotesActives(this.currentDetailCleSemestre)
+                        .map(n => n.empreinte);
+                    this.suiviNotes.marquerSemestreToutVu(this.currentDetailCleSemestre, clesRestantes);
+                }
                 this.refresh();
             };
         }
