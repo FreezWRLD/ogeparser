@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {Note} from "../../src/core/model/elements/Note";
@@ -7,9 +9,12 @@ import {Semestre} from "../../src/core/model/elements/Semestre";
 import {UE} from "../../src/core/model/elements/UE";
 import {StrategieCalculPolesBUT} from "../../src/core/model/strategies/StrategieCalculPolesBUT";
 import {EvaluateurValidationBUT} from "../../src/core/model/validation/EvaluateurValidationBUT";
+import {StoredSemester} from "../../src/versions/max/services/ParseurBilanHtml";
+import {AnalyseurStatistiquesJury} from "../../src/versions/max/services/StatistiquesJury";
 import {SimulateurNotes} from "../../src/versions/max/simulation/SimulateurNotes";
 import {construireEmpreinteBilan} from "../../src/versions/max/services/SuiviNouvellesNotes";
 import {RenduDashboardMax} from "../../src/versions/max/views/RenduDashboardMax";
+import {RenduStatsJury} from "../../src/versions/max/views/RenduStatsJury";
 
 test("RenduDashboardMax : aligne Ressources et SAÉ sur la même ligne avec distinction visuelle (#6)", () => {
     const ccNote = new Note({grade: 14.5, coefficient: 1});
@@ -197,3 +202,118 @@ test("RenduDashboardMax : affiche le bandeau de nouvelles notes, les pastilles U
     assert.ok(html.includes("oge-new-badge"));
     assert.equal(html.includes("<script>"), false, "Les libellés de notes doivent être échappés");
 });
+
+test("RenduDashboardMax : affiche Vous, Promo, Min, Max et Rang pour les semestres passés et masque le doublon en cours", () => {
+    const res1 = new Ressource(20, [new Section(1, [new Note({grade: 17.31, coefficient: 1})], "DS <script>")], "R2.01 Dev Web");
+    const resSansDetail = new Ressource(15, [], "R2.02 Systèmes");
+    const ue = new UE(1, [res1, resSansDetail], 2, "UE 2.1 Réaliser", new StrategieCalculPolesBUT(), 60, 40);
+    const sem = new Semestre([ue]);
+    const sim = new SimulateurNotes(sem, new StrategieCalculPolesBUT());
+    const stats = sim.calculerStatsOfficielles();
+    const evalSem = new EvaluateurValidationBUT().evaluerSemestreEnCours(2, [{competence: 1, moyenne: 10.09}]);
+
+    const analyze = new AnalyseurStatistiquesJury();
+    const storedFinal: StoredSemester = {
+        key: "Semestre 2",
+        semester: 2,
+        year: "2025–2026",
+        state: "final",
+        juryDate: null,
+        ues: [
+            {
+                code: "UE2.1",
+                sem: 2,
+                comp: 1,
+                name: "UE 2.1 Réaliser",
+                short: "Réaliser",
+                coef: 1,
+                poleCCCoeff: 60,
+                poleSAECoeff: 40,
+                saeIndex: 2,
+                value: 10.09,
+                promo: 9.73,
+                statsJury: {vous: 10.09, promo: 9.73, min: 0, max: 15.33, rang: null, estAjustee: true},
+                statsPoleCC: {vous: 12.48, promo: 9.99, min: 0, max: 17.43, rang: {position: 30, effectif: 96}},
+                statsPoleSAE: null,
+                resources: [
+                    {
+                        name: "R2.01 Dev Web",
+                        coef: 20,
+                        isSae: false,
+                        sections: [],
+                        statsJury: {vous: 17.31, promo: 12.5, min: 0, max: 17.94, rang: {position: 7, effectif: 84}}
+                    },
+                    {
+                        name: "R2.02 Systèmes",
+                        coef: 15,
+                        isSae: false,
+                        sections: [],
+                        statsJury: {vous: 10.88, promo: 11.03, min: 0, max: 16.88, rang: {position: 49, effectif: 85}}
+                    }
+                ]
+            }
+        ],
+        average: 10.09,
+        promo: 9.73,
+        validated: 1,
+        total: 1,
+        notesCount: 1,
+        fetchedAt: "2026-06-30T00:00:00.000Z"
+    };
+    const syntheseJury = analyze.construireSyntheseSemestre(storedFinal);
+    assert.ok(syntheseJury !== null);
+
+    const htmlFinal = new RenduDashboardMax(new RenduStatsJury(analyze)).rendreDashboard({
+        simulateur: sim,
+        stats,
+        evalSem,
+        ectsResult: null,
+        tabs: [{index: 0, label: "S2", fullLabel: "Semestre 2", isActive: true}],
+        activeSemNum: 2,
+        expandedUEIndex: 0,
+        poleViewMode: "all",
+        juryDate: null,
+        syntheseJury
+    });
+
+    assert.ok(htmlFinal.includes("oge-jury-hero-panel"));
+    assert.ok(htmlFinal.includes("Bilan officiel du jury"));
+    assert.ok(htmlFinal.includes("* Ajusté par le jury"));
+    assert.ok(htmlFinal.includes("10.09"));
+    assert.ok(htmlFinal.includes("9.73"));
+    assert.ok(htmlFinal.includes("15.33"));
+    assert.ok(htmlFinal.includes("7/84"));
+    assert.ok(htmlFinal.includes("30/96"));
+    assert.ok(htmlFinal.includes("49/85"));
+    assert.ok(htmlFinal.includes("oge-jury-gauge"));
+    assert.ok(htmlFinal.includes("oge-ue-jury-block"));
+    assert.ok(htmlFinal.includes("oge-pole-jury-bar"));
+    assert.ok(htmlFinal.includes("oge-res-jury-strip"));
+    assert.ok(htmlFinal.includes("R2.02 Systèmes"), "Une matière sans notes détaillées mais classée par le jury doit apparaître");
+    assert.equal(htmlFinal.includes("<script>"), false, "Les libellés doivent rester échappés");
+
+    // Semestre en cours (syntheseJury = null) : aucun bloc jury rendu
+    const htmlEnCours = new RenduDashboardMax().rendreDashboard({
+        simulateur: sim,
+        stats,
+        evalSem,
+        ectsResult: null,
+        tabs: [{index: 0, label: "S3", fullLabel: "Semestre 3", isActive: true}],
+        activeSemNum: 3,
+        expandedUEIndex: 0,
+        poleViewMode: "all",
+        juryDate: "5 Mars 2027",
+        syntheseJury: null
+    });
+    assert.equal(htmlEnCours.includes("oge-jury-hero-panel"), false);
+    assert.equal(htmlEnCours.includes("oge-res-jury-strip"), false);
+});
+
+test("maxStyle.css : masque le sélecteur de semestres natif en Origin, Basic et Détail Natif quand OgeShell est actif", () => {
+    const css = fs.readFileSync(path.resolve(process.cwd(), "src/versions/max/styles/maxStyle.css"), "utf8");
+    assert.ok(css.includes("body.oge-shell-active.oge-show-raw-tables #mainBilanForm .ui-tabmenu"));
+    assert.ok(css.includes("body.oge-shell-active.oge-show-basic-tables #mainBilanForm .ui-tabmenu"));
+    assert.ok(css.includes("body.oge-shell-active.oge-details-native #mainFormDetailNote .ui-tabmenu"));
+});
+
+

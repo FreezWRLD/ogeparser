@@ -20,8 +20,10 @@ import {CalculateurParcours} from "./services/CalculateurParcours";
 import {ClientAjaxOge} from "./services/ClientAjaxOge";
 import {HistoriqueMoyennes} from "./services/HistoriqueMoyennes";
 import {ParseurBilanHtml} from "./services/ParseurBilanHtml";
+import {AnalyseurStatistiquesJury} from "./services/StatistiquesJury";
 import {SuiviNouvellesNotes} from "./services/SuiviNouvellesNotes";
 import {PreferencesStockageLocal} from "./storage/PreferencesStockage";
+import {RenduStatsJury} from "./views/RenduStatsJury";
 
 /** Point d'entrée unifié de la version Max sur toutes les pages OGE */
 (() => {
@@ -46,7 +48,9 @@ import {PreferencesStockageLocal} from "./storage/PreferencesStockage";
         const preferences = new PreferencesStockageLocal();
         const strategie: IUECalculationStrategy = new StrategieCalculPolesBUT();
         const evaluateur = new EvaluateurValidationBUT();
-        const parseurBilan = new ParseurBilanHtml(strategie);
+        const analyseurJury = new AnalyseurStatistiquesJury();
+        const renduStatsJury = new RenduStatsJury(analyseurJury);
+        const parseurBilan = new ParseurBilanHtml(strategie, analyseurJury);
         const clientAjax = new ClientAjaxOge();
         const calculateurParcours = new CalculateurParcours(evaluateur);
         const store = new SemesterStore(
@@ -76,7 +80,17 @@ import {PreferencesStockageLocal} from "./storage/PreferencesStockage";
             // Utilise directement Content et MaxGradeDisplay (héritant de MainPageGradeDisplay), issus d'Helix (helix7090)
             const content = new Content(
                 strategie,
-                new MaxGradeDisplay({strategie, evaluateur, store, shell, preferences, suiviNotes, historiqueMoyennes})
+                new MaxGradeDisplay({
+                    strategie,
+                    evaluateur,
+                    store,
+                    shell,
+                    preferences,
+                    suiviNotes,
+                    historiqueMoyennes,
+                    analyseurJury,
+                    renduStatsJury
+                })
             );
             Content.SetupWithAjaxObserver(content);
             return;

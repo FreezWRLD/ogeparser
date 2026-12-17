@@ -142,15 +142,20 @@ export class SemesterStore {
 
     private saveToStorage(): void {
         this.stockage.ecrireJson(this.getStorageKey(), {
-            v: 3,
+            v: 4,
             tabs: this.tabs,
             sems: this.cache
         });
     }
 
-    /** Vérifie qu'un semestre en cache contient bien le détail complet de ses ressources */
+    /** Vérifie qu'un semestre en cache contient bien le détail complet de ses ressources et stats jury */
     public hasFullDetails(stored: StoredSemester | null | undefined): stored is StoredSemester {
-        return Boolean(stored && Array.isArray(stored.ues) && stored.ues.every(u => Array.isArray(u.resources)));
+        return Boolean(
+            stored
+            && Array.isArray(stored.ues)
+            && stored.ues.every(u => Array.isArray(u.resources))
+            && (stored.state !== "final" || stored.ues.length === 0 || stored.ues.some(u => u.statsJury !== undefined))
+        );
     }
 
     /** Retourne le semestre détaillé en cache correspondant à un index d'onglet */
