@@ -14,6 +14,13 @@ import {calculerMoyennePonderee} from "../../../core/model/math/MoyennePonderee"
 import {GradeParser} from "../../../core/model/parsing/GradeParser";
 import {IUECalculationStrategy} from "../../../core/model/strategies/IUECalculationStrategy";
 import {cleanText, inferCompetencyNumber, simplifyUEName} from "../DomUtils";
+import {
+    AnalyseurStatistiquesJury,
+    IAnalyseurStatistiquesJury,
+    StatsOfficiellesLigne
+} from "./StatistiquesJury";
+
+export type {StatsOfficiellesLigne} from "./StatistiquesJury";
 
 export interface StoredTabInfo {
     index: number;
@@ -39,6 +46,7 @@ export interface StoredResource {
     coef: number;
     isSae: boolean;
     sections: StoredSection[];
+    statsJury?: StatsOfficiellesLigne | null;
 }
 
 export interface StoredUE {
@@ -53,6 +61,9 @@ export interface StoredUE {
     saeIndex: number;
     value: number | null;
     promo: number | null;
+    statsJury?: StatsOfficiellesLigne | null;
+    statsPoleCC?: StatsOfficiellesLigne | null;
+    statsPoleSAE?: StatsOfficiellesLigne | null;
     resources: StoredResource[];
 }
 
@@ -85,28 +96,26 @@ export interface MetadonneesOnglets {
     viewState: string | null;
 }
 
-function parseNombre(s: string | null | undefined): number | null {
-    if (!s) {
-        return null;
-    }
-    const match = s.replace(",", ".").match(/-?\d+(?:\.\d+)?/);
-    return match ? parseFloat(match[0]) : null;
-}
-
 /**
  * Service responsable du parsing HTML d'un bilan de notes OGE et de la
  * reconstruction des modèles objets `Semestre` / `UE` (principe S).
  */
 export class ParseurBilanHtml {
     private readonly strategie: IUECalculationStrategy;
+    private readonly analyseurJury: IAnalyseurStatistiquesJury;
 
     /**
-     * Initialise le parseur de bilan avec la stratégie de calcul d'UE injectée (DIP).
+     * Initialise le parseur de bilan avec ses dépendances injectées (DIP).
      *
      * @param strategie Stratégie de calcul des moyennes d'UE.
+     * @param analyseurJury Analyseur des statistiques officielles publiées après jury.
      */
-    public constructor(strategie: IUECalculationStrategy) {
+    public constructor(
+        strategie: IUECalculationStrategy,
+        analyseurJury: IAnalyseurStatistiquesJury = new AnalyseurStatistiquesJury()
+    ) {
         this.strategie = strategie;
+        this.analyseurJury = analyseurJury;
     }
 
     /**
@@ -171,8 +180,6 @@ export class ParseurBilanHtml {
             const poleSAECoeff = parser.PoleSAECoefficient(idx);
             const saeIdx = parser.SaeIndex(idx);
 
-            let officialYou: number | null = null;
-            let officialPromo: number | null = null;
             const headRow = table.querySelector("thead > tr");
             const hcells = headRow
                 ? Array.from(headRow.children).filter(
@@ -180,18 +187,17 @@ export class ParseurBilanHtml {
                 )
                 : [];
 
-            hcells.slice(1).forEach(td => {
-                const labelEl = td.querySelector("div");
-                const label = cleanText(labelEl?.textContent).toLowerCase();
-                const rawVal = cleanText(td.textContent).replace(cleanText(labelEl?.textContent), "");
-                const val = parseNombre(rawVal.replace("*", ""));
-                if (label === "vous" && val !== null) {
-                    officialYou = val;
-                    hasOfficial = true;
-                } else if (label === "promo" && val !== null) {
-                    officialPromo = val;
-                }
-            });
+            const cellulesStatsEntete = hcells.slice(1);
+            const ordreColonnes = this.analyseurJury.lireOrdreColonnes(cellulesStatsEntete);
+            const statsUE = this.analyseurJury.parserStatsEnteteUE(cellulesStatsEntete, ordreColonnes);
+            const officialYou = statsUE?.vous ?? null;
+            const officialPromo = statsUE?.promo ?? null;
+            if (officialYou !== null) {
+                hasOfficial = true;
+            }
+
+            const statsPoleCC = this.analyseurJury.parserStatsLigne(parser.GetPoleCCElement(idx), ordreColonnes);
+            const statsPoleSAE = this.analyseurJury.parserStatsLigne(parser.GetPoleSaeElement(idx), ordreColonnes);
 
             const resCount = parser.RessourceCount(idx);
             const resources: StoredResource[] = [];
@@ -222,11 +228,17 @@ export class ParseurBilanHtml {
                     });
                 }
 
+                const statsRes = this.analyseurJury.parserStatsLigne(
+                    parser.GetRessourceElement(idx, rIdx),
+                    ordreColonnes
+                );
+
                 resources.push({
                     name: rName,
                     coef: rCoeff,
                     isSae,
-                    sections
+                    sections,
+                    statsJury: statsRes
                 });
             }
 
@@ -242,6 +254,9 @@ export class ParseurBilanHtml {
                 saeIndex: saeIdx,
                 value: null,
                 promo: officialPromo,
+                statsJury: statsUE,
+                statsPoleCC,
+                statsPoleSAE,
                 resources
             };
 

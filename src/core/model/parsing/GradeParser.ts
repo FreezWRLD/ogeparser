@@ -211,6 +211,11 @@ export class GradeParser extends Parser implements IGradeParser {
         return bracketIdx > 0 ? raw.slice(0, bracketIdx).trim() : "";
     }
 
+    /** Retourne l'élément `<tr>` correspondant à une ressource ou SAÉ en préservant l'encapsulation */
+    public GetRessourceElement(ue: number, res: number): HTMLElement | null {
+        return this.GetResources(ue)[res] ?? null;
+    }
+
     private GetResources(ue: number): HTMLElement[] {
         return this.GetRawRessources(ue);
     }
