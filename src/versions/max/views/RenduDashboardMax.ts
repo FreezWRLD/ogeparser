@@ -14,7 +14,9 @@ import {INFO_COMPETENCE_TERMINALE_BUT2, REGLES_BUT_PAR_DEFAUT} from "../../../co
 import {DOMElementBuilder} from "../../../core/view/DOMElementBuilder";
 import {escapeHtml, formatCoeff, inferCompetencyNumber, OngletSemestreCourt, rendreSelecteurSemestresHtml, simplifyUEName} from "../DomUtils";
 import {SimulateurNotes, StatsGlobalesSimulees, EditingNoteState, NoteItem} from "../simulation/SimulateurNotes";
+import {SyntheseJurySemestre, SyntheseJuryUE} from "../services/StatistiquesJury";
 import {EntreeNoteSuivie} from "../services/SuiviNouvellesNotes";
+import {IRenduStatsJury, RenduStatsJury} from "./RenduStatsJury";
 
 /** Mode d'affichage disponible dans l'en-tête du tableau de bord */
 export type ViewMode = "max" | "raw" | "basic";
@@ -38,6 +40,7 @@ export interface DonneesRenduDashboard {
     readonly ueNouvellesCounts?: ReadonlyMap<number, number>;
     readonly empreintesParNoteId?: ReadonlyMap<string, string>;
     readonly empreintesNouvelles?: ReadonlySet<string>;
+    readonly syntheseJury?: SyntheseJurySemestre | null;
 }
 
 const COMPETENCES_TERMINALES_BUT2 = REGLES_BUT_PAR_DEFAUT.competencesTerminalesParAnnee.get(2) ?? new Set<number>();
@@ -46,6 +49,17 @@ const COMPETENCES_TERMINALES_BUT2 = REGLES_BUT_PAR_DEFAUT.competencesTerminalesP
  * Produit les fragments HTML du tableau de bord Max et de sa couche modale.
  */
 export class RenduDashboardMax {
+    private readonly renduStatsJury: IRenduStatsJury;
+
+    /**
+     * Crée le moteur de rendu du tableau de bord avec son moteur de statistiques jury injecté (DIP).
+     *
+     * @param renduStatsJury Moteur dédié au rendu des statistiques officielles des semestres passés.
+     */
+    public constructor(renduStatsJury: IRenduStatsJury = new RenduStatsJury()) {
+        this.renduStatsJury = renduStatsJury;
+    }
+
     /**
      * Génère le sélecteur de vue (`Max` / `Origin` / `Basic`) affiché dans la barre supérieure.
      */
@@ -88,7 +102,8 @@ export class RenduDashboardMax {
             isSimulationMode = false,
             nouvellesNotes = [],
             empreintesParNoteId = new Map<string, string>(),
-            empreintesNouvelles = new Set<string>()
+            empreintesNouvelles = new Set<string>(),
+            syntheseJury = null
         } = donnees;
 
         const ueNouvellesCounts = new Map<number, number>(donnees.ueNouvellesCounts ?? []);
@@ -102,7 +117,9 @@ export class RenduDashboardMax {
 
         const hasSimulatedChanges = simulateur.estSimule();
         const showSimulationData = isSimulationMode || hasSimulatedChanges;
-        const avg = stats.semesterAvg;
+        const avg = !showSimulationData && syntheseJury?.moyenneEtudiant !== null && syntheseJury?.moyenneEtudiant !== undefined
+            ? syntheseJury.moyenneEtudiant
+            : stats.semesterAvg;
         const avgDisplay = avg !== null ? avg.toFixed(2) : "N/A";
         const avgColor = DOMElementBuilder.GetColor(avg);
         const globalCCDisplay = stats.globalCCAvg !== null ? stats.globalCCAvg.toFixed(2) : "N/A";
@@ -192,6 +209,8 @@ export class RenduDashboardMax {
                             <span class="oge-hero-pole-item" title="Moyenne globale de l'ensemble des SAÉ du semestre">SAÉ : <b class="${globalSAEColor}">${globalSAEDisplay}</b></span>
                         </div>
 
+                        ${syntheseJury ? this.renduStatsJury.rendreResumeHero(syntheseJury) : ""}
+
                         <div class="oge-hero-meta">
                             <div class="oge-hero-meta-stats">
                                 ${ectsResult !== null
@@ -201,7 +220,10 @@ export class RenduDashboardMax {
                             </div>
                             <div class="oge-ue-rect-list" role="group" aria-label="Statut des UE">
                                 ${simulateur.Semestre.UEList.map((ue, idx) => {
-                                    const uAvg = stats.ueAverages[idx];
+                                    const synthUE = syntheseJury?.ues[idx] ?? null;
+                                    const uAvg = !showSimulationData && synthUE?.statsUE?.vous !== null && synthUE?.statsUE?.vous !== undefined
+                                        ? synthUE.statsUE.vous
+                                        : stats.ueAverages[idx];
                                     const compNum = inferCompetencyNumber(ue.Name || "", idx);
                                     const uColor = evalSem.competencesBloquees.has(compNum) ? "Violet" : DOMElementBuilder.GetColor(uAvg);
                                     const shortName = simplifyUEName(ue.Name, idx);
@@ -215,14 +237,21 @@ export class RenduDashboardMax {
                     <div class="oge-ue-list">
                         ${simulateur.Semestre.UEList.map((ue, idx) => {
                             const isExpanded = expandedUEIndex === idx;
-                            const uAvg = stats.ueAverages[idx];
+                            const syntheseUE = syntheseJury?.ues[idx] ?? null;
+                            const uAvg = !showSimulationData && syntheseUE?.statsUE?.vous !== null && syntheseUE?.statsUE?.vous !== undefined
+                                ? syntheseUE.statsUE.vous
+                                : stats.ueAverages[idx];
                             const fullUEName = ue.Name || `UE ${idx + 1}`;
                             const compNum = inferCompetencyNumber(fullUEName, idx);
                             const blockedReason = evalSem.competencesBloquees.get(compNum) ?? null;
                             const isBlockedUE = blockedReason !== null;
                             const uColor = isBlockedUE ? "Violet" : DOMElementBuilder.GetColor(uAvg);
-                            const ccAvg = stats.ccAverages[idx];
-                            const saeAvg = stats.saeAverages[idx];
+                            const ccAvg = !showSimulationData && syntheseUE?.statsPoleCC?.vous !== null && syntheseUE?.statsPoleCC?.vous !== undefined
+                                ? syntheseUE.statsPoleCC.vous
+                                : stats.ccAverages[idx];
+                            const saeAvg = !showSimulationData && syntheseUE?.statsPoleSAE?.vous !== null && syntheseUE?.statsPoleSAE?.vous !== undefined
+                                ? syntheseUE.statsPoleSAE.vous
+                                : stats.saeAverages[idx];
                             const shortUEName = simplifyUEName(ue.Name, idx);
                             const pct = uAvg !== null ? Math.min(100, Math.max(0, (uAvg / 20) * 100)) : 0;
                             const fillColor = isBlockedUE
@@ -244,6 +273,17 @@ export class RenduDashboardMax {
                             const ccColor = DOMElementBuilder.GetColor(ccAvg);
                             const saeColor = DOMElementBuilder.GetColor(saeAvg);
                             const newCountInUE = ueNouvellesCounts.get(idx) ?? 0;
+                            const ueAdjStar = !showSimulationData && syntheseUE?.statsUE?.estAjustee
+                                ? `<span class="oge-jury-adj-star" title="Moyenne officielle ajustée par le jury">*</span>`
+                                : "";
+                            const badgeRangCC = this.renduStatsJury.rendreBadgeRangCompact(
+                                syntheseUE?.statsPoleCC?.rang ?? null,
+                                "Pôle Ressources"
+                            );
+                            const badgeRangSAE = this.renduStatsJury.rendreBadgeRangCompact(
+                                syntheseUE?.statsPoleSAE?.rang ?? null,
+                                "Pôle SAÉ"
+                            );
 
                             return `
                                 <div class="oge-ue-card ${isExpanded ? "is-expanded" : ""} ${isBlockedUE ? "is-blocked" : ""}" data-ue-index="${idx}" data-comp="${compNum}">
@@ -261,7 +301,7 @@ export class RenduDashboardMax {
 
                                             <div class="oge-ue-score-group">
                                                 <span class="oge-ue-badge ${uColor}" title="${isBlockedUE ? blockedTagTooltip : "Moyenne de la compétence"}">
-                                                    ${uAvg !== null ? uAvg.toFixed(2) : "N/A"}
+                                                    ${uAvg !== null ? uAvg.toFixed(2) : "N/A"}${ueAdjStar}
                                                 </span>
                                             </div>
                                         </div>
@@ -269,20 +309,30 @@ export class RenduDashboardMax {
                                         <div class="oge-ue-frames">
                                             <span class="oge-ue-stat-box is-ressources" title="Moyenne du pôle Ressources (coeff ${formatCoeff(poleCCCoeff)}, ${pctCC}%)">
                                                 <span class="oge-pole-box-label">Ressources</span>
-                                                <b class="${ccColor}">${ccAvg !== null ? ccAvg.toFixed(2) : "N/A"}</b>
+                                                <span class="oge-ue-stat-box-values">
+                                                    <b class="${ccColor}">${ccAvg !== null ? ccAvg.toFixed(2) : "N/A"}</b>
+                                                    ${badgeRangCC}
+                                                </span>
                                             </span>
                                             <span class="oge-ue-stat-box is-sae" title="Moyenne du pôle SAÉ (coeff ${formatCoeff(poleSAECoeff)}, ${pctSAE}%)">
                                                 <span class="oge-pole-box-label">SAÉ</span>
-                                                <b class="${saeColor}">${saeAvg !== null ? saeAvg.toFixed(2) : "N/A"}</b>
+                                                <span class="oge-ue-stat-box-values">
+                                                    <b class="${saeColor}">${saeAvg !== null ? saeAvg.toFixed(2) : "N/A"}</b>
+                                                    ${badgeRangSAE}
+                                                </span>
                                             </span>
                                         </div>
 
-                                        <div class="oge-ue-progress-track" aria-hidden="true">
-                                            <div class="oge-ue-progress-fill" style="width: ${pct}%; background: ${fillColor};"></div>
-                                        </div>
+                                        ${syntheseUE?.statsUE
+                                            ? this.renduStatsJury.rendreStatsCarteUE(syntheseUE)
+                                            : `
+                                                <div class="oge-ue-progress-track" aria-hidden="true">
+                                                    <div class="oge-ue-progress-fill" style="width: ${pct}%; background: ${fillColor};"></div>
+                                                </div>
+                                            `}
                                     </div>
 
-                                    ${isExpanded ? this.rendreNotesDepliees(simulateur, ue, idx, poleViewMode, ccAvg, saeAvg, pctCC, pctSAE, isSimulationMode, showSimulationData, empreintesParNoteId, empreintesNouvelles) : ""}
+                                    ${isExpanded ? this.rendreNotesDepliees(simulateur, ue, idx, poleViewMode, ccAvg, saeAvg, pctCC, pctSAE, isSimulationMode, showSimulationData, empreintesParNoteId, empreintesNouvelles, syntheseUE) : ""}
                                 </div>
                             `;
                         }).join("")}
@@ -350,7 +400,8 @@ export class RenduDashboardMax {
         isSimulationMode: boolean,
         showSimulationData: boolean,
         empreintesParNoteId?: ReadonlyMap<string, string>,
-        empreintesNouvelles?: ReadonlySet<string>
+        empreintesNouvelles?: ReadonlySet<string>,
+        syntheseUE?: SyntheseJuryUE | null
     ): string {
         const allNotes = simulateur.extraireNotesPourUE(ueIdx, ue, showSimulationData);
         const resNotes = allNotes.filter(n => n.pole === "ressources");
@@ -360,6 +411,13 @@ export class RenduDashboardMax {
         const showSae = poleViewMode === "all" || poleViewMode === "sae";
         const ccColor = DOMElementBuilder.GetColor(ccAvg);
         const saeColor = DOMElementBuilder.GetColor(saeAvg);
+
+        const resHtml = this.rendreRessourcesPole(
+            simulateur, resNotes, ue, ueIdx, "ressources", isSimulationMode, showSimulationData, empreintesParNoteId, empreintesNouvelles, syntheseUE
+        );
+        const saeHtml = this.rendreRessourcesPole(
+            simulateur, saeNotes, ue, ueIdx, "sae", isSimulationMode, showSimulationData, empreintesParNoteId, empreintesNouvelles, syntheseUE
+        );
 
         return `
             <div class="oge-ue-unfolded">
@@ -385,10 +443,9 @@ export class RenduDashboardMax {
                                 </span>
                                 <span class="oge-pole-header-avg ${ccColor}">${ccAvg !== null ? ccAvg.toFixed(2) : "N/A"}</span>
                             </div>
+                            ${this.renduStatsJury.rendreStatsEntetePole(syntheseUE?.statsPoleCC ?? null)}
                             <div class="oge-notes-vertical-list">
-                                ${resNotes.length > 0
-                                    ? this.rendreRessourcesPole(simulateur, resNotes, ue, ueIdx, "ressources", isSimulationMode, showSimulationData, empreintesParNoteId, empreintesNouvelles)
-                                    : `<div class="oge-pole-empty">Aucune note dans ce pôle.</div>`}
+                                ${resHtml || `<div class="oge-pole-empty">Aucune note dans ce pôle.</div>`}
                             </div>
                         </div>
                     ` : ""}
@@ -402,10 +459,9 @@ export class RenduDashboardMax {
                                 </span>
                                 <span class="oge-pole-header-avg ${saeColor}">${saeAvg !== null ? saeAvg.toFixed(2) : "N/A"}</span>
                             </div>
+                            ${this.renduStatsJury.rendreStatsEntetePole(syntheseUE?.statsPoleSAE ?? null)}
                             <div class="oge-notes-vertical-list">
-                                ${saeNotes.length > 0
-                                    ? this.rendreRessourcesPole(simulateur, saeNotes, ue, ueIdx, "sae", isSimulationMode, showSimulationData, empreintesParNoteId, empreintesNouvelles)
-                                    : `<div class="oge-pole-empty">Aucune note dans ce pôle.</div>`}
+                                ${saeHtml || `<div class="oge-pole-empty">Aucune note dans ce pôle.</div>`}
                             </div>
                         </div>
                     ` : ""}
@@ -423,29 +479,61 @@ export class RenduDashboardMax {
         isSimulationMode: boolean,
         showSimulationData: boolean,
         empreintesParNoteId?: ReadonlyMap<string, string>,
-        empreintesNouvelles?: ReadonlySet<string>
+        empreintesNouvelles?: ReadonlySet<string>,
+        syntheseUE?: SyntheseJuryUE | null
     ): string {
-        if (poleNotes.length === 0) {
-            return "";
+        const groups = new Map<string, {resIdx: number; resourceName: string; resourceCoeff: number; notes: NoteItem[]}>();
+
+        if (syntheseUE) {
+            const saeCutoff = ue.SAEIndex;
+            ue.Ressources.forEach((res, resIdx) => {
+                const resPole: "ressources" | "sae" = resIdx >= saeCutoff ? "sae" : "ressources";
+                if (resPole !== pole) {
+                    return;
+                }
+                const statsRes = syntheseUE.statsRessources[resIdx] ?? null;
+                if (statsRes !== null) {
+                    const fallback = resPole === "sae" ? `SAÉ ${resIdx - saeCutoff + 1}` : `R${resIdx + 1}`;
+                    const nom = simulateur.obtenirNomRessource(ueIdx, resIdx, fallback);
+                    groups.set(`r_${resIdx}`, {
+                        resIdx,
+                        resourceName: nom,
+                        resourceCoeff: res.Coefficient,
+                        notes: []
+                    });
+                }
+            });
         }
 
-        const groups = new Map<string, {resIdx: number; notes: NoteItem[]}>();
         poleNotes.forEach(n => {
             const key = n.resIndex >= 0 ? `r_${n.resIndex}` : `c_${n.resourceName}`;
-            const existing = groups.get(key) ?? {resIdx: n.resIndex, notes: []};
+            const existing = groups.get(key) ?? {
+                resIdx: n.resIndex,
+                resourceName: n.resourceName,
+                resourceCoeff: n.resourceCoeff,
+                notes: []
+            };
             existing.notes.push(n);
             groups.set(key, existing);
         });
 
-        return Array.from(groups.values()).map(({resIdx, notes: groupNotes}) => {
-            const rawTitle = groupNotes[0].resourceName || "Ressource simulée";
+        if (groups.size === 0) {
+            return "";
+        }
+
+        return Array.from(groups.values()).map(({resIdx, resourceName, resourceCoeff, notes: groupNotes}) => {
+            const rawTitle = (groupNotes[0]?.resourceName || resourceName) || "Ressource simulée";
             const cleanTitle = simulateur.supprimerCoeffFinal(rawTitle) || rawTitle;
             const resCoeff = resIdx >= 0 && ue.Ressources[resIdx]
                 ? ue.Ressources[resIdx].Coefficient
-                : groupNotes[0].resourceCoeff;
-            const resAvg = showSimulationData
+                : resourceCoeff;
+            const statsRes = resIdx >= 0 ? (syntheseUE?.statsRessources[resIdx] ?? null) : null;
+            const computedResAvg = showSimulationData
                 ? simulateur.calculerMoyenneRessource(groupNotes, ue, resIdx)
                 : (resIdx >= 0 && ue.Ressources[resIdx] ? ue.Ressources[resIdx].Average : null);
+            const resAvg = !showSimulationData && statsRes?.vous !== null && statsRes?.vous !== undefined
+                ? statsRes.vous
+                : computedResAvg;
             const avgColor = DOMElementBuilder.GetColor(resAvg);
             const avgText = resAvg !== null ? resAvg.toFixed(2) : "N/A";
             const displayTitle = this.formatResourceTitle(cleanTitle);
@@ -468,9 +556,12 @@ export class RenduDashboardMax {
                             </span>
                         </div>
                     </div>
-                    <div class="oge-res-notes-list">
-                        ${this.rendreNotesGroupees(simulateur, groupNotes, isSimulationMode, showSimulationData, empreintesParNoteId, empreintesNouvelles)}
-                    </div>
+                    ${this.renduStatsJury.rendreStatsRessource(statsRes)}
+                    ${groupNotes.length > 0 ? `
+                        <div class="oge-res-notes-list">
+                            ${this.rendreNotesGroupees(simulateur, groupNotes, isSimulationMode, showSimulationData, empreintesParNoteId, empreintesNouvelles)}
+                        </div>
+                    ` : ""}
                 </div>
             `;
         }).join("");

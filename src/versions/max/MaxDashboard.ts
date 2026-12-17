@@ -30,6 +30,10 @@ import {
     StatutEvolution
 } from "./services/HistoriqueMoyennes";
 import {
+    AnalyseurStatistiquesJury,
+    IAnalyseurStatistiquesJury
+} from "./services/StatistiquesJury";
+import {
     construireEmpreinteBilan,
     EntreeNoteSuivie,
     regrouperNouvellesNotes,
@@ -38,6 +42,7 @@ import {
 import {EditingNoteState, SimulateurNotes} from "./simulation/SimulateurNotes";
 import {CLES_STOCKAGE, IPreferencesStockage} from "./storage/PreferencesStockage";
 import {RenduDashboardMax, ViewMode} from "./views/RenduDashboardMax";
+import {IRenduStatsJury, RenduStatsJury} from "./views/RenduStatsJury";
 import {rendreTimelineEvolution} from "./views/RenduTimelineEvolution";
 
 export type {ViewMode};
@@ -51,6 +56,8 @@ export interface DependancesDashboardMax {
     readonly preferences: IPreferencesStockage;
     readonly suiviNotes?: SuiviNouvellesNotes;
     readonly historiqueMoyennes?: HistoriqueMoyennes;
+    readonly analyseurJury?: IAnalyseurStatistiquesJury;
+    readonly renduStatsJury?: IRenduStatsJury;
 }
 
 /**
@@ -60,13 +67,14 @@ export interface DependancesDashboardMax {
 export class MaxDashboard {
     private readonly ROOT_ID = "oge-max-root";
     private readonly simulateur: SimulateurNotes;
-    private readonly rendu: RenduDashboardMax = new RenduDashboardMax();
+    private readonly rendu: RenduDashboardMax;
     private readonly evaluateur: EvaluateurValidationBUT;
     private readonly store: SemesterStore;
     private readonly shell: OgeShell;
     private readonly preferences: IPreferencesStockage;
     private readonly suiviNotes: SuiviNouvellesNotes;
     private readonly historiqueMoyennes: HistoriqueMoyennes;
+    private readonly analyseurJury: IAnalyseurStatistiquesJury;
 
     private selectedTabIndex: number | null = null;
     private cachedJuryDate: string | null = null;
@@ -94,6 +102,9 @@ export class MaxDashboard {
         this.store = dependances.store;
         this.shell = dependances.shell;
         this.preferences = dependances.preferences;
+        this.analyseurJury = dependances.analyseurJury ?? new AnalyseurStatistiquesJury();
+        const renduStatsJury = dependances.renduStatsJury ?? new RenduStatsJury(this.analyseurJury);
+        this.rendu = new RenduDashboardMax(renduStatsJury);
         this.suiviNotes = dependances.suiviNotes
             ?? new SuiviNouvellesNotes(this.preferences, () => extraireNomEtudiant(this.preferences));
         this.historiqueMoyennes = dependances.historiqueMoyennes
@@ -371,10 +382,20 @@ export class MaxDashboard {
         this.currentSeenScopeKey = cleSemestre;
         this.currentNewFingerprints = actives.map(a => a.empreinte);
 
+        const storedActif = this.store.getStoredByTabIndex(activeTabIdx)
+            ?? (storeTabs.length === 0 ? Object.values(this.store.CachedSemesters)[0] ?? null : null);
+        const syntheseJury = this.analyseurJury.construireSyntheseSemestre(storedActif);
+        const ueAveragesEffectives = !hasSimulationData && syntheseJury
+            ? stats.ueAverages.map((avg, idx) => syntheseJury.ues[idx]?.statsUE?.vous ?? avg)
+            : stats.ueAverages;
+        const semesterAvgEffective = !hasSimulationData && syntheseJury?.moyenneEtudiant !== null && syntheseJury?.moyenneEtudiant !== undefined
+            ? syntheseJury.moyenneEtudiant
+            : stats.semesterAvg;
+
         const journey = this.store.computeJourney(activeTabTitle ? {
             key: activeTabTitle,
-            ueAverages: stats.ueAverages,
-            semesterAvg: stats.semesterAvg
+            ueAverages: ueAveragesEffectives,
+            semesterAvg: semesterAvgEffective
         } : undefined);
 
         const historiqueBUT1 = (activeSemNum === 3 || activeSemNum === 4)
@@ -390,7 +411,7 @@ export class MaxDashboard {
 
         const competencesSem: DonneesCompetenceSemestre[] = this.simulateur.Semestre.UEList.map((ue, idx) => ({
             competence: inferCompetencyNumber(ue.Name || "", idx),
-            moyenne: stats.ueAverages[idx]
+            moyenne: ueAveragesEffectives[idx]
         }));
 
         const evalSem = this.evaluateur.evaluerSemestreEnCours(
@@ -399,7 +420,7 @@ export class MaxDashboard {
             competencesAutreSem,
             historiqueBUT1
         );
-        const ectsResult = this.evaluateur.calculerEctsValides(this.simulateur.Semestre.UEList, stats.ueAverages);
+        const ectsResult = this.evaluateur.calculerEctsValides(this.simulateur.Semestre.UEList, ueAveragesEffectives);
         const hasMissingTabs = storeTabs.some(t => !this.store.hasFullDetails(this.store.CachedSemesters[t.title]));
 
         const cleSemestreHistorique = activeTabTitle || "semestre-courant";
@@ -411,17 +432,18 @@ export class MaxDashboard {
                 activeSemNum,
                 this.simulateur.Semestre.UEList.map((ue, idx) => ({
                     competence: inferCompetencyNumber(ue.Name || "", idx),
-                    moyenne: statsOfficiels.ueAverages[idx]
+                    moyenne: syntheseJury?.ues[idx]?.statsUE?.vous ?? statsOfficiels.ueAverages[idx]
                 })),
                 competencesAutreSem,
                 historiqueBUT1
             )
             : evalSem;
 
-        if (statsOfficiels.semesterAvg !== null) {
+        const moyenneSnapshot = syntheseJury?.moyenneEtudiant ?? statsOfficiels.semesterAvg;
+        if (moyenneSnapshot !== null) {
             this.historiqueMoyennes.enregistrerSnapshot(cleSemestreHistorique, {
                 timestampMs: Date.now(),
-                moyenne: statsOfficiels.semesterAvg,
+                moyenne: moyenneSnapshot,
                 statut: evalSemOfficiel.statut,
                 libelle: "Relevé du bilan"
             });
@@ -483,7 +505,8 @@ export class MaxDashboard {
             nouvellesNotes,
             empreintesParNoteId,
             empreintesNouvelles,
-            ueNouvellesCounts
+            ueNouvellesCounts,
+            syntheseJury
         }));
 
         this.renderFloatingLayer();
